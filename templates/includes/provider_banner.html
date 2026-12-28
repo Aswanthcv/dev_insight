@@ -1,13 +1,14 @@
 {# Expects: provider (dict from provider_info()) #}
 {% if provider %}
-<div class="callout {% if provider.configured %}callout--info{% else %}callout--warn{% endif %} small">
-  <div class="row" style="gap:8px">
-    <span class="badge {% if provider.configured %}badge--info{% else %}badge--warn{% endif %}">
-      {% if provider.configured %}LLM{% else %}deterministic{% endif %}
-    </span>
-    <strong class="mono small">{{ provider.name }}</strong>
-    {% if provider.model %}<span class="mono small muted">{{ provider.model }}</span>{% endif %}
+<div class="ds-callout ds-callout--{% if provider.configured %}info{% else %}warn{% endif %} pv-provider-banner" role="note">
+  {% include "includes/icon.html" with name="info" %}
+  <div class="pv-provider-banner__body">
+    <p class="ds-callout__title">
+      <span class="ds-badge ds-badge--{% if provider.configured %}accent{% else %}warn{% endif %}">{% if provider.configured %}LLM{% else %}Deterministic{% endif %}</span>
+      <span class="pv-mono">{{ provider.name }}</span>
+      {% if provider.model %}<span class="pv-mono pv-muted">{{ provider.model }}</span>{% endif %}
+    </p>
+    <p>{{ provider.note }}</p>
   </div>
-  <div class="small muted" style="margin-top:4px">{{ provider.note }}</div>
 </div>
 {% endif %}

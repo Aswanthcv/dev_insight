@@ -2,29 +2,32 @@
 {% block title %}Sign in · DevInsight{% endblock %}
 {% block auth_title %}Sign in{% endblock %}
 {% block auth_card %}
-<form method="post" class="form-grid" novalidate>
+<form method="post" class="pv-auth-form" novalidate>
   {% csrf_token %}
   {% if form.non_field_errors %}
-  <div class="form-errors">
-    <ul>{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  <div class="ds-callout ds-callout--danger" role="alert">
+    {% include "includes/icon.html" with name="alert-triangle" %}
+    <div><ul class="pv-callout-list">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
   </div>
   {% endif %}
 
-  <div class="field">
-    <label class="label" for="id_username">Username</label>
-    <input class="input" type="text" name="username" id="id_username" autocomplete="username" required
-           value="{{ form.username.value|default:'' }}">
-    {% for e in form.username.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+  <div class="ds-field">
+    <label class="ds-label" for="id_username">Username</label>
+    <input class="ds-input" type="text" name="username" id="id_username" autocomplete="username" required
+           value="{{ form.username.value|default:'' }}"
+           {% if form.username.errors %}aria-invalid="true" aria-describedby="username-errors"{% endif %}>
+    {% for e in form.username.errors %}<ul class="errorlist pv-errorlist" id="username-errors"><li>{{ e }}</li></ul>{% endfor %}
   </div>
 
-  <div class="field">
-    <label class="label" for="id_password">Password</label>
-    <input class="input" type="password" name="password" id="id_password" autocomplete="current-password" required>
-    {% for e in form.password.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+  <div class="ds-field">
+    <label class="ds-label" for="id_password">Password</label>
+    <input class="ds-input" type="password" name="password" id="id_password" autocomplete="current-password" required
+           {% if form.password.errors %}aria-invalid="true" aria-describedby="password-errors"{% endif %}>
+    {% for e in form.password.errors %}<ul class="errorlist pv-errorlist" id="password-errors"><li>{{ e }}</li></ul>{% endfor %}
   </div>
 
-  <button class="btn btn--primary btn--block" type="submit">Sign in</button>
+  <button class="ds-btn ds-btn--primary ds-btn--block" type="submit">Sign in</button>
 </form>
 
-<p class="auth-foot">No account yet? <a href="{% url 'accounts:register' %}">Create one</a></p>
+<p class="pv-auth-foot">No account yet? <a href="{% url 'accounts:register' %}">Create one</a></p>
 {% endblock %}

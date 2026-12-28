@@ -5,47 +5,54 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}DevInsight{% endblock %}</title>
   <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
-  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
-  <link rel="stylesheet" href="{% static 'css/base.css' %}">
-  <link rel="stylesheet" href="{% static 'css/components.css' %}">
-  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+  <link rel="stylesheet" href="{% static 'css/ds.css' %}">
+  <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
+  <link rel="stylesheet" href="{% static 'css/playful.css' %}">
 </head>
-<body>
-<div class="auth-page">
-  <aside class="auth-aside">
-    <div>
-      <div class="row" style="gap:8px">
-        <span class="brand-mark" aria-hidden="true">DI</span>
-        <strong style="color:#e8eaed">DevInsight</strong>
-      </div>
-      <h2 style="margin-top:24px">Software intelligence for repositories you actually own.</h2>
-      <p style="color:#a8adb5">Ingest a project, build a digital twin of its code and history, then ask grounded
-        questions with citations back to real files and lines.</p>
+<body class="ds-body pv-body pv-auth-body">
+<main class="pv-auth-shell" id="main-content">
+  <aside class="pv-auth-aside">
+    <a class="pv-auth-brand" href="{% url 'projects:list' %}">
+      <span class="pv-brand__mark" aria-hidden="true">{% include "includes/icon.html" with name="layers" %}</span>
+      <span class="pv-auth-brand__text">
+        <strong>DevInsight</strong>
+        <span>Workspace</span>
+      </span>
+    </a>
+
+    <div class="pv-auth-pitch">
+      <p class="pv-eyebrow pv-auth-eyebrow">Software intelligence</p>
+      <h1>Software intelligence for repositories you actually own.</h1>
+      <p>Ingest a project, build a digital twin of its code and history, then ask grounded questions with citations back to real files and lines.</p>
     </div>
-    <ul>
-      <li>Static AST and Git analysis — uploaded code is never executed</li>
-      <li>Graph + retrieval grounded answers with verifiable citations</li>
-      <li>Documentation, change impact, and organisational memory</li>
+
+    <ul class="pv-auth-points">
+      <li>{% include "includes/icon.html" with name="lock" %}<span>Static AST and Git analysis — uploaded code is never executed</span></li>
+      <li>{% include "includes/icon.html" with name="network" %}<span>Graph + retrieval grounded answers with verifiable citations</span></li>
+      <li>{% include "includes/icon.html" with name="file-text" %}<span>Documentation, change impact, and organisational memory</span></li>
     </ul>
   </aside>
 
-  <main class="auth-panel">
-    <div class="auth-card">
-      <div class="card">
-        <div class="card__head"><h3>{% block auth_title %}DevInsight{% endblock %}</h3></div>
-        <div class="card__body">
-          {% if messages %}
-          <div class="stack stack--sm" style="margin-bottom:16px">
-            {% for message in messages %}
-            <div class="callout callout--{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}ok{% else %}info{% endif %}">{{ message }}</div>
-            {% endfor %}
+  <section class="pv-auth-panel" aria-label="Account">
+    <div class="pv-auth-card ds-card">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">{% block auth_title %}DevInsight{% endblock %}</h2>
+      </div>
+      <div class="ds-card__body">
+        {% if messages %}
+        <div class="pv-auth-messages">
+          {% for message in messages %}
+          <div class="ds-callout ds-callout--{% if 'error' in message.tags %}danger{% elif 'success' in message.tags %}ok{% else %}info{% endif %}" role="status">
+            {% include "includes/icon.html" with name="info" %}
+            <div><p>{{ message }}</p></div>
           </div>
-          {% endif %}
-          {% block auth_card %}{% endblock %}
+          {% endfor %}
         </div>
+        {% endif %}
+        {% block auth_card %}{% endblock %}
       </div>
     </div>
-  </main>
-</div>
+  </section>
+</main>
 </body>
 </html>

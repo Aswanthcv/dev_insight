@@ -113,11 +113,11 @@
           {% include "includes/icon.html" with name="chevron-down" class="pv-nav__group-chev" %}
         </summary>
         <div class="pv-nav__group-items">
-          <a class="pv-nav__item" href="{% url 'projects:list' %}">
+          <a class="pv-nav__item" href="{% url 'projects:list' %}"{% if active_section == 'projects' %} aria-current="page"{% endif %}>
             <span class="pv-nav__icon pv-nav__icon--coral" aria-hidden="true">{% include "includes/icon.html" with name="layers" %}</span>
             <span class="pv-nav__text">All projects</span>
           </a>
-          <a class="pv-nav__item" href="{% url 'projects:new' %}">
+          <a class="pv-nav__item" href="{% url 'projects:new' %}"{% if active_section == 'new-project' %} aria-current="page"{% endif %}>
             <span class="pv-nav__icon pv-nav__icon--teal" aria-hidden="true">{% include "includes/icon.html" with name="plus" %}</span>
             <span class="pv-nav__text">Add project</span>
           </a>
@@ -198,6 +198,7 @@
 
 {% include "includes/command-palette.html" %}
 
+<script src="{% static 'js/live.js' %}"></script>
 <script src="{% static 'js/workspace.js' %}"></script>
 <script src="{% static 'js/shell.js' %}"></script>
 {% block extra_js %}{% endblock %}

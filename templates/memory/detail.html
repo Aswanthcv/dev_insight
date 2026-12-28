@@ -1,91 +1,123 @@
-{% extends "base.html" %}
+{% extends "base_workspace.html" %}
+{% load static %}
+
 {% block title %}{{ entry.title }} · Memory · DevInsight{% endblock %}
-{% block topbar_title %}Organizational Memory{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <div class="page-head__text">
-    <div class="row" style="gap:8px;margin-bottom:6px">
-      <a class="small" href="{% url 'memory:list' project.pk %}">← Back to memory</a>
-      {% if entry.status == 'active' %}<span class="badge badge--ok">active</span>
-      {% else %}<span class="badge">archived</span>{% endif %}
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">Organizational memory · {{ project.name }}</p>
+    <div class="pv-detail-title-row">
+      <h1 class="pv-title">{{ entry.title }}</h1>
+      {% if entry.status == 'active' %}<span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span>active</span>
+      {% else %}<span class="ds-badge ds-badge--neutral"><span class="ds-badge__dot"></span>archived</span>{% endif %}
     </div>
-    <h1>{{ entry.title }}</h1>
-    <div class="page-head__sub">
+    <p class="pv-lede">
       Recorded by <strong>{{ entry.author.username }}</strong> ·
       created {{ entry.created_at|date:"Y-m-d H:i" }} ·
       updated {{ entry.updated_at|date:"Y-m-d H:i" }}
-    </div>
+    </p>
   </div>
-  <div class="page-head__actions">
-    <a class="btn" href="{% url 'memory:edit' project.pk entry.pk %}">Edit</a>
+  <div class="pv-head-actions">
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'memory:list' project.pk %}">
+      {% include "includes/icon.html" with name="arrow-left" %}
+      Back to memory
+    </a>
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'memory:edit' project.pk entry.pk %}">Edit</a>
     <form method="post" action="{% url 'memory:archive' project.pk entry.pk %}">
       {% csrf_token %}
-      <button class="btn" type="submit">
+      <button class="ds-btn ds-btn--ghost ds-btn--sm" type="submit">
         {% if entry.status == 'active' %}Archive{% else %}Restore{% endif %}
       </button>
     </form>
   </div>
 </div>
 
-<div class="memory-layout">
-  <div class="stack">
-    <section class="card">
-      <div class="card__head"><h3>Decision</h3></div>
-      <div class="card__body">
-        <div class="markdown">{{ entry.decision|linebreaksbr }}</div>
+<div class="pv-live-memory-detail-layout">
+  <div class="pv-stack">
+    <section class="ds-card">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Decision</h2>
+      </div>
+      <div class="ds-card__body">
+        <div class="markdown pv-markdown">{{ entry.decision|linebreaksbr }}</div>
       </div>
     </section>
 
     {% if entry.rationale %}
-    <section class="card">
-      <div class="card__head"><h3>Rationale</h3></div>
-      <div class="card__body">
-        <div class="markdown">{{ entry.rationale|linebreaksbr }}</div>
+    <section class="ds-card">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Rationale</h2>
+      </div>
+      <div class="ds-card__body">
+        <div class="markdown pv-markdown">{{ entry.rationale|linebreaksbr }}</div>
       </div>
     </section>
     {% endif %}
 
     {% if entry.alternatives %}
-    <section class="card">
-      <div class="card__head"><h3>Alternatives considered</h3></div>
-      <div class="card__body">
-        <div class="markdown">{{ entry.alternatives|linebreaksbr }}</div>
+    <section class="ds-card">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Alternatives considered</h2>
+      </div>
+      <div class="ds-card__body">
+        <div class="markdown pv-markdown">{{ entry.alternatives|linebreaksbr }}</div>
       </div>
     </section>
     {% endif %}
   </div>
 
-  <aside class="stack">
-    <section class="card">
-      <div class="card__head"><h3>Metadata</h3></div>
-      <div class="card__body">
-        <dl class="dl">
-          <dt>Status</dt><dd>{{ entry.get_status_display }}</dd>
-          <dt>Author</dt><dd>{{ entry.author.username }}</dd>
-          <dt>Created</dt><dd>{{ entry.created_at|date:"Y-m-d H:i" }}</dd>
-          <dt>Updated</dt><dd>{{ entry.updated_at|date:"Y-m-d H:i" }}</dd>
-          <dt>Entry ID</dt><dd class="mono small">{{ entry.pk }}</dd>
+  <aside class="pv-stack" aria-label="Entry metadata">
+    <section class="ds-card">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Metadata</h2>
+      </div>
+      <div class="ds-card__body">
+        <dl class="detail-list">
+          <div>
+            <dt class="detail-item__k">Status</dt>
+            <dd class="detail-item__v">{{ entry.get_status_display }}</dd>
+          </div>
+          <div>
+            <dt class="detail-item__k">Author</dt>
+            <dd class="detail-item__v">{{ entry.author.username }}</dd>
+          </div>
+          <div>
+            <dt class="detail-item__k">Created</dt>
+            <dd class="detail-item__v">{{ entry.created_at|date:"Y-m-d H:i" }}</dd>
+          </div>
+          <div>
+            <dt class="detail-item__k">Updated</dt>
+            <dd class="detail-item__v">{{ entry.updated_at|date:"Y-m-d H:i" }}</dd>
+          </div>
+          <div>
+            <dt class="detail-item__k">Entry ID</dt>
+            <dd class="detail-item__v pv-mono pv-small">{{ entry.pk }}</dd>
+          </div>
         </dl>
       </div>
     </section>
 
-    <section class="card">
-      <div class="card__head"><h3>Tags</h3></div>
-      <div class="card__body">
-        <div class="row" style="gap:6px">
+    <section class="ds-card">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Tags</h2>
+      </div>
+      <div class="ds-card__body">
+        <div class="pv-chip-row">
           {% for tag in entry.tag_list %}
-          <a class="chip chip--link" href="{% url 'memory:list' project.pk %}?tag={{ tag|urlencode }}">{{ tag }}</a>
+          <a class="ds-chip pv-chip-link" href="{% url 'memory:list' project.pk %}?tag={{ tag|urlencode }}">{{ tag }}</a>
           {% empty %}
-          <span class="small muted">No tags.</span>
+          <span class="pv-muted pv-small">No tags.</span>
           {% endfor %}
         </div>
       </div>
     </section>
 
-    <section class="card">
-      <div class="card__head"><h3>Retrieval status</h3></div>
-      <div class="card__body small muted">
+    <section class="ds-card">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Retrieval status</h2>
+      </div>
+      <div class="ds-card__body pv-small pv-muted">
         {% if entry.status == 'active' %}
         This entry is eligible for retrieval by the documentation, understanding and chat agents.
         {% else %}

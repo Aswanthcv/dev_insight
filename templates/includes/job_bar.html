@@ -1,33 +1,36 @@
 {# Ingestion job progress bar. Expects: job #}
 {% if job %}
-<div class="job-bar" id="job-bar" data-status-url="{% url 'projects:job-status' job.project_id job.pk %}"
+<div class="pv-job-bar job-bar" id="job-bar" data-status-url="{% url 'projects:job-status' job.project_id job.pk %}"
      data-job-status="{{ job.status }}">
-  <div class="job-bar__head">
-    <span class="dot dot--info dot--pulse" id="job-dot" aria-hidden="true"></span>
+  <div class="pv-job-bar__head">
+    <span class="pv-job-dot dot dot--pulse {% if job.status == 'failed' %}dot--danger{% elif job.status == 'succeeded' %}dot--ok{% else %}dot--info{% endif %}" id="job-dot" aria-hidden="true"></span>
     <strong id="job-label">{{ job.get_stage_display }}</strong>
-    <span class="job-bar__stage" id="job-message">{{ job.message }}</span>
-    <span class="job-bar__pct" id="job-pct">{{ job.progress }}%</span>
+    <span class="pv-job-bar__stage" id="job-message">{{ job.message }}</span>
+    <span class="pv-job-bar__pct" id="job-pct">{{ job.progress }}%</span>
   </div>
-  <div class="progress" role="progressbar" aria-label="Ingestion progress" aria-valuemin="0" aria-valuemax="100"
+  <div class="ds-progress pv-job-progress" role="progressbar" aria-label="Ingestion progress" aria-valuemin="0" aria-valuemax="100"
        aria-valuenow="{{ job.progress }}" id="job-progress">
-    <div class="progress__bar" id="job-progress-bar" style="width: {{ job.progress }}%"></div>
+    <div class="ds-progress__bar progress__bar" id="job-progress-bar" style="width: {{ job.progress }}%"></div>
   </div>
-  <div class="job-steps" id="job-steps">
+  <div class="pv-job-steps job-steps" id="job-steps">
     {% for step in job.stage_choices %}
-    <span class="job-step{% if step.0 == job.stage %} is-active{% elif job.status == 'succeeded' %} is-done{% endif %}"
+    <span class="pv-job-step job-step{% if step.0 == job.stage %} is-active{% elif job.status == 'succeeded' %} is-done{% endif %}"
           data-stage="{{ step.0 }}">{{ step.1 }}</span>
     {% endfor %}
   </div>
   <div id="job-error" {% if job.status != 'failed' %}hidden{% endif %}>
-    <div class="callout callout--danger" style="margin-top:8px">
-      <div class="callout__title">Ingestion failed</div>
-      <div id="job-error-text">{{ job.error_summary|default:"No detail captured."|truncatechars:400 }}</div>
-      {% if job.can_retry %}
-      <form method="post" action="{% url 'projects:job-retry' job.project_id job.pk %}" style="margin-top:8px">
-        {% csrf_token %}
-        <button class="btn btn--sm" type="submit">Retry ingestion</button>
-      </form>
-      {% endif %}
+    <div class="ds-callout ds-callout--danger pv-job-error" role="alert" style="margin-top:10px">
+      {% include "includes/icon.html" with name="alert-triangle" %}
+      <div>
+        <p class="ds-callout__title">Ingestion failed</p>
+        <p id="job-error-text">{{ job.error_summary|default:"No detail captured."|truncatechars:400 }}</p>
+        {% if job.can_retry %}
+        <form method="post" action="{% url 'projects:job-retry' job.project_id job.pk %}" class="pv-retry-form" style="margin-top:10px">
+          {% csrf_token %}
+          <button class="ds-btn ds-btn--secondary ds-btn--sm" type="submit">{% include "includes/icon.html" with name="refresh" %} Retry ingestion</button>
+        </form>
+        {% endif %}
+      </div>
     </div>
   </div>
 </div>

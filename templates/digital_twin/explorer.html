@@ -1,164 +1,184 @@
-{% extends "base.html" %}
+{% extends "base_workspace.html" %}
 {% load static %}
+
 {% block title %}Explorer · {{ project.name }} · DevInsight{% endblock %}
-{% block topbar_title %}Explorer{% endblock %}
-{% block topbar_meta %}
-  {% if snapshot %}<span class="badge">rev{{ snapshot.revision }}</span>{% endif %}
-  <a class="btn btn--sm" href="{% url 'digital_twin:explorer' project.pk %}">Reset view</a>
-{% endblock %}
 
 {% block content %}
-{% if no_snapshot %}
-<div class="empty">
-  <div class="empty__title">No active snapshot</div>
-  <p class="empty__text">This project has no completed analysis yet, so there is nothing to explore.
-    {% if project.status == 'failed' %}The last ingestion attempt failed — check project settings to retry.
-    {% else %}The pipeline is still running; this page refreshes once the snapshot is active.{% endif %}</p>
-  <a class="btn btn--primary" href="{% url 'projects:settings' project.pk %}">Open project settings</a>
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">Digital twin · {{ project.name }}</p>
+    <h1 class="pv-title">Explorer</h1>
+    <p class="pv-lede">Read source files from the active snapshot, inspect their symbols and parse status, and jump straight to the lines that matter.</p>
+  </div>
+  <div class="pv-head-actions">
+    {% if snapshot %}
+    <span class="ds-badge ds-badge--outline">{% include "includes/icon.html" with name="layers" %} rev{{ snapshot.revision }}</span>
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'digital_twin:explorer' project.pk %}">
+      {% include "includes/icon.html" with name="refresh" %}
+      Reset view
+    </a>
+    {% endif %}
+  </div>
 </div>
+
+{% if no_snapshot %}
+<section class="ds-card pv-onboarding" aria-labelledby="explorer-empty-title">
+  <div class="pv-onboarding__head">
+    <span class="pv-icon-tile pv-icon-tile--lg pv-state-card__icon pv-state-card__icon--neutral" aria-hidden="true">
+      {% include "includes/icon.html" with name="folder-tree" %}
+    </span>
+    <div class="pv-state-card__main">
+      <h2 class="pv-state-card__title" id="explorer-empty-title">No active snapshot</h2>
+      <p class="pv-state-card__text">This project has no completed analysis yet, so there is nothing to explore.
+        {% if project.status == 'failed' %}The last ingestion attempt failed — check project settings to retry.
+        {% else %}The pipeline is still running; this page refreshes once the snapshot is active.{% endif %}</p>
+    </div>
+    <figure class="pv-onboarding__figure" aria-hidden="true">
+      <img src="{% static 'img/illustration-empty.svg' %}" alt="" width="480" height="360">
+    </figure>
+  </div>
+  <div class="pv-setup-actions">
+    <a class="ds-btn ds-btn--primary" href="{% url 'projects:settings' project.pk %}">
+      {% include "includes/icon.html" with name="sliders" %}
+      Open project settings
+    </a>
+  </div>
+</section>
 {% else %}
 
-<div class="explorer">
+<div class="pv-live-explorer">
 
-  <!-- file tree -->
-  <div class="explorer__col">
-    <div class="pane">
-      <div class="pane__head">
-        <span>Files</span>
-        <span class="grow"></span>
-        <span class="small mono faint" id="tree-count"></span>
-      </div>
-      <div style="padding:8px;border-bottom:1px solid var(--line)">
-        <input class="input" type="search" id="tree-filter" placeholder="Filter files…" autocomplete="off"
-               aria-label="Filter files">
-      </div>
-      <div class="pane__body">
-        <ul class="tree" id="file-tree" data-tree-url="{% url 'digital_twin:api-tree' project.pk %}"
-            data-snapshot="{{ snapshot.pk }}">
-          <li class="small muted">Loading tree…</li>
-        </ul>
+  <aside class="ds-card pv-live-pane pv-live-pane--tree" aria-label="Files">
+    <div class="pv-live-pane__head">
+      <span class="pv-live-pane__title">{% include "includes/icon.html" with name="folder-tree" %} Files</span>
+      <span class="pv-live-pane__count" id="tree-count"></span>
+    </div>
+    <div class="pv-live-tree-filter">
+      <div class="ds-input-wrap">
+        <span class="ds-input-icon" aria-hidden="true">{% include "includes/icon.html" with name="search" %}</span>
+        <input class="ds-input ds-input--sm" type="search" id="tree-filter" placeholder="Filter files…" autocomplete="off" aria-label="Filter files">
       </div>
     </div>
-  </div>
+    <div class="pv-live-pane__body">
+      <ul class="pv-live-tree tree" id="file-tree" data-tree-url="{% url 'digital_twin:api-tree' project.pk %}"
+          data-snapshot="{{ snapshot.pk }}">
+        <li class="pv-tree-note">Loading tree…</li>
+      </ul>
+    </div>
+  </aside>
 
-  <!-- code viewer -->
-  <div class="explorer__col">
-    <div class="pane">
-      <div class="pane__head">
-        {% if file %}
-          <span class="mono truncate" title="{{ file.relative_path }}">{{ file.relative_path }}</span>
-          <span class="badge badge--plain">{{ file.language }}</span>
-          <span class="grow"></span>
-          <span class="small mono faint">{{ file.line_count }} lines · {{ file.size|filesizeformat }}</span>
-        {% else %}
-          <span>Source</span>
-        {% endif %}
-      </div>
-
-      <div class="pane__body" style="padding:0">
-        {% if parse_error %}
-        <div class="callout callout--warn" style="margin:8px;border-radius:4px">{{ parse_error }}</div>
-        {% endif %}
-
-        {% if not file %}
-        <div class="empty empty--compact" style="border:0;background:transparent">
-          <div class="empty__title">Select a file</div>
-          <p class="empty__text">Pick any file from the tree to read its contents. Symbols defined in the file
-            appear on the right with links straight to their line range.</p>
-        </div>
-        {% elif not lines %}
-        <div class="empty empty--compact" style="border:0;background:transparent">
-          <div class="empty__title">No text content</div>
-          <p class="empty__text">This file is stored but its content is not readable as text.</p>
-        </div>
-        {% else %}
-        <div class="code-view" id="code-view">
-          {% for line in lines %}
-          <div class="code-line{% if highlight_line == forloop.counter %} is-target is-flash{% endif %}"
-               id="L{{ forloop.counter }}">
-            <span class="code-line__no">{{ forloop.counter }}</span>
-            <span class="code-line__text">{{ line|default:" " }}</span>
-          </div>
-          {% endfor %}
-        </div>
-        {% endif %}
-      </div>
-
+  <section class="ds-card pv-live-pane pv-live-pane--code" aria-label="Source code">
+    <div class="pv-live-pane__head">
       {% if file %}
-      <div class="pane__head" style="border-top:1px solid var(--line);border-bottom:0">
-        <span>Position</span>
-        <span class="grow"></span>
-        <span class="small mono faint">
-          {% if highlight_line %}line {{ highlight_line }}{% else %}—{% endif %}
-        </span>
+      <span class="pv-live-pane__path pv-mono" title="{{ file.relative_path }}">{{ file.relative_path }}</span>
+      <span class="ds-badge ds-badge--outline">{{ file.language }}</span>
+      <span class="pv-live-pane__meta">{{ file.line_count }} lines · {{ file.size|filesizeformat }}</span>
+      {% else %}
+      <span class="pv-live-pane__title">{% include "includes/icon.html" with name="file-code" %} Source</span>
+      {% endif %}
+    </div>
+    <div class="pv-live-pane__body pv-live-code-body">
+      {% if parse_error %}
+      <div class="ds-callout ds-callout--warn pv-live-code-notice" role="note">
+        {% include "includes/icon.html" with name="alert-triangle" %}
+        <div><p>{{ parse_error }}</p></div>
+      </div>
+      {% endif %}
+
+      {% if not file %}
+      <div class="ds-empty pv-live-pane-empty">
+        {% include "includes/icon.html" with name="file-code" %}
+        <h3 class="ds-empty__title">Select a file</h3>
+        <p class="ds-empty__text">Pick any file from the tree to read its contents. Symbols defined in the file appear on the right with links straight to their line range.</p>
+      </div>
+      {% elif not lines %}
+      <div class="ds-empty pv-live-pane-empty">
+        {% include "includes/icon.html" with name="file-code" %}
+        <h3 class="ds-empty__title">No text content</h3>
+        <p class="ds-empty__text">This file is stored but its content is not readable as text.</p>
+      </div>
+      {% else %}
+      <div class="pv-code-view code-view" id="code-view" tabindex="0" role="region" aria-label="Contents of {{ file.relative_path }}">
+        {% for line in lines %}
+        <div class="pv-code-line code-line{% if highlight_line == forloop.counter %} is-target is-flash{% endif %}"
+             id="L{{ forloop.counter }}">
+          <span class="pv-code-line__no code-line__no">{{ forloop.counter }}</span>
+          <span class="pv-code-line__text code-line__text">{{ line|default:" " }}</span>
+        </div>
+        {% endfor %}
       </div>
       {% endif %}
     </div>
-  </div>
+    {% if file %}
+    <div class="pv-live-pane__foot">
+      <span>Position</span>
+      <span class="pv-mono">{% if highlight_line %}line {{ highlight_line }}{% else %}—{% endif %}</span>
+    </div>
+    {% endif %}
+  </section>
 
-  <!-- detail -->
-  <div class="explorer__col explorer__col--detail">
-    <div class="pane">
-      <div class="pane__head"><span>Detail</span></div>
-      <div class="pane__body">
-        {% if file %}
-        <div class="detail-list">
-          <div>
-            <div class="detail-item__k">Path</div>
-            <div class="detail-item__v mono small">{{ file.relative_path }}</div>
-          </div>
-          <div>
-            <div class="detail-item__k">Language</div>
-            <div class="detail-item__v">{{ file.language }} · {{ file.get_kind_display }}</div>
-          </div>
-          <div>
-            <div class="detail-item__k">Size</div>
-            <div class="detail-item__v mono">{{ file.size|filesizeformat }} · {{ file.line_count }} lines</div>
-          </div>
-          <div>
-            <div class="detail-item__k">Parse status</div>
-            <div class="detail-item__v">
-              {% if file.parse_status == 'parsed' %}<span class="badge badge--ok">Parsed</span>
-              {% elif file.parse_status == 'skipped' %}<span class="badge">Skipped</span>
-              {% else %}<span class="badge badge--danger">{{ file.parse_status }}</span>{% endif %}
-              {% if file.parse_error %}<div class="small muted" style="margin-top:4px">{{ file.parse_error }}</div>{% endif %}
-            </div>
-          </div>
-
-          <div>
-            <div class="detail-item__k">Symbols in file ({{ symbols|length }})</div>
-            <div class="stack stack--sm" style="margin-top:6px">
-              {% for s in symbols %}
-              <a class="ref-row" href="?file={{ file.relative_path|urlencode }}#L{{ s.start_line }}">
-                <span class="badge badge--plain">{{ s.get_kind_display }}</span>
-                <strong class="mono small">{{ s.name }}</strong>
-                <div class="ref-row__path">L{{ s.start_line }}–{{ s.end_line }}
-                  {% if s.signature %}· {{ s.signature|truncatechars:60 }}{% endif %}</div>
-              </a>
-              {% empty %}
-              <p class="small muted">No symbols were extracted from this file.</p>
-              {% endfor %}
-            </div>
-          </div>
-
-          {% if file.parse_status == 'parsed' %}
-          <div class="btn-row">
-            <button class="btn btn--sm" type="button" id="explain-btn"
-                    data-url="{% url 'intelligence:api-explain' project.pk %}"
-                    data-kind="file" data-target="{{ file.relative_path }}">
-              Explain this file
-            </button>
-            <a class="btn btn--sm" href="?file={{ file.relative_path|urlencode }}&amp;line={% if highlight_line %}{{ highlight_line }}{% else %}1{% endif %}#L{% if highlight_line %}{{ highlight_line }}{% else %}1{% endif %}">Reload at line</a>
-          </div>
-          <div id="explain-result" hidden style="margin-top:12px"></div>
-          {% endif %}
+  <aside class="ds-card pv-live-pane pv-live-pane--detail" aria-label="File detail">
+    <div class="pv-live-pane__head">
+      <span class="pv-live-pane__title">{% include "includes/icon.html" with name="info" %} Detail</span>
+    </div>
+    <div class="pv-live-pane__body">
+      {% if file %}
+      <div class="detail-list">
+        <div>
+          <div class="detail-item__k">Path</div>
+          <div class="detail-item__v pv-mono pv-small">{{ file.relative_path }}</div>
         </div>
-        {% else %}
-        <p class="small muted">Choose a file to see its metadata, symbols and parse status.</p>
+        <div>
+          <div class="detail-item__k">Language</div>
+          <div class="detail-item__v">{{ file.language }} · {{ file.get_kind_display }}</div>
+        </div>
+        <div>
+          <div class="detail-item__k">Size</div>
+          <div class="detail-item__v pv-mono">{{ file.size|filesizeformat }} · {{ file.line_count }} lines</div>
+        </div>
+        <div>
+          <div class="detail-item__k">Parse status</div>
+          <div class="detail-item__v">
+            {% if file.parse_status == 'parsed' %}<span class="ds-badge ds-badge--ok">Parsed</span>
+            {% elif file.parse_status == 'skipped' %}<span class="ds-badge ds-badge--neutral">Skipped</span>
+            {% else %}<span class="ds-badge ds-badge--danger">{{ file.parse_status }}</span>{% endif %}
+            {% if file.parse_error %}<p class="ds-hint">{{ file.parse_error }}</p>{% endif %}
+          </div>
+        </div>
+
+        <div>
+          <div class="detail-item__k">Symbols in file ({{ symbols|length }})</div>
+          <div class="pv-ref-list">
+            {% for s in symbols %}
+            <a class="ref-row" href="?file={{ file.relative_path|urlencode }}#L{{ s.start_line }}">
+              <span class="ds-badge ds-badge--outline">{{ s.get_kind_display }}</span>
+              <strong class="pv-mono pv-small">{{ s.name }}</strong>
+              <span class="ref-row__path">L{{ s.start_line }}–{{ s.end_line }}{% if s.signature %} · {{ s.signature|truncatechars:60 }}{% endif %}</span>
+            </a>
+            {% empty %}
+            <p class="pv-muted pv-small">No symbols were extracted from this file.</p>
+            {% endfor %}
+          </div>
+        </div>
+
+        {% if file.parse_status == 'parsed' %}
+        <div class="pv-head-actions">
+          <button class="ds-btn ds-btn--primary ds-btn--sm" type="button" id="explain-btn"
+                  data-url="{% url 'intelligence:api-explain' project.pk %}"
+                  data-kind="file" data-target="{{ file.relative_path }}">
+            {% include "includes/icon.html" with name="sparkles" %}
+            Explain this file
+          </button>
+          <a class="ds-btn ds-btn--secondary ds-btn--sm" href="?file={{ file.relative_path|urlencode }}&amp;line={% if highlight_line %}{{ highlight_line }}{% else %}1{% endif %}#L{% if highlight_line %}{{ highlight_line }}{% else %}1{% endif %}">Reload at line</a>
+        </div>
+        <div id="explain-result" hidden class="pv-explain-result"></div>
         {% endif %}
       </div>
+      {% else %}
+      <p class="pv-muted pv-small">Choose a file to see its metadata, symbols and parse status.</p>
+      {% endif %}
     </div>
-  </div>
+  </aside>
 </div>
 {% endif %}
 {% endblock %}

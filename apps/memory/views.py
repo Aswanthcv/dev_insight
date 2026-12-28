@@ -7,6 +7,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
+from apps.projects.presentation import project_section_context
 from apps.projects.services.access import get_owned_project
 
 from .forms import MemoryEntryForm
@@ -57,6 +58,7 @@ def memory_list(request, project_id):
             "active_tag": tag,
             "status": status,
             "all_tags": all_tags,
+            **project_section_context(project, "memory", "Memory"),
         },
     )
 
@@ -68,7 +70,18 @@ def memory_detail(request, project_id, entry_id):
         MemoryEntry, pk=entry_id, project=project
     )
     return render(
-        request, "memory/detail.html", {"project": project, "entry": entry}
+        request,
+        "memory/detail.html",
+        {
+            "project": project,
+            "entry": entry,
+            **project_section_context(
+                project,
+                "memory",
+                entry.title,
+                parent=("Memory", "memory:list"),
+            ),
+        },
     )
 
 
@@ -87,7 +100,17 @@ def memory_create(request, project_id):
     return render(
         request,
         "memory/form.html",
-        {"project": project, "form": form, "mode": "create"},
+        {
+            "project": project,
+            "form": form,
+            "mode": "create",
+            **project_section_context(
+                project,
+                "memory",
+                "Record a decision",
+                parent=("Memory", "memory:list"),
+            ),
+        },
     )
 
 
@@ -104,7 +127,18 @@ def memory_edit(request, project_id, entry_id):
     return render(
         request,
         "memory/form.html",
-        {"project": project, "form": form, "mode": "edit", "entry": entry},
+        {
+            "project": project,
+            "form": form,
+            "mode": "edit",
+            "entry": entry,
+            **project_section_context(
+                project,
+                "memory",
+                "Edit decision",
+                parent=("Memory", "memory:list"),
+            ),
+        },
     )
 
 

@@ -2,6 +2,7 @@
 and the explain API used by the Explorer."""
 from __future__ import annotations
 
+import json
 import logging
 
 from django.contrib import messages
@@ -11,6 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from apps.digital_twin.models import SourceFile, Symbol
+from apps.projects.presentation import project_section_context
 from apps.projects.services.access import get_owned_project, get_owned_snapshot
 
 from .models import ChatMessage, ChatSession, GeneratedDocument, ImpactReport
@@ -108,6 +110,9 @@ def documentation(request, project_id):
             "documents": documents,
             "active_doc": active_doc,
             "active_html": active_html,
+            "active_citations_json": (
+                json.dumps(active_doc.citations or []) if active_doc else "[]"
+            ),
             "provider": provider_info(),
             "file_targets": list(
                 SourceFile.objects.filter(snapshot=snapshot, kind="source")
@@ -120,6 +125,7 @@ def documentation(request, project_id):
                 .values_list("qualified_name", flat=True)[:300]
             )
             if snapshot else [],
+            **project_section_context(project, "documentation", "Documentation"),
         },
     )
 
@@ -217,6 +223,7 @@ def impact(request, project_id):
             "snapshot": snapshot,
             "reports": reports,
             "provider": provider_info(),
+            **project_section_context(project, "impact", "Change impact"),
         },
     )
 
@@ -237,6 +244,13 @@ def impact_report(request, project_id, report_id):
             "snapshot": report.snapshot,
             "narrative_html": render_markdown(narrative),
             "findings": report.findings or {},
+            "report_citations_json": json.dumps(report.citations or []),
+            **project_section_context(
+                project,
+                "impact",
+                "Impact report",
+                parent=("Change impact", "intelligence:impact"),
+            ),
         },
     )
 
@@ -383,6 +397,7 @@ def chat(request, project_id):
             "active_session": active_session,
             "chat_messages": chat_messages,
             "provider": provider_info(),
+            **project_section_context(project, "chat", "Ask repository"),
         },
     )
 

@@ -1,175 +1,202 @@
-{% extends "base.html" %}
+{% extends "base_workspace.html" %}
+{% load static %}
+
 {% block title %}Digital Twin · {{ project.name }} · DevInsight{% endblock %}
-{% block topbar_title %}Digital Twin{% endblock %}
-{% block topbar_meta %}
-  {% if snapshot %}<span class="badge">rev{{ snapshot.revision }}</span>{% endif %}
-  <span class="badge badge--plain">{{ total }} rows</span>
-{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <div class="page-head__text">
-    <h1>Digital Twin</h1>
-    <div class="page-head__sub">Entity tables generated from the active snapshot: files, symbols, evidenced
-      relationships, declared dependencies and captured commits.</div>
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">Digital twin · {{ project.name }}</p>
+    <h1 class="pv-title">Digital twin</h1>
+    <p class="pv-lede">Entity tables generated from the active snapshot: files, symbols, evidenced relationships, declared dependencies and captured commits.</p>
   </div>
-  <div class="page-head__actions">
-    <a class="btn" href="{% url 'digital_twin:explorer' project.pk %}">Explorer</a>
-    <a class="btn" href="{% url 'digital_twin:architecture' project.pk %}">Architecture</a>
+  <div class="pv-head-actions">
+    {% if snapshot %}
+    <span class="ds-badge ds-badge--outline">{% include "includes/icon.html" with name="layers" %} rev{{ snapshot.revision }}</span>
+    <span class="ds-badge ds-badge--neutral">{{ total }} rows</span>
+    {% endif %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'digital_twin:explorer' project.pk %}">
+      {% include "includes/icon.html" with name="folder-tree" %}
+      Explorer
+    </a>
+    <a class="ds-btn ds-btn--primary ds-btn--sm" href="{% url 'digital_twin:architecture' project.pk %}">
+      {% include "includes/icon.html" with name="blocks" %}
+      Architecture
+    </a>
   </div>
 </div>
 
 {% if not snapshot %}
-<div class="empty">
-  <div class="empty__title">No active snapshot</div>
-  <p class="empty__text">Run the ingestion pipeline to populate the digital twin.</p>
-  <a class="btn btn--primary" href="{% url 'projects:settings' project.pk %}">Open project settings</a>
-</div>
+<section class="ds-card pv-onboarding" aria-labelledby="twin-empty-title">
+  <div class="pv-onboarding__head">
+    <span class="pv-icon-tile pv-icon-tile--lg pv-state-card__icon pv-state-card__icon--neutral" aria-hidden="true">
+      {% include "includes/icon.html" with name="network" %}
+    </span>
+    <div class="pv-state-card__main">
+      <h2 class="pv-state-card__title" id="twin-empty-title">No active snapshot</h2>
+      <p class="pv-state-card__text">Run the ingestion pipeline to populate the digital twin with files, symbols, relationships, dependencies and commits.</p>
+    </div>
+    <figure class="pv-onboarding__figure" aria-hidden="true">
+      <img src="{% static 'img/illustration-architecture.svg' %}" alt="" width="480" height="360">
+    </figure>
+  </div>
+  <div class="pv-setup-actions">
+    <a class="ds-btn ds-btn--primary" href="{% url 'projects:settings' project.pk %}">
+      {% include "includes/icon.html" with name="sliders" %}
+      Open project settings
+    </a>
+  </div>
+</section>
 {% else %}
 
-<nav class="tabs" aria-label="Entity tables">
-  {% for key, label in tabs %}
-  <a class="tab{% if tab == key %} is-active{% endif %}"
-     href="?tab={{ key }}&amp;q={{ query|urlencode }}">{{ label }}</a>
-  {% endfor %}
-</nav>
+<div class="pv-twin-shell">
+  <div class="pv-twin-bar">
+    <nav class="pv-tabs" aria-label="Entity tables">
+      {% for key, label in tabs %}
+      <a class="pv-tab{% if tab == key %} is-active{% endif %}"
+         href="?tab={{ key }}&amp;q={{ query|urlencode }}"{% if tab == key %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
 
-<form class="row" method="get" style="margin-bottom:16px">
-  <input type="hidden" name="tab" value="{{ tab }}">
-  <label class="visually-hidden" for="id_q">Search</label>
-  <input class="input" style="width:min(320px,100%)" type="search" id="id_q" name="q"
-         placeholder="Search in {{ tab }}…" value="{{ query }}" autocomplete="off">
+    <form class="pv-toolbar" method="get">
+      <input type="hidden" name="tab" value="{{ tab }}">
+      <div class="ds-input-wrap pv-toolbar__search">
+        <span class="ds-input-icon" aria-hidden="true">{% include "includes/icon.html" with name="search" %}</span>
+        <label class="ds-visually-hidden" for="id_q">Search</label>
+        <input class="ds-input ds-input--sm" type="search" id="id_q" name="q"
+               placeholder="Search in {{ tab }}…" value="{{ query }}" autocomplete="off">
+      </div>
 
-  {% if kind_choices %}
-  <label class="visually-hidden" for="id_kind">Kind</label>
-  <select class="select" style="width:auto" id="id_kind" name="kind">
-    <option value="">All kinds</option>
-    {% for value, label in kind_choices %}
-    <option value="{{ value }}" {% if active_kind == value %}selected{% endif %}>{{ label }}</option>
-    {% endfor %}
-  </select>
-  {% endif %}
+      {% if kind_choices %}
+      <label class="ds-visually-hidden" for="id_kind">Kind</label>
+      <select class="ds-select ds-select--sm pv-toolbar__select" id="id_kind" name="kind">
+        <option value="">All kinds</option>
+        {% for value, label in kind_choices %}
+        <option value="{{ value }}" {% if active_kind == value %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      {% endif %}
 
-  <button class="btn" type="submit">Apply</button>
-  {% if query or active_kind %}
-  <a class="btn btn--ghost" href="?tab={{ tab }}">Clear</a>
-  {% endif %}
-</form>
-
-<div class="card">
-  <div class="card__body card__body--flush">
-    <div class="table-wrap">
-      <table class="table">
-
-        {% if tab == 'files' %}
-        <thead><tr><th>Path</th><th>Language</th><th>Kind</th><th class="num">Lines</th><th class="num">Size</th><th>Parse</th></tr></thead>
-        <tbody>
-          {% for row in rows %}
-          <tr>
-            <td><a class="mono small" href="{% url 'digital_twin:explorer' project.pk %}?file={{ row.relative_path|urlencode }}">{{ row.relative_path }}</a></td>
-            <td class="small">{{ row.language }}</td>
-            <td class="small muted">{{ row.get_kind_display }}</td>
-            <td class="num">{{ row.line_count }}</td>
-            <td class="num">{{ row.size|filesizeformat }}</td>
-            <td>{% if row.parse_status == 'parsed' %}<span class="badge badge--ok">ok</span>
-                {% else %}<span class="badge badge--warn">{{ row.parse_status }}</span>{% endif %}</td>
-          </tr>
-          {% empty %}
-          <tr class="table-empty"><td colspan="6">No files match this filter.</td></tr>
-          {% endfor %}
-        </tbody>
-
-        {% elif tab == 'symbols' %}
-        <thead><tr><th>Qualified name</th><th>Kind</th><th>Signature</th><th>File</th><th class="num">Lines</th></tr></thead>
-        <tbody>
-          {% for row in rows %}
-          <tr>
-            <td class="mono small">{{ row.qualified_name }}</td>
-            <td class="small">{{ row.get_kind_display }}</td>
-            <td class="small muted mono truncate" style="max-width:260px">{{ row.signature|default:"—" }}</td>
-            <td class="small"><a class="mono" href="{% url 'digital_twin:explorer' project.pk %}?file={{ row.file.relative_path|urlencode }}&amp;line={{ row.start_line }}">{{ row.file.relative_path }}</a></td>
-            <td class="num small">{{ row.start_line }}–{{ row.end_line }}</td>
-          </tr>
-          {% empty %}
-          <tr class="table-empty"><td colspan="5">No symbols match this filter.</td></tr>
-          {% endfor %}
-        </tbody>
-
-        {% elif tab == 'dependencies' %}
-        <thead><tr><th>Package</th><th>Version</th><th>Ecosystem</th><th>Kind</th><th>Manifest</th></tr></thead>
-        <tbody>
-          {% for row in rows %}
-          <tr>
-            <td class="mono small">{{ row.package }}</td>
-            <td class="mono small">{{ row.version_constraint|default:"*" }}</td>
-            <td class="small">{{ row.get_ecosystem_display }}</td>
-            <td class="small muted">{{ row.get_kind_display }}</td>
-            <td class="small mono muted">{{ row.manifest_path }}</td>
-          </tr>
-          {% empty %}
-          <tr class="table-empty"><td colspan="5">No declared dependencies found.</td></tr>
-          {% endfor %}
-        </tbody>
-
-        {% elif tab == 'commits' %}
-        <thead><tr><th style="width:90px">SHA</th><th>Subject</th><th>Author</th><th style="width:140px">When</th></tr></thead>
-        <tbody>
-          {% for row in rows %}
-          <tr>
-            <td class="mono small">{{ row.sha|slice:":8" }}</td>
-            <td>{{ row.subject|truncatechars:110 }}</td>
-            <td class="small muted">{{ row.author|default:"—" }}</td>
-            <td class="small muted nowrap">{{ row.timestamp|date:"Y-m-d H:i" }}</td>
-          </tr>
-          {% empty %}
-          <tr class="table-empty"><td colspan="4">No commits captured for this snapshot.</td></tr>
-          {% endfor %}
-        </tbody>
-
-        {% else %}
-        <thead><tr><th>Source</th><th>Type</th><th>Target</th><th>Verification</th><th>Evidence</th></tr></thead>
-        <tbody>
-          {% for row in rows %}
-          <tr>
-            <td class="mono small">{{ row.source.label }}</td>
-            <td><span class="badge badge--plain">{{ row.get_type_display }}</span></td>
-            <td class="mono small">{{ row.target.label }}</td>
-            <td>
-              {% if row.verification == 'verified' %}<span class="badge badge--ok">verified</span>
-              {% elif row.verification == 'inferred' %}<span class="badge badge--warn">inferred</span>
-              {% else %}<span class="badge badge--danger">unresolved</span>{% endif %}
-            </td>
-            <td class="small muted">
-              {% for ev in row.evidence|slice:":2" %}
-              <div class="mono">{{ ev.file }}:{{ ev.line }} — {{ ev.text|truncatechars:70 }}</div>
-              {% empty %}—{% endfor %}
-            </td>
-          </tr>
-          {% empty %}
-          <tr class="table-empty"><td colspan="5">No relationships match this filter.</td></tr>
-          {% endfor %}
-        </tbody>
-        {% endif %}
-
-      </table>
-    </div>
+      <button class="ds-btn ds-btn--secondary ds-btn--sm" type="submit">{% include "includes/icon.html" with name="filter" %} Apply</button>
+      {% if query or active_kind %}
+      <a class="ds-btn ds-btn--ghost ds-btn--sm" href="?tab={{ tab }}">Clear</a>
+      {% endif %}
+    </form>
   </div>
 
-  {% if page_obj and page_obj.paginator.num_pages > 1 %}
-  <div class="card__foot">
-    <div class="pager">
+  <section class="ds-card pv-twin-card" aria-label="{{ tab }} table">
+    <div class="ds-card__body pv-card-body--flush">
+      <div class="ds-table-wrap pv-table-flush" role="region" aria-label="{{ tab }} table" tabindex="0">
+        <table class="ds-table pv-data-table">
+
+          {% if tab == 'files' %}
+          <thead><tr><th scope="col">Path</th><th scope="col">Language</th><th scope="col">Kind</th><th scope="col" class="ds-table__num">Lines</th><th scope="col" class="ds-table__num">Size</th><th scope="col">Parse</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td class="ds-table__path"><a href="{% url 'digital_twin:explorer' project.pk %}?file={{ row.relative_path|urlencode }}">{{ row.relative_path }}</a></td>
+              <td>{{ row.language }}</td>
+              <td class="pv-muted">{{ row.get_kind_display }}</td>
+              <td class="ds-table__num">{{ row.line_count }}</td>
+              <td class="ds-table__num pv-nowrap">{{ row.size|filesizeformat }}</td>
+              <td>{% if row.parse_status == 'parsed' %}<span class="ds-badge ds-badge--ok">ok</span>
+                  {% else %}<span class="ds-badge ds-badge--warn">{{ row.parse_status }}</span>{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td class="pv-table-empty" colspan="6">No files match this filter.</td></tr>
+            {% endfor %}
+          </tbody>
+
+          {% elif tab == 'symbols' %}
+          <thead><tr><th scope="col">Qualified name</th><th scope="col">Kind</th><th scope="col">Signature</th><th scope="col">File</th><th scope="col" class="ds-table__num">Lines</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td class="ds-table__path">{{ row.qualified_name }}</td>
+              <td>{{ row.get_kind_display }}</td>
+              <td class="pv-muted pv-mono pv-signature">{{ row.signature|default:"—" }}</td>
+              <td class="ds-table__path"><a href="{% url 'digital_twin:explorer' project.pk %}?file={{ row.file.relative_path|urlencode }}&amp;line={{ row.start_line }}">{{ row.file.relative_path }}</a></td>
+              <td class="ds-table__num pv-nowrap">{{ row.start_line }}–{{ row.end_line }}</td>
+            </tr>
+            {% empty %}
+            <tr><td class="pv-table-empty" colspan="5">No symbols match this filter.</td></tr>
+            {% endfor %}
+          </tbody>
+
+          {% elif tab == 'dependencies' %}
+          <thead><tr><th scope="col">Package</th><th scope="col">Version</th><th scope="col">Ecosystem</th><th scope="col">Kind</th><th scope="col">Manifest</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td class="ds-table__path">{{ row.package }}</td>
+              <td class="pv-mono">{{ row.version_constraint|default:"*" }}</td>
+              <td>{{ row.get_ecosystem_display }}</td>
+              <td class="pv-muted">{{ row.get_kind_display }}</td>
+              <td class="pv-muted pv-mono">{{ row.manifest_path }}</td>
+            </tr>
+            {% empty %}
+            <tr><td class="pv-table-empty" colspan="5">No declared dependencies found.</td></tr>
+            {% endfor %}
+          </tbody>
+
+          {% elif tab == 'commits' %}
+          <thead><tr><th scope="col">SHA</th><th scope="col">Subject</th><th scope="col">Author</th><th scope="col">When</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td class="ds-table__path">{{ row.sha|slice:":8" }}</td>
+              <td>{{ row.subject|truncatechars:110 }}</td>
+              <td class="pv-muted">{{ row.author|default:"—" }}</td>
+              <td class="pv-muted pv-nowrap">{{ row.timestamp|date:"Y-m-d H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td class="pv-table-empty" colspan="4">No commits captured for this snapshot.</td></tr>
+            {% endfor %}
+          </tbody>
+
+          {% else %}
+          <thead><tr><th scope="col">Source</th><th scope="col">Type</th><th scope="col">Target</th><th scope="col">Verification</th><th scope="col">Evidence</th></tr></thead>
+          <tbody>
+            {% for row in rows %}
+            <tr>
+              <td class="ds-table__path">{{ row.source.label }}</td>
+              <td><span class="ds-badge ds-badge--outline">{{ row.get_type_display }}</span></td>
+              <td class="ds-table__path">{{ row.target.label }}</td>
+              <td>
+                {% if row.verification == 'verified' %}<span class="ds-badge ds-badge--ok">verified</span>
+                {% elif row.verification == 'inferred' %}<span class="ds-badge ds-badge--warn">inferred</span>
+                {% else %}<span class="ds-badge ds-badge--danger">unresolved</span>{% endif %}
+              </td>
+              <td class="pv-muted pv-small">
+                {% for ev in row.evidence|slice:":2" %}
+                <div class="pv-mono">{{ ev.file }}:{{ ev.line }} — {{ ev.text|truncatechars:70 }}</div>
+                {% empty %}—{% endfor %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr><td class="pv-table-empty" colspan="5">No relationships match this filter.</td></tr>
+            {% endfor %}
+          </tbody>
+          {% endif %}
+
+        </table>
+      </div>
+    </div>
+
+    {% if page_obj and page_obj.paginator.num_pages > 1 %}
+    <div class="ds-card__footer pv-pagination">
       <span>Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }} · {{ total }} total</span>
-      <span class="grow"></span>
-      {% if page_obj.has_previous %}
-      <a class="btn btn--sm" href="?tab={{ tab }}&amp;q={{ query|urlencode }}&amp;kind={{ active_kind|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>
-      {% endif %}
-      {% if page_obj.has_next %}
-      <a class="btn btn--sm" href="?tab={{ tab }}&amp;q={{ query|urlencode }}&amp;kind={{ active_kind|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>
-      {% endif %}
+      <span class="pv-pagination__links">
+        {% if page_obj.has_previous %}
+        <a class="ds-btn ds-btn--secondary ds-btn--sm" href="?tab={{ tab }}&amp;q={{ query|urlencode }}&amp;kind={{ active_kind|urlencode }}&amp;page={{ page_obj.previous_page_number }}">Previous</a>
+        {% endif %}
+        {% if page_obj.has_next %}
+        <a class="ds-btn ds-btn--secondary ds-btn--sm" href="?tab={{ tab }}&amp;q={{ query|urlencode }}&amp;kind={{ active_kind|urlencode }}&amp;page={{ page_obj.next_page_number }}">Next</a>
+        {% endif %}
+      </span>
     </div>
-  </div>
-  {% endif %}
+    {% endif %}
+  </section>
 </div>
-
 {% endif %}
 {% endblock %}

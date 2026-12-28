@@ -13,6 +13,7 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
+from apps.projects.presentation import project_section_context
 from apps.projects.services.access import get_owned_project, get_owned_snapshot
 
 from .models import CodeChunk, Commit, Dependency, GraphEdge, GraphNode, SourceFile, Symbol
@@ -41,7 +42,12 @@ def _snapshot_or_none(project, request):
 def explorer(request, project_id):
     project = get_owned_project(project_id, request.user)
     snapshot, explicit = _snapshot_or_none(project, request)
-    context = {"project": project, "snapshot": snapshot, "explicit_snapshot": explicit}
+    context = {
+        "project": project,
+        "snapshot": snapshot,
+        "explicit_snapshot": explicit,
+        **project_section_context(project, "explorer", "Explorer"),
+    }
 
     if snapshot is None:
         return render(request, "digital_twin/explorer.html", {
@@ -306,6 +312,7 @@ def twin(request, project_id):
             "rows": rows,
             "page_obj": page_obj,
             "total": total,
+            **project_section_context(project, "twin", "Digital twin"),
         },
     )
 
@@ -344,6 +351,7 @@ def architecture(request, project_id):
             "table_rows": table_rows,
             "table_page": table_page,
             "max_graph_nodes": MAX_GRAPH_NODES,
+            **project_section_context(project, "architecture", "Architecture"),
         },
     )
 

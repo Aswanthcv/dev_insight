@@ -29,7 +29,7 @@ class CsrfTests(TestCase):
 
         self.assertFalse(settings.CSRF_COOKIE_HTTPONLY)
         self.assertIn("X-CSRFToken", Path(
-            settings.BASE_DIR, "static", "js", "app.js"
+            settings.BASE_DIR, "static", "js", "live.js"
         ).read_text(encoding="utf-8"))
         self.assertIn(
             "X-CSRFToken",

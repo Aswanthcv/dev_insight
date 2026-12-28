@@ -106,6 +106,29 @@ def initials_for(value: str, fallback: str = "DI") -> str:
     return (tokens[0][0] + tokens[1][0]).upper()
 
 
+def project_section_context(
+    project: Project,
+    section: str,
+    label: str,
+    parent: tuple[str, str] | None = None,
+) -> dict:
+    """Shell context (active nav section + breadcrumbs) for a project page."""
+    crumbs = [
+        {"label": "Projects", "url": reverse("projects:list")},
+        {
+            "label": project.name,
+            "url": reverse("dashboard:overview", args=[project.pk]),
+        },
+    ]
+    if parent is not None:
+        parent_label, parent_route = parent
+        crumbs.append(
+            {"label": parent_label, "url": reverse(parent_route, args=[project.pk])}
+        )
+    crumbs.append({"label": label})
+    return {"active_section": section, "breadcrumbs": crumbs}
+
+
 def project_status_class(status: str) -> str:
     return PROJECT_STATUS_CLASS.get(status, "neutral")
 

@@ -1,103 +1,128 @@
-{% extends "base.html" %}
+{% extends "base_workspace.html" %}
 {% load static %}
+
 {% block title %}Projects · DevInsight{% endblock %}
-{% block topbar_title %}Projects{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <div class="page-head__text">
-    <h1>Projects</h1>
-    <div class="page-head__sub">Repositories you have ingested into a digital twin.</div>
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">Workspace</p>
+    <h1 class="pv-title">Projects</h1>
+    <p class="pv-lede">Repositories you have ingested into a digital twin. Open a project to inspect its snapshots, source, architecture, documentation, change impact, answers and memory.</p>
   </div>
-  <div class="page-head__actions">
-    <a class="btn btn--primary" href="{% url 'projects:new' %}">Add project</a>
+  <div class="pv-head-actions">
+    <a class="ds-btn ds-btn--primary ds-btn--sm" href="{% url 'projects:new' %}">
+      {% include "includes/icon.html" with name="plus" %}
+      Add project
+    </a>
   </div>
 </div>
 
 {% if not rows %}
-<div class="empty">
-  <div class="empty__title">No projects yet</div>
-  <p class="empty__text">Add a ZIP, a folder, or an <code>https://github.com/…</code> repository URL to run the
-    analysis pipeline. DevInsight parses the source statically — it never executes uploaded code.</p>
-  <a class="btn btn--primary" href="{% url 'projects:new' %}">Add your first project</a>
-</div>
+<section class="ds-card pv-onboarding" aria-labelledby="projects-empty-title">
+  <div class="pv-onboarding__head">
+    <span class="pv-icon-tile pv-icon-tile--lg pv-state-card__icon pv-state-card__icon--neutral" aria-hidden="true">
+      {% include "includes/icon.html" with name="layers" %}
+    </span>
+    <div class="pv-state-card__main">
+      <h2 class="pv-state-card__title" id="projects-empty-title">No projects yet</h2>
+      <p class="pv-state-card__text">Add a ZIP, a folder, or an <code>https://github.com/…</code> repository URL to run the analysis pipeline. DevInsight parses the source statically — it never executes uploaded code.</p>
+    </div>
+    <figure class="pv-onboarding__figure" aria-hidden="true">
+      <img src="{% static 'img/illustration-empty.svg' %}" alt="" width="480" height="360">
+    </figure>
+  </div>
+  <div class="pv-setup-actions">
+    <a class="ds-btn ds-btn--primary" href="{% url 'projects:new' %}">
+      {% include "includes/icon.html" with name="plus" %}
+      Add your first project
+    </a>
+  </div>
+</section>
 {% else %}
-<div class="project-grid">
+<div class="pv-live-project-grid">
   {% for row in rows %}
-  <article class="card project-card">
-    <div class="project-card__body">
-      <div class="row row--between" style="align-items:flex-start">
-        <div class="project-card__name">
-          <a href="{% url 'dashboard:overview' row.project.pk %}">{{ row.project.name }}</a>
-        </div>
-        {% if row.project.status == 'ready' %}
-          <span class="badge badge--ok">Ready</span>
-        {% elif row.project.status == 'failed' %}
-          <span class="badge badge--danger">Failed</span>
-        {% elif row.project.status == 'processing' or row.project.status == 'queued' %}
-          <span class="badge badge--info">{{ row.project.get_status_display }}</span>
-        {% else %}
-          <span class="badge">{{ row.project.get_status_display }}</span>
-        {% endif %}
-      </div>
-
-      <div class="project-card__meta">
-        {{ row.project.get_source_type_display }}
-        {% if row.project.source_url %}· <span class="mono">{{ row.project.source_url|truncatechars:46 }}</span>{% endif %}
-      </div>
-
-      {% if row.project.description %}
-      <p class="small muted" style="margin-bottom:12px">{{ row.project.description|truncatechars:160 }}</p>
-      {% endif %}
-
-      <div class="kv-list">
-        <div class="kv"><span class="kv__k">Files</span>
-          <span class="kv__v">{% if row.snapshot %}{{ row.snapshot.metrics.files|default:"—" }}{% else %}—{% endif %}</span></div>
-        <div class="kv"><span class="kv__k">Symbols</span>
-          <span class="kv__v">{% if row.snapshot %}{{ row.snapshot.metrics.symbols_total|default:"—" }}{% else %}—{% endif %}</span></div>
-        <div class="kv"><span class="kv__k">Edges</span>
-          <span class="kv__v">{% if row.snapshot %}{{ row.snapshot.metrics.graph_edges|default:"—" }}{% else %}—{% endif %}</span></div>
-        <div class="kv"><span class="kv__k">Commits</span>
-          <span class="kv__v">{% if row.commit_count %}{{ row.commit_count }}{% else %}—{% endif %}</span></div>
-        <div class="kv"><span class="kv__k">Snapshot</span>
-          <span class="kv__v">{% if row.snapshot %}rev{{ row.snapshot.revision }}{% else %}none{% endif %}</span></div>
-      </div>
-
-      {% if row.languages %}
-      <div class="row" style="margin-top:12px">
-        {% for lang in row.languages %}
-        <span class="chip">{{ lang.name }}</span>
-        {% endfor %}
-      </div>
+  <article class="ds-card pv-live-project-card">
+    <div class="pv-live-project-card__top">
+      <span class="ds-avatar ds-avatar--lg" aria-hidden="true">{{ row.project.name|slice:":2"|upper }}</span>
+      {% if row.project.status == 'ready' %}
+      <span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span>Ready</span>
+      {% elif row.project.status == 'failed' %}
+      <span class="ds-badge ds-badge--danger"><span class="ds-badge__dot"></span>Failed</span>
+      {% elif row.project.status == 'processing' or row.project.status == 'queued' %}
+      <span class="ds-badge ds-badge--accent"><span class="ds-badge__dot"></span>{{ row.project.get_status_display }}</span>
+      {% else %}
+      <span class="ds-badge ds-badge--neutral"><span class="ds-badge__dot"></span>{{ row.project.get_status_display }}</span>
       {% endif %}
     </div>
 
-    <div class="project-card__foot">
-      <a class="btn btn--sm" href="{% url 'digital_twin:explorer' row.project.pk %}">Explorer</a>
-      <a class="btn btn--sm" href="{% url 'intelligence:chat' row.project.pk %}">Ask</a>
-      <a class="btn btn--sm" href="{% url 'projects:settings' row.project.pk %}">Settings</a>
+    <div>
+      <h2 class="pv-live-project-card__name">
+        <a href="{% url 'dashboard:overview' row.project.pk %}">{{ row.project.name }}</a>
+      </h2>
+      <p class="pv-live-project-card__meta">
+        {{ row.project.get_source_type_display }}
+        {% if row.project.source_url %} · <span class="pv-mono">{{ row.project.source_url|truncatechars:46 }}</span>{% endif %}
+      </p>
+    </div>
+
+    {% if row.project.description %}
+    <p class="pv-live-project-card__desc">{{ row.project.description|truncatechars:160 }}</p>
+    {% endif %}
+
+    {% if row.languages %}
+    <div class="pv-chip-row">
+      {% for lang in row.languages %}
+      <span class="ds-chip">{{ lang.name }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <dl class="pv-live-stats">
+      <div><dt>Files</dt><dd>{% if row.snapshot %}{{ row.snapshot.metrics.files|default:"—" }}{% else %}—{% endif %}</dd></div>
+      <div><dt>Symbols</dt><dd>{% if row.snapshot %}{{ row.snapshot.metrics.symbols_total|default:"—" }}{% else %}—{% endif %}</dd></div>
+      <div><dt>Edges</dt><dd>{% if row.snapshot %}{{ row.snapshot.metrics.graph_edges|default:"—" }}{% else %}—{% endif %}</dd></div>
+      <div><dt>Commits</dt><dd>{% if row.commit_count %}{{ row.commit_count }}{% else %}—{% endif %}</dd></div>
+      <div><dt>Snapshot</dt><dd>{% if row.snapshot %}rev{{ row.snapshot.revision }}{% else %}none{% endif %}</dd></div>
+    </dl>
+
+    <div class="pv-live-project-card__foot">
+      <a class="ds-btn ds-btn--primary ds-btn--sm" href="{% url 'dashboard:overview' row.project.pk %}">
+        Open overview
+        {% include "includes/icon.html" with name="arrow-right" %}
+      </a>
+      <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'digital_twin:explorer' row.project.pk %}">Explorer</a>
+      <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'intelligence:chat' row.project.pk %}">Ask</a>
+      <a class="ds-btn ds-btn--ghost ds-btn--sm" href="{% url 'projects:settings' row.project.pk %}">Settings</a>
     </div>
   </article>
   {% endfor %}
 </div>
 
 {% if active_jobs %}
-<div class="section-gap">
-  <div class="panel-title">Running ingestion</div>
-  <div class="stack stack--sm">
+<section class="ds-card pv-live-jobs" aria-labelledby="running-ingestion-title">
+  <div class="ds-card__header">
+    <div>
+      <h2 class="ds-card__title" id="running-ingestion-title">Running ingestion</h2>
+      <p class="ds-card__subtitle">Builds currently queued or running for your projects.</p>
+    </div>
+    <span class="ds-badge ds-badge--accent"><span class="ds-badge__dot"></span>{{ active_jobs|length }} active</span>
+  </div>
+  <div class="ds-card__body pv-live-jobs__list">
     {% for job in active_jobs %}
-    <div class="job-bar" data-status-url="{% url 'projects:job-status' job.project_id job.pk %}" data-job-status="{{ job.status }}">
-      <div class="job-bar__head">
-        <span class="dot dot--info dot--pulse"></span>
+    <div class="pv-active-job" data-job-poll="{% url 'projects:job-status' job.project_id job.pk %}">
+      <div class="pv-active-job__head">
         <strong>{{ job.project.name }}</strong>
-        <span class="job-bar__stage">{{ job.get_stage_display }} · {{ job.message }}</span>
-        <span class="job-bar__pct">{{ job.progress }}%</span>
+        <span class="pv-active-job__stage" data-job-message>{{ job.get_stage_display }} · {{ job.message }}</span>
+        <span class="pv-active-job__pct" data-job-progress-text>{{ job.progress }}%</span>
       </div>
-      <div class="progress"><div class="progress__bar" style="width: {{ job.progress }}%"></div></div>
+      <div class="ds-progress" role="progressbar" aria-label="Ingestion progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ job.progress }}" data-job-progress>
+        <div class="ds-progress__bar" style="width: {{ job.progress }}%" data-job-progress-bar></div>
+      </div>
     </div>
     {% endfor %}
   </div>
-</div>
+</section>
 {% endif %}
 {% endif %}
 {% endblock %}

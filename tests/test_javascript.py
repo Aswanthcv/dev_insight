@@ -15,7 +15,7 @@ from django.test import SimpleTestCase
 
 JS_DIR = Path(settings.BASE_DIR) / "static" / "js"
 
-# Globals supplied by the browser or by app.js.
+# Globals supplied by the browser or by live.js.
 ALLOWED = {
     # keywords / statements
     "if", "for", "while", "switch", "catch", "return", "typeof", "function",
@@ -31,7 +31,7 @@ ALLOWED = {
     "history", "navigator", "performance", "crypto",
 }
 
-# Helpers defined once in app.js and reused by the page modules.
+# Helpers defined once in live.js and reused by the page modules.
 SHARED = {"DI", "DICitations"}
 
 _DEF_RE = re.compile(
@@ -73,17 +73,17 @@ class JavaScriptModuleTests(SimpleTestCase):
         files = sorted(JS_DIR.glob("*.js"))
         self.assertGreaterEqual(len(files), 5, "expected the vanilla JS modules")
 
-        # Only app.js is loaded on every page, so its definitions are the only
-        # ones another module may rely on. A helper that lives in a page module
-        # (architecture.js) but is called from another (explorer.js) throws a
-        # ReferenceError in the browser — the bug this test exists to catch.
+        # Only live.js is loaded on every workspace page, so its definitions are
+        # the only ones another module may rely on. A helper that lives in a page
+        # module (architecture.js) but is called from another (explorer.js)
+        # throws a ReferenceError in the browser — the bug this test exists to catch.
         shared = set(SHARED)
-        app_defs = set()
+        live_defs = set()
         for match in _DEF_RE.finditer(
-            _code_only((JS_DIR / "app.js").read_text(encoding="utf-8"))
+            _code_only((JS_DIR / "live.js").read_text(encoding="utf-8"))
         ):
-            app_defs.add(next(g for g in match.groups() if g))
-        shared |= app_defs
+            live_defs.add(next(g for g in match.groups() if g))
+        shared |= live_defs
 
         per_file_defs: dict[str, set[str]] = {}
         for path in files:
@@ -107,16 +107,16 @@ class JavaScriptModuleTests(SimpleTestCase):
             + "\n".join(failures),
         )
 
-    def test_shared_project_id_helper_is_defined_in_app_js(self):
-        app_js = (JS_DIR / "app.js").read_text(encoding="utf-8")
-        self.assertIn("DI.projectId", app_js)
+    def test_shared_project_id_helper_is_defined_in_live_js(self):
+        live_js = (JS_DIR / "live.js").read_text(encoding="utf-8")
+        self.assertIn("DI.projectId", live_js)
         # No module may keep a private duplicate that can drift out of sync.
         for path in JS_DIR.glob("*.js"):
-            if path.name == "app.js":
+            if path.name == "live.js":
                 continue
             with self.subTest(module=path.name):
                 self.assertNotIn(
                     "currentProjectId",
                     path.read_text(encoding="utf-8"),
-                    "use DI.projectId() from app.js instead",
+                    "use DI.projectId() from live.js instead",
                 )

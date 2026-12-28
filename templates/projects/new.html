@@ -1,115 +1,131 @@
-{% extends "base.html" %}
+{% extends "base_workspace.html" %}
 {% load static %}
+
 {% block title %}Add project · DevInsight{% endblock %}
-{% block topbar_title %}Add project{% endblock %}
 
 {% block content %}
-<div class="page-head">
-  <div class="page-head__text">
-    <h1>Add project</h1>
-    <div class="page-head__sub">Upload a ZIP, pick a folder, or point at a public GitHub repository.
-      The pipeline stages the input, parses it statically, and activates a new snapshot when it completes.</div>
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">Workspace · New project</p>
+    <h1 class="pv-title">Add project</h1>
+    <p class="pv-lede">Upload a ZIP, pick a folder, or point at a public GitHub repository. The pipeline stages the input, parses it statically, and activates a new snapshot when it completes.</p>
+  </div>
+  <div class="pv-head-actions">
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'projects:list' %}">
+      {% include "includes/icon.html" with name="arrow-left" %}
+      All projects
+    </a>
   </div>
 </div>
 
-<div style="max-width:720px">
-  <form method="post" enctype="multipart/form-data" class="card" id="project-create-form" novalidate>
+<div class="pv-live-form-layout">
+  <form method="post" enctype="multipart/form-data" class="ds-card pv-live-form" id="project-create-form" novalidate>
     {% csrf_token %}
-    <div class="card__head"><h3>Source and metadata</h3></div>
-    <div class="card__body">
+    <div class="ds-card__header">
+      <div>
+        <h2 class="ds-card__title">Source and metadata</h2>
+        <p class="ds-card__subtitle">Name the project, then choose where the code comes from.</p>
+      </div>
+    </div>
+    <div class="ds-card__body pv-live-form__body">
 
       {% if form.non_field_errors %}
-      <div class="form-errors">
-        <ul>{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      <div class="ds-callout ds-callout--danger" role="alert">
+        {% include "includes/icon.html" with name="alert-triangle" %}
+        <div>
+          <p class="ds-callout__title">Could not create the project</p>
+          {% for e in form.non_field_errors %}<p>{{ e }}</p>{% endfor %}
+        </div>
       </div>
       {% endif %}
 
-      <div class="field">
-        <label class="label" for="id_name">Project name</label>
-        <input class="input" type="text" name="name" id="id_name" autocomplete="off" required
-               placeholder="e.g. billing-service" value="{{ form.name.value|default:'' }}">
-        {% for e in form.name.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+      <div class="ds-field">
+        <label class="ds-label" for="id_name">Project name</label>
+        <input class="ds-input" type="text" name="name" id="id_name" autocomplete="off" required maxlength="120"
+               placeholder="e.g. billing-service" value="{{ form.name.value|default:'' }}"
+               {% if form.name.errors %}aria-invalid="true" aria-describedby="name-errors"{% endif %}>
+        {% for e in form.name.errors %}<p class="pv-field-error" id="name-errors">{{ e }}</p>{% endfor %}
       </div>
 
-      <div class="field">
-        <label class="label" for="id_description">Description
-          <span class="label__hint">Optional context shown across the workspace.</span>
-        </label>
-        <textarea class="textarea" name="description" id="id_description" rows="2">{{ form.description.value|default:'' }}</textarea>
-        {% for e in form.description.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+      <div class="ds-field">
+        <label class="ds-label" for="id_description">Description <span class="pv-muted">Optional context shown across the workspace.</span></label>
+        <textarea class="ds-textarea" name="description" id="id_description" rows="2"
+                  placeholder="Optional context for your team">{{ form.description.value|default:'' }}</textarea>
+        {% for e in form.description.errors %}<p class="pv-field-error">{{ e }}</p>{% endfor %}
       </div>
 
-      <div class="divider"></div>
-
-      <div class="field">
-        <span class="label">Source</span>
-        <div class="stack stack--sm">
+      <div class="ds-field">
+        <span class="ds-label" id="source-type-label">Source</span>
+        <div class="pv-radio-cards" role="radiogroup" aria-labelledby="source-type-label">
           {% for radio in form.source_type %}
-          <label class="check">
+          <label class="ds-check ds-check--card pv-radio-card">
             {{ radio.tag }}
-            <span>{{ radio.choice_label }}</span>
+            <span class="pv-radio-card__text">
+              <strong>{{ radio.choice_label }}</strong>
+            </span>
           </label>
           {% endfor %}
         </div>
-        {% for e in form.source_type.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+        {% for e in form.source_type.errors %}<p class="pv-field-error">{{ e }}</p>{% endfor %}
       </div>
 
-      <div class="source-panel" data-source="zip">
-        <div class="field">
-          <label class="label" for="id_archive">ZIP archive
-            <span class="label__hint">Up to {{ max_upload_mb }} MB compressed. Path traversal, symlinks and
-              secret files are rejected during extraction.</span>
-          </label>
-          <input class="input" type="file" name="archive" id="id_archive" accept=".zip">
-          {% for e in form.archive.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+      <div class="source-panel pv-source-panel" data-source="zip">
+        <div class="ds-field">
+          <label class="ds-label" for="id_archive">ZIP archive</label>
+          <input class="ds-input" type="file" name="archive" id="id_archive" accept=".zip" aria-describedby="archive-hint">
+          <p class="ds-hint" id="archive-hint">Up to {{ max_upload_mb }} MB compressed. Path traversal, symlinks and secret files are rejected during extraction.</p>
+          {% for e in form.archive.errors %}<p class="pv-field-error">{{ e }}</p>{% endfor %}
         </div>
       </div>
 
-      <div class="source-panel" data-source="directory">
-        <div class="field">
-          <label class="label" for="id_directory_files">Folder files
-            <span class="label__hint">Your browser selects the folder; the server re-archives it with the same
-              safety checks as a ZIP upload. Up to {{ max_files }} files.</span>
-          </label>
-          <input class="input" type="file" name="directory_files" id="id_directory_files"
-                 webkitdirectory directory multiple>
-          {% for e in form.directory_files.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+      <div class="source-panel pv-source-panel" data-source="directory" hidden>
+        <div class="ds-field">
+          <label class="ds-label" for="id_directory_files">Folder files</label>
+          <input class="ds-input" type="file" name="directory_files" id="id_directory_files"
+                 webkitdirectory directory multiple aria-describedby="directory-hint">
+          <p class="ds-hint" id="directory-hint">Your browser selects the folder; the server re-archives it with the same safety checks as a ZIP upload. Up to {{ max_files }} files.</p>
+          {% for e in form.directory_files.errors %}<p class="pv-field-error">{{ e }}</p>{% endfor %}
         </div>
       </div>
 
-      <div class="source-panel" data-source="github">
-        <div class="field">
-          <label class="label" for="id_github_url">GitHub repository URL
-            <span class="label__hint">Only <code>https://github.com/…</code> is accepted. Credentials are read from
-              environment variables and never stored in the database.</span>
-          </label>
-          <input class="input input--mono" type="url" name="github_url" id="id_github_url"
-                 placeholder="https://github.com/owner/repo" value="{{ form.github_url.value|default:'' }}">
-          {% for e in form.github_url.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+      <div class="source-panel pv-source-panel" data-source="github" hidden>
+        <div class="ds-field">
+          <label class="ds-label" for="id_github_url">GitHub repository URL</label>
+          <input class="ds-input pv-mono-input" type="url" name="github_url" id="id_github_url"
+                 placeholder="https://github.com/owner/repo" value="{{ form.github_url.value|default:'' }}" aria-describedby="github-hint">
+          <p class="ds-hint" id="github-hint">Only <code>https://github.com/…</code> is accepted. Credentials are read from environment variables and never stored in the database.</p>
+          {% for e in form.github_url.errors %}<p class="pv-field-error">{{ e }}</p>{% endfor %}
         </div>
       </div>
-
     </div>
-    <div class="card__foot">
-      <div class="row row--between">
-        <span class="small">Analysis runs synchronously in this environment; progress appears on the overview.</span>
-        <span class="btn-row">
-          <a class="btn" href="{% url 'projects:list' %}">Cancel</a>
-          <button class="btn btn--primary" type="submit">Create and analyse</button>
-        </span>
+
+    <div class="ds-card__footer pv-live-form__foot">
+      <span class="pv-form-note">{% include "includes/icon.html" with name="lock" %} Analysis runs synchronously in this environment; progress appears on the overview.</span>
+      <div class="pv-head-actions">
+        <a class="ds-btn ds-btn--ghost" href="{% url 'projects:list' %}">Cancel</a>
+        <button class="ds-btn ds-btn--primary" type="submit">
+          {% include "includes/icon.html" with name="play" %}
+          Create and analyse
+        </button>
       </div>
     </div>
   </form>
 
-  <div class="callout callout--info" style="margin-top:16px">
-    <div class="callout__title">What happens next</div>
-    <ol style="margin-bottom:0">
-      <li>Input is staged and validated (archive limits, traversal, symlinks, secret files).</li>
-      <li>Files are enumerated and classified; Python and JavaScript are parsed with AST / Tree-sitter.</li>
-      <li>References are resolved into a graph, code is chunked, and embeddings are indexed.</li>
-      <li>The snapshot is activated atomically — the previous snapshot stays live until then.</li>
-    </ol>
-  </div>
+  <aside class="pv-live-form-aside">
+    <section class="ds-card" aria-labelledby="what-next-title">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title" id="what-next-title">What happens next</h2>
+      </div>
+      <div class="ds-card__body">
+        <ol class="pv-step-list">
+          <li>Input is staged and validated (archive limits, traversal, symlinks, secret files).</li>
+          <li>Files are enumerated and classified; Python and JavaScript are parsed with AST / Tree-sitter.</li>
+          <li>References are resolved into a graph, code is chunked, and embeddings are indexed.</li>
+          <li>The snapshot is activated atomically — the previous snapshot stays live until then.</li>
+        </ol>
+      </div>
+    </section>
+  </aside>
 </div>
 {% endblock %}
 

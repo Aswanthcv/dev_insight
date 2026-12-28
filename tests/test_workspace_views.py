@@ -1,6 +1,9 @@
 """Live workspace shell plus the redesigned Overview and Project settings."""
 from __future__ import annotations
 
+import html
+import json
+import re
 from datetime import timedelta
 
 from django.test import Client, TestCase
@@ -527,3 +530,214 @@ class LiveSettingsTests(TestCase):
             response["Location"],
             reverse("dashboard:overview", args=[self.project.pk]),
         )
+
+
+class LivePagesShellTests(TestCase):
+    """Every live page renders inside base_workspace.html with the right nav + trail."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from apps.intelligence.models import ImpactReport
+        from apps.memory.models import MemoryEntry
+
+        cls.owner = make_user("shell-user")
+        cls.project, cls.job = create_project(cls.owner)
+        cls.report = ImpactReport.objects.create(
+            snapshot=cls.project.active_snapshot,
+            created_by=cls.owner,
+            target_kind="file",
+            target_key="billing/invoice.py",
+            target_label="billing/invoice.py",
+            proposed_change="Change Invoice.total to return Decimal",
+            findings={"risk": "medium", "direct": [], "transitive": []},
+            citations=[
+                {
+                    "file_path": "billing/invoice.py",
+                    "start_line": 10,
+                    "end_line": 18,
+                    "symbol": "Invoice.total",
+                }
+            ],
+            status=ImpactReport.Status.READY,
+        )
+        cls.entry = MemoryEntry.objects.create(
+            project=cls.project,
+            author=cls.owner,
+            title="Use service layer",
+            decision="Keep billing rules in the service layer.",
+            tags="architecture",
+        )
+
+    def setUp(self):
+        self.client = Client()
+        self.client.force_login(self.owner)
+
+    def _assert_workspace_shell(self, response):
+        self.assertEqual(response.status_code, 200)
+        for needle in (
+            'class="pv-app"',
+            'id="app-sidebar"',
+            "css/ds.css",
+            "css/workspace.css",
+            "css/playful.css",
+            "js/live.js",
+            "js/workspace.js",
+            "js/shell.js",
+        ):
+            with self.subTest(needle=needle):
+                self.assertContains(response, needle)
+        self.assertNotContains(response, "pv-demo-note")
+        self.assertNotContains(response, "css/tokens.css")
+        self.assertNotContains(response, "js/app.js")
+
+    def test_every_live_page_uses_workspace_shell_and_active_nav(self):
+        project = self.project
+        cases = [
+            ("projects:list", [], f'href="{reverse("projects:list")}" aria-current="page"', "Projects"),
+            ("projects:new", [], f'href="{reverse("projects:new")}" aria-current="page"', "Add project"),
+            (
+                "projects:settings",
+                [project.pk],
+                f'href="{reverse("projects:settings", args=[project.pk])}" aria-current="page"',
+                "Project settings",
+            ),
+            (
+                "dashboard:overview",
+                [project.pk],
+                f'href="{reverse("dashboard:overview", args=[project.pk])}" aria-current="page"',
+                "Overview",
+            ),
+            (
+                "digital_twin:explorer",
+                [project.pk],
+                f'href="{reverse("digital_twin:explorer", args=[project.pk])}" aria-current="page"',
+                "Explorer",
+            ),
+            (
+                "digital_twin:twin",
+                [project.pk],
+                f'href="{reverse("digital_twin:twin", args=[project.pk])}" aria-current="page"',
+                "Digital twin",
+            ),
+            (
+                "digital_twin:architecture",
+                [project.pk],
+                f'href="{reverse("digital_twin:architecture", args=[project.pk])}" aria-current="page"',
+                "Architecture",
+            ),
+            (
+                "intelligence:documentation",
+                [project.pk],
+                f'href="{reverse("intelligence:documentation", args=[project.pk])}" aria-current="page"',
+                "Documentation",
+            ),
+            (
+                "intelligence:impact",
+                [project.pk],
+                f'href="{reverse("intelligence:impact", args=[project.pk])}" aria-current="page"',
+                "Change impact",
+            ),
+            (
+                "intelligence:impact_report",
+                [project.pk, self.report.pk],
+                f'href="{reverse("intelligence:impact", args=[project.pk])}" aria-current="page"',
+                "Impact report",
+            ),
+            (
+                "intelligence:chat",
+                [project.pk],
+                f'href="{reverse("intelligence:chat", args=[project.pk])}" aria-current="page"',
+                "Ask repository",
+            ),
+            (
+                "memory:list",
+                [project.pk],
+                f'href="{reverse("memory:list", args=[project.pk])}" aria-current="page"',
+                "Memory",
+            ),
+            ("memory:create", [project.pk], f'href="{reverse("memory:list", args=[project.pk])}" aria-current="page"', "Record a decision"),
+            ("memory:edit", [project.pk, self.entry.pk], f'href="{reverse("memory:list", args=[project.pk])}" aria-current="page"', "Edit decision"),
+            ("memory:detail", [project.pk, self.entry.pk], f'href="{reverse("memory:list", args=[project.pk])}" aria-current="page"', "Use service layer"),
+        ]
+        for name, args, active_nav, crumb in cases:
+            with self.subTest(page=name):
+                response = self.client.get(reverse(name, args=args))
+                self._assert_workspace_shell(response)
+                self.assertContains(response, active_nav)
+                self.assertContains(response, crumb)
+
+    def test_memory_forms_keep_named_hooks(self):
+        response = self.client.get(reverse("memory:create", args=[self.project.pk]))
+        self.assertContains(response, 'id="id_title"')
+        self.assertContains(response, 'id="id_decision"')
+        self.assertContains(response, 'id="id_rationale"')
+        self.assertContains(response, 'id="id_alternatives"')
+        self.assertContains(response, 'id="id_tags"')
+        self.assertContains(response, "Record a decision")
+
+    def test_documentation_and_report_citation_attributes_are_json(self):
+        from apps.intelligence.models import GeneratedDocument
+
+        citations = [
+            {
+                "file_path": "billing/invoice.py",
+                "start_line": 10,
+                "end_line": 18,
+                "symbol": "Invoice.total",
+            }
+        ]
+        doc = GeneratedDocument.objects.create(
+            snapshot=self.project.active_snapshot,
+            scope="project",
+            scope_label="project",
+            title="billing-service — project documentation",
+            markdown="## Overview\n\nInvoice total lives in `billing/invoice.py`.",
+            citations=citations,
+        )
+        docs = self.client.get(
+            reverse("intelligence:documentation", args=[self.project.pk])
+        )
+        body = docs.content.decode()
+        match = re.search(r'id="doc-body" data-citations="([^"]*)"', body)
+        self.assertIsNotNone(match)
+        self.assertEqual(
+            json.loads(html.unescape(match.group(1))),
+            doc.citations,
+        )
+
+        report = self.client.get(
+            reverse(
+                "intelligence:impact_report",
+                args=[self.project.pk, self.report.pk],
+            )
+        )
+        report_body = report.content.decode()
+        match = re.search(
+            r'id="report-citations"[^>]*data-citations="([^"]*)"',
+            report_body,
+        )
+        self.assertIsNotNone(match)
+        self.assertEqual(
+            json.loads(html.unescape(match.group(1))),
+            self.report.citations,
+        )
+
+    def test_auth_and_error_pages_use_live_stylesheets_only(self):
+        anon = Client()
+        login = anon.get(reverse("accounts:login"))
+        self.assertEqual(login.status_code, 200)
+        for needle in ("Sign in", "css/ds.css", "css/workspace.css", "css/playful.css"):
+            self.assertContains(login, needle)
+        self.assertNotContains(login, "css/tokens.css")
+
+        register = anon.get(reverse("accounts:register"))
+        self.assertEqual(register.status_code, 200)
+        for needle in ("Create account", "css/ds.css", "css/workspace.css"):
+            self.assertContains(register, needle)
+        self.assertNotContains(register, "css/tokens.css")
+
+        not_found = anon.get("/definitely/not/a/real/path/")
+        self.assertEqual(not_found.status_code, 404)
+        for needle in ("Page not found", "css/ds.css", "css/workspace.css"):
+            self.assertContains(not_found, needle, status_code=404)
+        self.assertNotContains(not_found, "css/tokens.css", status_code=404)

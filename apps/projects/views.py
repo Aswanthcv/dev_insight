@@ -60,7 +60,24 @@ def project_list(request):
                 "job": latest_jobs.get(project.pk),
             }
         )
-    return render(request, "projects/list.html", {"rows": rows})
+    active_jobs = list(
+        IngestionJob.objects.filter(
+            project__owner=request.user,
+            status__in=[IngestionJob.Status.QUEUED, IngestionJob.Status.RUNNING],
+        )
+        .select_related("project")
+        .order_by("-created_at")
+    )
+    return render(
+        request,
+        "projects/list.html",
+        {
+            "rows": rows,
+            "active_jobs": active_jobs,
+            "active_section": "projects",
+            "breadcrumbs": [{"label": "Projects"}],
+        },
+    )
 
 
 @login_required
@@ -100,6 +117,11 @@ def project_new(request):
             "form": form,
             "max_upload_mb": settings.INGEST_MAX_UPLOAD_BYTES // (1024 * 1024),
             "max_files": settings.INGEST_MAX_FILES,
+            "active_section": "new-project",
+            "breadcrumbs": [
+                {"label": "Projects", "url": reverse("projects:list")},
+                {"label": "Add project"},
+            ],
         },
     )
 
