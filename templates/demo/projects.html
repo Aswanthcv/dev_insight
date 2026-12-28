@@ -1,0 +1,146 @@
+{% extends "demo/base.html" %}
+{% load static %}
+
+{% block title %}Projects · DevInsight{% endblock %}
+
+{% block content %}
+<section class="pv-hero" aria-labelledby="projects-title">
+  <div class="pv-hero__main">
+    <p class="pv-eyebrow">Workspace</p>
+    <h1 class="pv-hero__title" id="projects-title">Your projects</h1>
+    <p class="pv-hero__lede">Analyse a repository, explore its structure and get grounded answers about how it works. Open a project to see its overview, source, architecture, documentation, change impact, answers and memory.</p>
+    <div class="pv-hero__actions">
+      {% if featured %}
+      <a class="ds-btn ds-btn--primary ds-btn--lg" href="{{ featured.url }}">
+        Open featured workspace
+        {% include "demo/includes/icon.html" with name="arrow-right" %}
+      </a>
+      {% endif %}
+      <a class="ds-btn ds-btn--secondary ds-btn--lg" href="{{ demo_add_project_url }}">
+        {% include "demo/includes/icon.html" with name="plus" %}
+        Add project
+      </a>
+    </div>
+  </div>
+
+  <div class="pv-hero__art" aria-hidden="true">
+    <img src="{% static 'img/illustration-hero.svg' %}" alt="" width="480" height="360">
+    <span class="pw-float pw-float--one">{% include "demo/includes/icon.html" with name="check" %} Revision 3 ready</span>
+    <span class="pw-float pw-float--two">{% include "demo/includes/icon.html" with name="sparkles" %} 9 workspace modules</span>
+    <span class="pw-float pw-float--three">{% include "demo/includes/icon.html" with name="search" %} Answers with citations</span>
+  </div>
+
+  <aside class="pv-hero__panel" aria-label="Workspace highlights">
+    <p class="pv-hero__panel-title">What’s included</p>
+    <ul class="pv-check-list">
+      <li>{% include "demo/includes/icon.html" with name="check" %}<span>Overview, Explorer and Digital twin for every snapshot</span></li>
+      <li>{% include "demo/includes/icon.html" with name="check" %}<span>Generated documentation with validated citations</span></li>
+      <li>{% include "demo/includes/icon.html" with name="check" %}<span>Change impact reports, grounded answers and project memory</span></li>
+      <li>{% include "demo/includes/icon.html" with name="check" %}<span>A working workspace for all {{ screen_count }} project modules</span></li>
+    </ul>
+  </aside>
+</section>
+
+<section class="pv-add-entry" aria-labelledby="add-project-entry-title">
+  <div class="pv-add-entry__main">
+    <span class="pv-add-entry__icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="plus" %}</span>
+    <div>
+      <p class="pv-eyebrow">New project</p>
+      <h2 class="pv-add-entry__title" id="add-project-entry-title">Add a project</h2>
+      <p class="pv-add-entry__desc">Connect a ZIP archive, a folder or a public GitHub repository. DevInsight analyses the source statically and activates a new snapshot when analysis finishes.</p>
+    </div>
+  </div>
+  <ul class="pv-add-entry__sources" aria-label="Accepted project sources">
+    <li>{% include "demo/includes/icon.html" with name="upload" %} ZIP archive</li>
+    <li>{% include "demo/includes/icon.html" with name="folder" %} Folder upload</li>
+    <li>{% include "demo/includes/icon.html" with name="github" %} GitHub repository</li>
+  </ul>
+  <a class="ds-btn ds-btn--primary ds-btn--sm" href="{{ demo_add_project_url }}">
+    Add project
+    {% include "demo/includes/icon.html" with name="arrow-right" %}
+  </a>
+</section>
+
+<section class="pv-section" aria-labelledby="projects-list-title">
+  <div class="pv-section__head">
+    <div>
+      <h2 class="pv-section__title" id="projects-list-title">Projects</h2>
+      <p class="pv-section__desc">Open a workspace to review its snapshots, files, documentation and history.</p>
+    </div>
+    <span class="pv-section__aside">Switch projects any time from the sidebar menu.</span>
+  </div>
+
+  <div class="pv-project-grid">
+    {% for p in projects %}
+    <article class="pv-project-card{% if p.is_featured %} pv-project-card--featured{% endif %}">
+      <div class="pv-project-card__top">
+        <span class="ds-avatar ds-avatar--lg" aria-hidden="true">{{ p.initials }}</span>
+        <span class="ds-badge ds-badge--{{ p.status_class }}">
+          <span class="ds-badge__dot"></span>{{ p.status_label }}
+        </span>
+      </div>
+
+      <h3 class="pv-project-card__name">
+        <a href="{{ p.url }}">{{ p.name }}</a>
+        {% if p.is_featured %}<span class="ds-badge ds-badge--outline">Featured</span>{% endif %}
+      </h3>
+      <p class="pv-project-card__desc">{{ p.description }}</p>
+
+      <div class="pv-project-card__chips">
+        {% for lang in p.languages %}
+        <span class="ds-chip">{{ lang }}</span>
+        {% empty %}
+        <span class="ds-chip ds-chip--muted">No languages yet</span>
+        {% endfor %}
+      </div>
+
+      <dl class="pv-stat-row">
+        <div><dt>Files</dt><dd>{{ p.file_count }}</dd></div>
+        <div><dt>Symbols</dt><dd>{{ p.symbol_count }}</dd></div>
+        <div><dt>Edges</dt><dd>{{ p.edge_count }}</dd></div>
+      </dl>
+
+      <p class="pv-project-card__meta">{{ p.source }}</p>
+
+      <div class="pv-project-card__foot">
+        <span class="pv-project-card__updated">{{ p.updated }}</span>
+        <a class="ds-link" href="{{ p.url }}">Open overview
+          {% include "demo/includes/icon.html" with name="arrow-right" %}
+        </a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="pv-section" aria-labelledby="modules-title">
+  <div class="pv-section__head">
+    <div>
+      <h2 class="pv-section__title" id="modules-title">Module screens</h2>
+      <p class="pv-section__desc">Every workspace module in one place. Overview, Explorer, Digital twin and Architecture sit beside Documentation, Change impact, Ask repository, Memory and Project settings.</p>
+    </div>
+    <span class="pv-section__aside">{{ built_count }} modules</span>
+  </div>
+
+  <div class="pv-module-grid">
+    {% for s in screen_list %}
+    <a class="pv-module-card" href="{{ s.url }}">
+      <span class="pv-module-card__icon">{% include "demo/includes/icon.html" with name=s.icon %}</span>
+      <span class="pv-module-card__body">
+        <span class="pv-module-card__title">{{ s.title }}</span>
+        <span class="pv-module-card__desc">{{ s.description }}</span>
+      </span>
+      {% include "demo/includes/icon.html" with name="arrow-right" class="pv-module-card__arrow" %}
+    </a>
+    {% endfor %}
+  </div>
+</section>
+
+<div class="ds-callout ds-callout--neutral pv-hub-note" role="note">
+  {% include "demo/includes/icon.html" with name="lock" %}
+  <div>
+    <p class="ds-callout__title">Built for static analysis</p>
+    <p>DevInsight parses source into a digital twin, documentation, impact reports and grounded answers. Analysis is static — source code is never executed — and every snapshot is versioned so the workspace can keep serving the previous one while a new build runs.</p>
+  </div>
+</div>
+{% endblock %}

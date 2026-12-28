@@ -1,0 +1,490 @@
+{% extends "demo/base.html" %}
+{% load static %}
+
+{% block title %}Change impact · {{ project.name }} · DevInsight{% endblock %}
+
+{% block content %}
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">{{ screen.eyebrow }} · {{ project.name }}</p>
+    <h1 class="pv-title">Change impact</h1>
+    <p class="pv-lede">
+      {% if impact.state == "draft" %}
+      See what changing a file or function might affect once a source is connected.
+      {% else %}
+      See what might be affected before you change a file or function — then review the first places to check.
+      {% endif %}
+    </p>
+  </div>
+  <div class="pv-head-actions">
+    {% if impact.state == "draft" %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ overview_url }}">
+      {% include "demo/includes/icon.html" with name="layout-grid" %}
+      Overview
+    </a>
+    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-dialog-open="connect-dialog">
+      {% include "demo/includes/icon.html" with name="plus" %}
+      Connect a source
+    </button>
+    {% else %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ explorer_url }}">
+      {% include "demo/includes/icon.html" with name="folder-tree" %}
+      Explorer
+    </a>
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ documentation_url }}">
+      {% include "demo/includes/icon.html" with name="file-text" %}
+      Documentation
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+{% if impact.state == "draft" %}
+<section class="ds-card pv-onboarding" aria-labelledby="impact-empty-title">
+  <div class="pv-onboarding__head">
+    <span class="pv-icon-tile pv-icon-tile--lg pv-state-card__icon pv-state-card__icon--neutral" aria-hidden="true">
+      {% include "demo/includes/icon.html" with name="git-branch" %}
+    </span>
+    <div class="pv-state-card__main">
+      <h2 class="pv-state-card__title" id="impact-empty-title">No change impact yet</h2>
+      <p class="pv-state-card__text">Change impact traces dependents through the repository graph built from an active snapshot. Connect a source to build the first snapshot; the analysis form and reports appear here once analysis finishes.</p>
+      <ul class="pv-state-facts">
+        <li class="pv-state-fact">
+          {% include "demo/includes/icon.html" with name="folder" %}
+          <span>No source connected</span>
+        </li>
+        <li class="pv-state-fact">
+          {% include "demo/includes/icon.html" with name="lock" %}
+          <span>Draft project</span>
+        </li>
+      </ul>
+    </div>
+    <figure class="pv-onboarding__figure" aria-hidden="true">
+      <img src="{% static 'img/illustration-empty.svg' %}" alt="" width="480" height="360">
+    </figure>
+  </div>
+
+  <div class="pv-setup-divider"></div>
+  <p class="pv-subtitle">What Change impact will show</p>
+  <ul class="pv-check-list pv-explorer-preview-list">
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>A guided target picker for a file or symbol, with suggested targets</span></li>
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>Risk, direct and transitive dependents, evidence paths and files to review</span></li>
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>Suggested tests, uncertainty and analysis limits stated up front</span></li>
+  </ul>
+
+  <div class="pv-setup-actions">
+    <button type="button" class="ds-btn ds-btn--primary" data-dialog-open="connect-dialog">
+      {% include "demo/includes/icon.html" with name="plus" %}
+      Connect a source
+    </button>
+    <a class="ds-btn ds-btn--secondary" href="{{ settings_url }}">Project settings</a>
+  </div>
+  <p class="pv-inline-note" style="margin:18px 0 0"><span>Next step:</span> connect a source to start the first analysis. You can change the source later in Project settings.</p>
+</section>
+{% include "demo/screens/includes/connect-dialog.html" %}
+{% else %}
+
+{% if impact.live_notice %}
+<div class="ds-callout ds-callout--info pv-live-callout" role="note">
+  {% include "demo/includes/icon.html" with name="clock" %}
+  <div>
+    <p class="ds-callout__title">{{ impact.live_notice.title }}</p>
+    <p>{{ impact.live_notice.text }}</p>
+  </div>
+  <a class="ds-link pv-live-callout__link" href="{{ settings_url }}">Build details {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+</div>
+{% endif %}
+
+{% if impact.curated_note %}
+<div class="pv-curated-note" role="note">
+  {% include "demo/includes/icon.html" with name="info" %}
+  <p>{{ impact.curated_note }}</p>
+</div>
+{% endif %}
+
+<div class="pv-ci-meta" aria-label="Change impact summary">
+  <span class="ds-badge ds-badge--outline">{% include "demo/includes/icon.html" with name="layers" %}{{ impact.revision_label }}</span>
+  <span class="pv-ci-meta__count"><strong>{{ impact.report_total }}</strong> report{{ impact.report_total|pluralize }}</span>
+</div>
+
+<div class="pv-ci" data-impact-root>
+  <section class="ds-card pv-ci-compose" aria-labelledby="impact-form-title">
+    <header class="pv-ci-compose__head">
+      <span class="pv-ci-compose__icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="sparkles" %}</span>
+      <div>
+        <p class="pv-ci-kicker">Try a change</p>
+        <h2 class="pv-ci-compose__title" id="impact-form-title">What do you want to change?</h2>
+        <p class="pv-ci-compose__sub">Pick a file or a function, describe what you have in mind, and we’ll show you what to check first.</p>
+      </div>
+    </header>
+
+    <div class="pv-ci-compose__body">
+      <form class="pv-ci-form" data-impact-form novalidate>
+        <div class="pv-ci-form__grid">
+          <div class="pv-ci-field">
+            <div class="pv-ci-field__top">
+              <span class="pv-ci-step" aria-hidden="true">1</span>
+              <span class="ds-label" id="impact-kind-label">What are you changing?</span>
+            </div>
+            <div class="ds-segmented pv-ci-kind" role="group" aria-labelledby="impact-kind-label">
+              <button type="button" class="ds-segmented__btn" data-impact-kind="file" aria-pressed="{% if impact.payload.defaultKind == 'file' %}true{% else %}false{% endif %}">
+                {% include "demo/includes/icon.html" with name="file-code" %}
+                File
+              </button>
+              <button type="button" class="ds-segmented__btn" data-impact-kind="symbol" aria-pressed="{% if impact.payload.defaultKind == 'symbol' %}true{% else %}false{% endif %}">
+                {% include "demo/includes/icon.html" with name="git-branch" %}
+                Symbol
+              </button>
+            </div>
+            <label class="pv-ci-sublabel" for="impact-target">File path or function name</label>
+            <input class="ds-input pv-mono-input" id="impact-target" type="text" list="{% if impact.payload.defaultKind == 'symbol' %}impact-symbol-options{% else %}impact-file-options{% endif %}" placeholder="{% if impact.payload.defaultKind == 'symbol' %}e.g. calculate_total(){% else %}Start typing a file path{% endif %}" autocomplete="off" spellcheck="false" data-impact-target>
+            <p class="ds-hint" data-impact-target-hint>{% if impact.payload.defaultKind == 'symbol' %}Symbol name, e.g. calculate_total(). Pick a file instead to target a whole file.{% else %}File path, e.g. billing/tax.py. Pick a symbol instead to target one function or class.{% endif %}</p>
+            <datalist id="impact-file-options">
+              {% for path in impact.target_options.file %}<option value="{{ path }}"></option>{% endfor %}
+            </datalist>
+            <datalist id="impact-symbol-options">
+              {% for name in impact.target_options.symbol %}<option value="{{ name }}"></option>{% endfor %}
+            </datalist>
+          </div>
+
+          <div class="pv-ci-field">
+            <div class="pv-ci-field__top">
+              <span class="pv-ci-step" aria-hidden="true">2</span>
+              <label class="ds-label" for="impact-change">What do you plan to change?</label>
+            </div>
+            <textarea class="ds-textarea pv-ci-textarea" id="impact-change" rows="4" placeholder="e.g. return Decimal from calculate_total() in every branch" data-impact-change></textarea>
+            <p class="ds-hint">A sentence is enough — at least 10 characters. This gives the report context.</p>
+          </div>
+        </div>
+
+        <div class="pv-ci-form__controls">
+          <div class="pv-ci-field pv-ci-field--depth">
+            <div class="pv-ci-field__top">
+              <span class="pv-ci-step" aria-hidden="true">3</span>
+              <label class="ds-label" for="impact-depth">How far should we look?</label>
+            </div>
+            <select class="ds-select" id="impact-depth" data-impact-depth>
+              <option value="1">Direct connections only</option>
+              <option value="2">Two levels deep</option>
+              <option value="3">Three levels deep</option>
+            </select>
+            <p class="ds-hint">More levels catch ripple effects. Three is a good default.</p>
+          </div>
+          <div class="pv-ci-form__run">
+            <button type="submit" class="ds-btn ds-btn--primary pv-ci-submit" data-impact-run>
+              {% include "demo/includes/icon.html" with name="play" %}
+              Check impact
+            </button>
+            <p class="pv-ci-form__run-note">Reports trace dependents through the repository graph.</p>
+          </div>
+        </div>
+
+        <p class="pv-impact-status" data-impact-status role="status" aria-live="polite"></p>
+
+        <div class="pv-ci-examples">
+          <span class="pv-ci-examples__label">Or try one of these examples</span>
+          <div class="pv-ci-examples__list">
+            {% for s in impact.samples %}
+            <button type="button" class="pv-ci-example" data-impact-sample="{{ s.reportId }}" data-sample-kind="{{ s.kind }}" data-sample-value="{{ s.value }}" data-sample-change="{{ s.proposedChange }}" data-sample-depth="{{ s.depth }}">
+              <span class="ds-badge ds-badge--outline">{{ s.kindLabel }}</span>
+              <span class="pv-ci-example__text">{{ s.title }}</span>
+              {% include "demo/includes/icon.html" with name="arrow-right" class="pv-ci-example__arrow" %}
+            </button>
+            {% endfor %}
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="pv-ci-results" aria-labelledby="impact-results-title">
+    <div class="pv-ci-results__head">
+      <div>
+        <p class="pv-ci-kicker">Results</p>
+        <h2 class="pv-ci-results__title" id="impact-results-title">Reports</h2>
+        <p class="pv-ci-results__sub">Switch reports to see how a different change plays out.</p>
+      </div>
+      <div class="pv-ci-tabs" role="group" aria-label="Impact reports">
+        {% for r in impact.reports %}
+        <button type="button" class="pv-ci-tab{% if r.id == impact.report.id %} is-active{% endif %}" data-impact-report-tab="{{ r.id }}" aria-pressed="{% if r.id == impact.report.id %}true{% else %}false{% endif %}">
+          <span class="pv-ci-tab__main">
+            <span class="pv-ci-tab__title">{{ r.title }}</span>
+            <span class="pv-ci-tab__meta">{{ r.target.kind_label }} · {{ r.target.key }}</span>
+          </span>
+          <span class="ds-badge ds-badge--{{ r.riskClass }}">{{ r.riskLabel }}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="pv-ci-report-area" data-impact-report-area>
+      {% for r in impact.reports %}
+      <article class="ds-card pv-ci-report" data-impact-report-panel="{{ r.id }}" aria-labelledby="report-title-{{ r.id }}"{% if r.id != impact.report.id %} hidden{% endif %}>
+        <header class="pv-ci-report__hero pv-ci-report__hero--{{ r.risk }}">
+          <div class="pv-ci-report__intro">
+            <div class="pv-ci-report__intro-main">
+              <p class="pv-ci-report__topline">
+                <span class="pv-ci-report__kind">{{ r.target.kind_label }} change</span>
+                <span class="pv-ci-report__created">Run · {{ r.created_at }}</span>
+              </p>
+              <h2 class="pv-ci-report__title" id="report-title-{{ r.id }}">{{ r.title }}</h2>
+              {% with total=r.directCount|add:r.transitiveCount %}
+              <p class="pv-ci-report__lead">
+                {% if total %}
+                Changing <strong>{{ r.target.label }}</strong> could affect <strong>{{ total }} place{{ total|pluralize }}</strong> in this snapshot.
+                {% else %}
+                Changing <strong>{{ r.target.label }}</strong> showed no ripple effects in this snapshot.
+                {% endif %}
+              </p>
+              {% endwith %}
+            </div>
+            <div class="pv-ci-report__risk">
+              <span class="ds-badge ds-badge--{{ r.riskClass }} pv-ci-risk-badge"><span class="ds-badge__dot"></span>{{ r.riskLabel }}</span>
+              <span class="pv-ci-report__risk-hint">Overall risk</span>
+            </div>
+          </div>
+
+          <dl class="pv-ci-stats">
+            <div class="pv-ci-stat">
+              <dt>Affected right away</dt>
+              <dd>{{ r.directCount }}</dd>
+              <span>Direct dependents</span>
+            </div>
+            <div class="pv-ci-stat">
+              <dt>Affected indirectly</dt>
+              <dd>{{ r.transitiveCount }}</dd>
+              <span>Transitive dependents</span>
+            </div>
+            <div class="pv-ci-stat">
+              <dt>Files to review</dt>
+              <dd>{{ r.impactedFileCount }}</dd>
+              <span>Worth opening</span>
+            </div>
+          </dl>
+
+          <div class="pv-ci-report__target">
+            <span>Target <a href="{{ r.target.href }}">{{ r.target.label }}</a></span>
+            <span>in <a href="{{ r.target.fileHref }}">{{ r.target.file }}:{{ r.target.lines }}</a></span>
+          </div>
+        </header>
+
+        <div class="pv-ci-report__body">
+          <div class="ds-callout ds-callout--{{ r.riskClass }} pv-ci-risk-note" role="note">
+            {% if r.risk == "high" %}{% include "demo/includes/icon.html" with name="alert-triangle" %}{% else %}{% include "demo/includes/icon.html" with name="info" %}{% endif %}
+            <div>
+              <p class="ds-callout__title">Why this is {{ r.riskLabel|lower }}</p>
+              <p>{{ r.risk_reason }}</p>
+            </div>
+          </div>
+
+          <p class="pv-ci-proposed"><span>Your change:</span> {{ r.proposed_change }}</p>
+
+          <section class="pv-ci-section pv-ci-section--direct" aria-labelledby="direct-title-{{ r.id }}">
+            <div class="pv-ci-section__head">
+              <div>
+                <p class="pv-ci-kicker">Start here</p>
+                <h3 class="pv-ci-section__title" id="direct-title-{{ r.id }}">Affected right away</h3>
+                <p class="pv-ci-section__sub">These are the direct dependents — code that uses your target. Check them first.</p>
+              </div>
+              <span class="pv-ci-round-count" aria-label="{{ r.directCount }} direct dependents">{{ r.directCount }}</span>
+            </div>
+            <div class="pv-ci-hits">
+              {% for item in r.direct %}
+              <article class="pv-ci-hit">
+                <span class="pv-ci-hit__num" aria-hidden="true">{{ forloop.counter }}</span>
+                <div class="pv-ci-hit__body">
+                  <div class="pv-ci-hit__top">
+                    <a class="pv-ci-hit__label" href="{{ item.href }}">{{ item.label }}</a>
+                    <span class="ds-badge ds-badge--outline">{{ item.kind_label }}</span>
+                    <span class="ds-badge ds-badge--{{ item.verificationClass }}">{{ item.verificationLabel }}</span>
+                    <span class="pv-ci-hit__loc">{{ item.file }}:{{ item.lines }}</span>
+                  </div>
+                  <p class="pv-ci-hit__why">{{ item.why }}</p>
+                </div>
+              </article>
+              {% empty %}
+              <p class="pv-ci-empty">No statically resolvable direct dependents were found.</p>
+              {% endfor %}
+            </div>
+          </section>
+
+          <div class="pv-ci-folds">
+            <details class="ds-details pv-ci-fold">
+              <summary>
+                <span class="pv-ci-fold__title">
+                  <span class="pv-ci-fold__icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="network" %}</span>
+                  <span class="pv-ci-fold__text">
+                    <span class="pv-ci-fold__heading">Indirect effects <span class="pv-ci-fold__count">{{ r.transitiveCount }}</span></span>
+                    <span class="pv-ci-fold__hint">Transitive dependents — reached through other code</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="ds-details__body">
+                {% if r.transitive %}
+                <div class="pv-ci-hits pv-ci-hits--indirect">
+                  {% for item in r.transitive %}
+                  <article class="pv-ci-hit pv-ci-hit--indirect">
+                    <div class="pv-ci-hit__body">
+                      <div class="pv-ci-hit__top">
+                        <a class="pv-ci-hit__label" href="{{ item.href }}">{{ item.label }}</a>
+                        <span class="ds-badge ds-badge--outline">{{ item.kind_label }}</span>
+                        <span class="ds-badge ds-badge--{{ item.verificationClass }}">{{ item.verificationLabel }}</span>
+                        <span class="ds-badge ds-badge--{{ item.riskClass }}">{{ item.riskLabel }}</span>
+                        <span class="pv-ci-hit__loc">{{ item.file }}:{{ item.lines }}</span>
+                      </div>
+                      <p class="pv-ci-hit__why">Reached through <strong>{{ item.via }}</strong> · {{ item.hops }} hops from your target.</p>
+                    </div>
+                  </article>
+                  {% endfor %}
+                </div>
+                {% else %}
+                <p class="pv-ci-empty">No transitive dependents were reached within the chosen depth.</p>
+                {% endif %}
+              </div>
+            </details>
+
+            <details class="ds-details pv-ci-fold">
+              <summary>
+                <span class="pv-ci-fold__title">
+                  <span class="pv-ci-fold__icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="folder-open" %}</span>
+                  <span class="pv-ci-fold__text">
+                    <span class="pv-ci-fold__heading">Files to review <span class="pv-ci-fold__count">{{ r.impactedFileCount }}</span></span>
+                    <span class="pv-ci-fold__hint">Open the closest places in Explorer</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="ds-details__body">
+                <ul class="pv-ci-files">
+                  {% for f in r.impacted_files %}
+                  <li class="pv-ci-file">
+                    <span class="ds-badge ds-badge--{{ f.statusClass }}">{{ f.status_label }}</span>
+                    <div class="pv-ci-file__body">
+                      <a class="pv-ci-hit__label pv-ci-mono" href="{{ f.href }}">{{ f.path }}{% if f.lines %}:{{ f.lines }}{% endif %}</a>
+                      <p class="pv-ci-hit__why">{{ f.reason }}</p>
+                    </div>
+                  </li>
+                  {% endfor %}
+                </ul>
+              </div>
+            </details>
+
+            <details class="ds-details pv-ci-fold">
+              <summary>
+                <span class="pv-ci-fold__title">
+                  <span class="pv-ci-fold__icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="check" %}</span>
+                  <span class="pv-ci-fold__text">
+                    <span class="pv-ci-fold__heading">Tests to check <span class="pv-ci-fold__count">{{ r.suggested_tests|length }}</span></span>
+                    <span class="pv-ci-fold__hint">Suggested tests — where to add coverage</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="ds-details__body">
+                <div class="pv-ci-tests">
+                  {% for t in r.suggested_tests %}
+                  <div class="pv-ci-test">
+                    <div class="pv-ci-test__head">
+                      <span class="ds-badge ds-badge--outline">{{ t.focus }}</span>
+                      <span class="pv-ci-test__file">{{ t.file }}</span>
+                    </div>
+                    <p class="pv-ci-test__text">{{ t.suggestion }}</p>
+                  </div>
+                  {% endfor %}
+                </div>
+                {% if r.tests_note %}
+                <p class="pv-ci-note">
+                  {% include "demo/includes/icon.html" with name="info" %}
+                  <span>{{ r.tests_note }}</span>
+                </p>
+                {% endif %}
+              </div>
+            </details>
+
+            <details class="ds-details pv-ci-fold">
+              <summary>
+                <span class="pv-ci-fold__title">
+                  <span class="pv-ci-fold__icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="git-branch" %}</span>
+                  <span class="pv-ci-fold__text">
+                    <span class="pv-ci-fold__heading">Why we think so <span class="pv-ci-fold__count">{{ r.evidence|length }}</span></span>
+                    <span class="pv-ci-fold__hint">Evidence paths — the exact links we followed</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="ds-details__body">
+                <div class="pv-ci-paths">
+                  {% for path in r.evidence %}
+                  <details class="ds-details pv-ci-path">
+                    <summary>
+                      <span class="pv-ci-path__summary">
+                        <span class="pv-ci-path__label">{{ path.label }}</span>
+                        <span class="ds-badge ds-badge--{{ path.verificationClass }}">{{ path.verificationLabel }}</span>
+                      </span>
+                    </summary>
+                    <div class="ds-details__body">
+                      <ol class="pv-ci-path__steps" aria-label="Evidence path for {{ path.label }}">
+                        {% for step in path.steps %}
+                        {% if step.type == "edge" %}
+                        <li class="pv-ci-path__edge">{{ step.label }}</li>
+                        {% else %}
+                        <li class="pv-ci-path__node"><a href="{{ step.href }}">{{ step.label }}</a></li>
+                        {% endif %}
+                        {% endfor %}
+                      </ol>
+                      <p class="pv-ci-path__note">{{ path.note }}</p>
+                    </div>
+                  </details>
+                  {% endfor %}
+                </div>
+              </div>
+            </details>
+
+            <details class="ds-details pv-ci-fold">
+              <summary>
+                <span class="pv-ci-fold__title">
+                  <span class="pv-ci-fold__icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="info" %}</span>
+                  <span class="pv-ci-fold__text">
+                    <span class="pv-ci-fold__heading">What this analysis can’t see</span>
+                    <span class="pv-ci-fold__hint">Uncertainty and analysis limits</span>
+                  </span>
+                </span>
+              </summary>
+              <div class="ds-details__body">
+                <div class="pv-ci-limits">
+                  <div class="pv-ci-limit">
+                    <h4>Uncertainty and limits</h4>
+                    <ul>
+                      {% for item in r.uncertainty %}<li>{{ item }}</li>{% endfor %}
+                    </ul>
+                  </div>
+                  <div class="pv-ci-limit">
+                    <h4>Scope of this analysis</h4>
+                    <ul>
+                      {% for item in r.limits %}<li>{{ item }}</li>{% endfor %}
+                    </ul>
+                  </div>
+                </div>
+                <div class="pv-ci-tech" aria-label="Analysis details">
+                  <span class="pv-ci-tech__pill">{{ r.depthLabel }}</span>
+                  <span class="pv-ci-tech__pill">{{ r.truncatedLabel }}</span>
+                  <span class="pv-ci-tech__pill">{{ r.cyclesLabel }}</span>
+                  <span class="pv-ci-tech__pill">{{ r.edges_traversed }} edges traversed</span>
+                  {% if r.deterministic %}<span class="pv-ci-tech__pill">Deterministic</span>{% endif %}
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <footer class="pv-ci-report__links">
+            <a class="ds-link" href="{{ explorer_url }}">Open Explorer {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+            <a class="ds-link" href="{{ documentation_url }}">Read documentation {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+            <a class="ds-link" href="{{ chat_url }}">Ask about this snapshot {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+          </footer>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+{{ impact.payload|json_script:"impact-data" }}
+{% endif %}
+{% endblock %}

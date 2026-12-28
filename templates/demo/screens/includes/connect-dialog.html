@@ -1,0 +1,33 @@
+<dialog class="ds-dialog" id="connect-dialog" aria-labelledby="connect-dialog-title">
+  <div class="ds-dialog__head">
+    <div>
+      <h2 class="ds-dialog__title" id="connect-dialog-title">Connect a source</h2>
+      <p class="ds-dialog__sub">Add a source to {{ project.name }}.</p>
+    </div>
+    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close dialog">
+      {% include "demo/includes/icon.html" with name="x" %}
+    </button>
+  </div>
+  <div class="ds-dialog__body">
+    <div class="pv-form-stack">
+      <div class="ds-field">
+        <label class="ds-label" for="connect-source-type">Source type</label>
+        <select class="ds-select" id="connect-source-type">
+          <option>GitHub repository</option>
+          <option>ZIP archive</option>
+          <option>Folder upload</option>
+        </select>
+        <p class="ds-hint">Public repositories are cloned by the server; archives and folders are uploaded with the same safety checks.</p>
+      </div>
+      <div class="ds-field">
+        <label class="ds-label" for="connect-repo-url">Repository URL</label>
+        <input class="ds-input" id="connect-repo-url" type="url" placeholder="https://github.com/owner/repo" autocomplete="off" spellcheck="false" autofocus>
+        <p class="ds-hint">Only https://github.com/… URLs are accepted. Credentials stay on the server and are never stored.</p>
+      </div>
+    </div>
+  </div>
+  <div class="ds-dialog__foot">
+    <button type="button" class="ds-btn ds-btn--secondary" data-dialog-close>Cancel</button>
+    <button type="button" class="ds-btn ds-btn--primary" data-dialog-close data-toast="Source connection is unavailable right now." data-toast-kind="warn">Start analysis</button>
+  </div>
+</dialog>

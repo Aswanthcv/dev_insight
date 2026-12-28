@@ -1,0 +1,20 @@
+<dialog class="ds-dialog ds-dialog--drawer" id="source-drawer" aria-labelledby="source-drawer-title">
+  <div class="ds-dialog__head">
+    <div>
+      <p class="pv-drawer-eyebrow">Source</p>
+      <h2 class="ds-dialog__title" id="source-drawer-title" data-source-title>Source</h2>
+      <p class="ds-dialog__sub" data-source-sub></p>
+    </div>
+    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close source">
+      {% include "demo/includes/icon.html" with name="x" %}
+    </button>
+  </div>
+  <div class="ds-dialog__body" data-source-body></div>
+  <div class="ds-dialog__foot pv-drawer-foot">
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="#" data-source-explorer hidden>
+      {% include "demo/includes/icon.html" with name="external-link" %}
+      Open in Explorer
+    </a>
+    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-dialog-close>Close</button>
+  </div>
+</dialog>

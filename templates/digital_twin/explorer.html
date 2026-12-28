@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Explorer · {{ project.name }} · DevInsight{% endblock %}
+{% block topbar_title %}Explorer{% endblock %}
+{% block topbar_meta %}
+  {% if snapshot %}<span class="badge">rev{{ snapshot.revision }}</span>{% endif %}
+  <a class="btn btn--sm" href="{% url 'digital_twin:explorer' project.pk %}">Reset view</a>
+{% endblock %}
+
+{% block content %}
+{% if no_snapshot %}
+<div class="empty">
+  <div class="empty__title">No active snapshot</div>
+  <p class="empty__text">This project has no completed analysis yet, so there is nothing to explore.
+    {% if project.status == 'failed' %}The last ingestion attempt failed — check project settings to retry.
+    {% else %}The pipeline is still running; this page refreshes once the snapshot is active.{% endif %}</p>
+  <a class="btn btn--primary" href="{% url 'projects:settings' project.pk %}">Open project settings</a>
+</div>
+{% else %}
+
+<div class="explorer">
+
+  <!-- file tree -->
+  <div class="explorer__col">
+    <div class="pane">
+      <div class="pane__head">
+        <span>Files</span>
+        <span class="grow"></span>
+        <span class="small mono faint" id="tree-count"></span>
+      </div>
+      <div style="padding:8px;border-bottom:1px solid var(--line)">
+        <input class="input" type="search" id="tree-filter" placeholder="Filter files…" autocomplete="off"
+               aria-label="Filter files">
+      </div>
+      <div class="pane__body">
+        <ul class="tree" id="file-tree" data-tree-url="{% url 'digital_twin:api-tree' project.pk %}"
+            data-snapshot="{{ snapshot.pk }}">
+          <li class="small muted">Loading tree…</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- code viewer -->
+  <div class="explorer__col">
+    <div class="pane">
+      <div class="pane__head">
+        {% if file %}
+          <span class="mono truncate" title="{{ file.relative_path }}">{{ file.relative_path }}</span>
+          <span class="badge badge--plain">{{ file.language }}</span>
+          <span class="grow"></span>
+          <span class="small mono faint">{{ file.line_count }} lines · {{ file.size|filesizeformat }}</span>
+        {% else %}
+          <span>Source</span>
+        {% endif %}
+      </div>
+
+      <div class="pane__body" style="padding:0">
+        {% if parse_error %}
+        <div class="callout callout--warn" style="margin:8px;border-radius:4px">{{ parse_error }}</div>
+        {% endif %}
+
+        {% if not file %}
+        <div class="empty empty--compact" style="border:0;background:transparent">
+          <div class="empty__title">Select a file</div>
+          <p class="empty__text">Pick any file from the tree to read its contents. Symbols defined in the file
+            appear on the right with links straight to their line range.</p>
+        </div>
+        {% elif not lines %}
+        <div class="empty empty--compact" style="border:0;background:transparent">
+          <div class="empty__title">No text content</div>
+          <p class="empty__text">This file is stored but its content is not readable as text.</p>
+        </div>
+        {% else %}
+        <div class="code-view" id="code-view">
+          {% for line in lines %}
+          <div class="code-line{% if highlight_line == forloop.counter %} is-target is-flash{% endif %}"
+               id="L{{ forloop.counter }}">
+            <span class="code-line__no">{{ forloop.counter }}</span>
+            <span class="code-line__text">{{ line|default:" " }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      {% if file %}
+      <div class="pane__head" style="border-top:1px solid var(--line);border-bottom:0">
+        <span>Position</span>
+        <span class="grow"></span>
+        <span class="small mono faint">
+          {% if highlight_line %}line {{ highlight_line }}{% else %}—{% endif %}
+        </span>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- detail -->
+  <div class="explorer__col explorer__col--detail">
+    <div class="pane">
+      <div class="pane__head"><span>Detail</span></div>
+      <div class="pane__body">
+        {% if file %}
+        <div class="detail-list">
+          <div>
+            <div class="detail-item__k">Path</div>
+            <div class="detail-item__v mono small">{{ file.relative_path }}</div>
+          </div>
+          <div>
+            <div class="detail-item__k">Language</div>
+            <div class="detail-item__v">{{ file.language }} · {{ file.get_kind_display }}</div>
+          </div>
+          <div>
+            <div class="detail-item__k">Size</div>
+            <div class="detail-item__v mono">{{ file.size|filesizeformat }} · {{ file.line_count }} lines</div>
+          </div>
+          <div>
+            <div class="detail-item__k">Parse status</div>
+            <div class="detail-item__v">
+              {% if file.parse_status == 'parsed' %}<span class="badge badge--ok">Parsed</span>
+              {% elif file.parse_status == 'skipped' %}<span class="badge">Skipped</span>
+              {% else %}<span class="badge badge--danger">{{ file.parse_status }}</span>{% endif %}
+              {% if file.parse_error %}<div class="small muted" style="margin-top:4px">{{ file.parse_error }}</div>{% endif %}
+            </div>
+          </div>
+
+          <div>
+            <div class="detail-item__k">Symbols in file ({{ symbols|length }})</div>
+            <div class="stack stack--sm" style="margin-top:6px">
+              {% for s in symbols %}
+              <a class="ref-row" href="?file={{ file.relative_path|urlencode }}#L{{ s.start_line }}">
+                <span class="badge badge--plain">{{ s.get_kind_display }}</span>
+                <strong class="mono small">{{ s.name }}</strong>
+                <div class="ref-row__path">L{{ s.start_line }}–{{ s.end_line }}
+                  {% if s.signature %}· {{ s.signature|truncatechars:60 }}{% endif %}</div>
+              </a>
+              {% empty %}
+              <p class="small muted">No symbols were extracted from this file.</p>
+              {% endfor %}
+            </div>
+          </div>
+
+          {% if file.parse_status == 'parsed' %}
+          <div class="btn-row">
+            <button class="btn btn--sm" type="button" id="explain-btn"
+                    data-url="{% url 'intelligence:api-explain' project.pk %}"
+                    data-kind="file" data-target="{{ file.relative_path }}">
+              Explain this file
+            </button>
+            <a class="btn btn--sm" href="?file={{ file.relative_path|urlencode }}&amp;line={% if highlight_line %}{{ highlight_line }}{% else %}1{% endif %}#L{% if highlight_line %}{{ highlight_line }}{% else %}1{% endif %}">Reload at line</a>
+          </div>
+          <div id="explain-result" hidden style="margin-top:12px"></div>
+          {% endif %}
+        </div>
+        {% else %}
+        <p class="small muted">Choose a file to see its metadata, symbols and parse status.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/explorer.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base_auth.html" %}
+{% block title %}Create account · DevInsight{% endblock %}
+{% block auth_title %}Create account{% endblock %}
+{% block auth_card %}
+<form method="post" class="form-grid" novalidate>
+  {% csrf_token %}
+
+  {% if form.non_field_errors %}
+  <div class="form-errors">
+    <ul>{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <div class="field">
+    <label class="label" for="id_username">Username
+      <span class="label__hint">3 characters or more. Case-insensitive uniqueness.</span>
+    </label>
+    <input class="input" type="text" name="username" id="id_username" autocomplete="username" required
+           value="{{ form.username.value|default:'' }}">
+    {% for e in form.username.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+  </div>
+
+  <div class="field">
+    <label class="label" for="id_email">Email</label>
+    <input class="input" type="email" name="email" id="id_email" autocomplete="email" required
+           value="{{ form.email.value|default:'' }}">
+    {% for e in form.email.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+  </div>
+
+  <div class="field">
+    <label class="label" for="id_password1">Password</label>
+    <input class="input" type="password" name="password1" id="id_password1" autocomplete="new-password" required>
+    {% for e in form.password1.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+  </div>
+
+  <div class="field">
+    <label class="label" for="id_password2">Confirm password</label>
+    <input class="input" type="password" name="password2" id="id_password2" autocomplete="new-password" required>
+    {% for e in form.password2.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+  </div>
+
+  <button class="btn btn--primary btn--block" type="submit">Create account</button>
+</form>
+
+<p class="auth-foot">Already registered? <a href="{% url 'accounts:login' %}">Sign in</a></p>
+{% endblock %}

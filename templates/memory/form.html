@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == 'edit' %}Edit decision{% else %}Record a decision{% endif %} · DevInsight{% endblock %}
+{% block topbar_title %}Organizational Memory{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <div class="row" style="gap:8px;margin-bottom:6px">
+      <a class="small" href="{% url 'memory:list' project.pk %}">← Back to memory</a>
+    </div>
+    <h1>{% if mode == 'edit' %}Edit decision{% else %}Record a decision{% endif %}</h1>
+    <div class="page-head__sub">Stored against <strong>{{ project.name }}</strong>. Agents retrieve it as a
+      labelled organizational source, separate from code evidence.</div>
+  </div>
+</div>
+
+<div style="max-width:720px">
+  <form method="post" class="card">
+    {% csrf_token %}
+
+    {% if form.non_field_errors %}
+    <div class="card__body">
+      <div class="form-errors">
+        <ul>{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card__body">
+      <div class="field">
+        <label class="label" for="id_title">Title</label>
+        <input class="input" type="text" name="title" id="id_title" required
+               placeholder="{{ form.fields.title.widget.attrs.placeholder }}"
+               value="{{ form.title.value|default:'' }}">
+        {% for e in form.title.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+      </div>
+
+      <div class="field">
+        <label class="label" for="id_decision">Decision
+          <span class="label__hint">What was decided, in plain language.</span>
+        </label>
+        <textarea class="textarea" name="decision" id="id_decision" rows="4" required
+                  placeholder="{{ form.fields.decision.widget.attrs.placeholder }}">{{ form.decision.value|default:'' }}</textarea>
+        {% for e in form.decision.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+      </div>
+
+      <div class="field">
+        <label class="label" for="id_rationale">Rationale
+          <span class="label__hint">Why. This is what future readers need most.</span>
+        </label>
+        <textarea class="textarea" name="rationale" id="id_rationale" rows="3"
+                  placeholder="{{ form.fields.rationale.widget.attrs.placeholder }}">{{ form.rationale.value|default:'' }}</textarea>
+        {% for e in form.rationale.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+      </div>
+
+      <div class="field">
+        <label class="label" for="id_alternatives">Alternatives considered
+          <span class="label__hint">Optional, but it stops the same debate recurring.</span>
+        </label>
+        <textarea class="textarea" name="alternatives" id="id_alternatives" rows="2"
+                  placeholder="{{ form.fields.alternatives.widget.attrs.placeholder }}">{{ form.alternatives.value|default:'' }}</textarea>
+        {% for e in form.alternatives.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+      </div>
+
+      <div class="field">
+        <label class="label" for="id_tags">Tags
+          <span class="label__hint">Comma separated, e.g. storage, search, performance</span>
+        </label>
+        <input class="input" type="text" name="tags" id="id_tags"
+               placeholder="{{ form.fields.tags.widget.attrs.placeholder }}"
+               value="{{ form.tags.value|default:'' }}">
+        {% for e in form.tags.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+      </div>
+    </div>
+
+    <div class="card__foot">
+      <div class="row row--between">
+        <span class="small">Entries are scoped to this project and its owner.</span>
+        <span class="btn-row">
+          <a class="btn" href="{% if mode == 'edit' and entry %}{% url 'memory:detail' project.pk entry.pk %}{% else %}{% url 'memory:list' project.pk %}{% endif %}">Cancel</a>
+          <button class="btn btn--primary" type="submit">
+            {% if mode == 'edit' %}Save changes{% else %}Save decision{% endif %}
+          </button>
+        </span>
+      </div>
+    </div>
+  </form>
+</div>
+{% endblock %}

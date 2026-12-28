@@ -1,0 +1,204 @@
+{% extends "demo/base.html" %}
+{% load static %}
+
+{% block title %}Ask repository · {{ project.name }} · DevInsight{% endblock %}
+
+{% block content %}
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">{{ screen.eyebrow }} · {{ project.name }}</p>
+    <h1 class="pv-title">Ask repository</h1>
+    <p class="pv-lede">{{ screen.description }}</p>
+  </div>
+  <div class="pv-head-actions">
+    {% if chat.state == "draft" %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ overview_url }}">
+      {% include "demo/includes/icon.html" with name="layout-grid" %}
+      Overview
+    </a>
+    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-dialog-open="connect-dialog">
+      {% include "demo/includes/icon.html" with name="plus" %}
+      Connect a source
+    </button>
+    {% else %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ explorer_url }}">
+      {% include "demo/includes/icon.html" with name="folder-tree" %}
+      Explorer
+    </a>
+    <a class="ds-btn ds-btn--primary ds-btn--sm" href="{{ documentation_url }}">
+      {% include "demo/includes/icon.html" with name="file-text" %}
+      Documentation
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+{% if chat.state == "draft" %}
+<section class="ds-card pv-onboarding" aria-labelledby="chat-empty-title">
+  <div class="pv-onboarding__head">
+    <span class="pv-icon-tile pv-icon-tile--lg pv-state-card__icon pv-state-card__icon--neutral" aria-hidden="true">
+      {% include "demo/includes/icon.html" with name="message-square" %}
+    </span>
+    <div class="pv-state-card__main">
+      <h2 class="pv-state-card__title" id="chat-empty-title">No repository to ask yet</h2>
+      <p class="pv-state-card__text">Ask repository answers questions from the active snapshot, with sources you can open and check. Connect a source to build the first snapshot; conversations and example questions appear here once analysis finishes.</p>
+      <ul class="pv-state-facts">
+        <li class="pv-state-fact">
+          {% include "demo/includes/icon.html" with name="folder" %}
+          <span>No source connected</span>
+        </li>
+        <li class="pv-state-fact">
+          {% include "demo/includes/icon.html" with name="lock" %}
+          <span>Draft project</span>
+        </li>
+      </ul>
+    </div>
+    <figure class="pv-onboarding__figure" aria-hidden="true">
+      <img src="{% static 'img/illustration-ai.svg' %}" alt="" width="480" height="360">
+    </figure>
+  </div>
+
+  <div class="pv-setup-divider"></div>
+  <p class="pv-subtitle">What Ask repository will show</p>
+  <ul class="pv-check-list pv-explorer-preview-list">
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>Conversation history beside a focused reading column</span></li>
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>Answers grounded in the snapshot, with inline citations that link to the source</span></li>
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>A clear insufficient-evidence state instead of a guessed answer, plus example questions</span></li>
+  </ul>
+
+  {% if chat.examples %}
+  <div class="pv-chat-examples pv-chat-examples--draft" aria-label="Example questions to ask once a snapshot exists">
+    {% for ex in chat.examples %}
+    <div class="pv-chat-example pv-chat-example--static">
+      <span class="pv-chat-example__q">{{ ex.question }}</span>
+      <span class="pv-chat-example__why">{{ ex.why }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <div class="pv-setup-actions">
+    <button type="button" class="ds-btn ds-btn--primary" data-dialog-open="connect-dialog">
+      {% include "demo/includes/icon.html" with name="plus" %}
+      Connect a source
+    </button>
+    <a class="ds-btn ds-btn--secondary" href="{{ settings_url }}">Project settings</a>
+  </div>
+  <p class="pv-inline-note" style="margin:18px 0 0"><span>Next step:</span> connect a source to start the first analysis. You can change the source later in Project settings.</p>
+</section>
+{% include "demo/screens/includes/connect-dialog.html" %}
+{% else %}
+
+{% if chat.live_notice %}
+<div class="ds-callout ds-callout--info pv-live-callout" role="note">
+  {% include "demo/includes/icon.html" with name="clock" %}
+  <div>
+    <p class="ds-callout__title">{{ chat.live_notice.title }}</p>
+    <p>{{ chat.live_notice.text }}</p>
+  </div>
+  <a class="ds-link pv-live-callout__link" href="{{ settings_url }}">Build details {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+</div>
+{% endif %}
+
+{% if chat.curated_note %}
+<div class="pv-curated-note" role="note">
+  {% include "demo/includes/icon.html" with name="info" %}
+  <p>{{ chat.curated_note }}</p>
+</div>
+{% endif %}
+
+<div class="pv-explorer-meta" aria-label="Ask repository summary">
+  <span class="ds-badge ds-badge--outline">{% include "demo/includes/icon.html" with name="layers" %}{{ chat.revision_label }}</span>
+  <span class="pv-explorer-meta__item"><strong>{{ chat.session_total }}</strong> conversation{{ chat.session_total|pluralize }}</span>
+  <span class="pv-explorer-meta__item pv-explorer-meta__note">Citations open the source lines used for each answer.</span>
+</div>
+
+<div class="pv-chat-layout" data-chat>
+  <aside class="ds-card pv-chat-history" data-chat-history aria-label="Conversation history">
+    <div class="pv-chat-history__head">
+      <div>
+        <h2 class="ds-card__title">Conversations</h2>
+        <p class="pv-chat-history__count">{{ chat.session_total }} conversation{{ chat.session_total|pluralize }}</p>
+      </div>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm pv-chat-history__toggle" data-chat-history-toggle aria-expanded="true" aria-controls="chat-history-panel">
+        {% include "demo/includes/icon.html" with name="chevron-down" %}
+        <span data-chat-history-toggle-label>Hide</span>
+      </button>
+    </div>
+    <div class="pv-chat-history__panel" id="chat-history-panel" data-chat-history-panel>
+      <button type="button" class="ds-btn ds-btn--secondary ds-btn--block pv-chat-new" data-chat-new>
+        {% include "demo/includes/icon.html" with name="plus" %}
+        New conversation
+      </button>
+      <div class="pv-chat-history__list" data-chat-history-list>
+        {% for s in chat.sessions %}
+        <button type="button" class="pv-chat-session{% if s.id == chat.default_session.id %} is-active{% endif %}" data-chat-session="{{ s.id }}" data-chat-title="{{ s.title }}" data-chat-meta="{{ s.meta }}"{% if s.id == chat.default_session.id %} aria-current="true"{% endif %}>
+          <span class="pv-chat-session__title">{{ s.title }}</span>
+          <span class="pv-chat-session__meta">{{ s.meta }}</span>
+        </button>
+        {% endfor %}
+      </div>
+    </div>
+  </aside>
+
+  <section class="ds-card pv-chat-main" aria-labelledby="chat-current-title">
+    <header class="pv-chat-main__head">
+      <div class="pv-chat-main__head-text">
+        <h2 class="pv-chat-main__title" id="chat-current-title" data-chat-current-title>{{ chat.default_session.title }}</h2>
+        <p class="pv-chat-main__meta" data-chat-current-meta>{{ chat.default_session.meta }} · {{ chat.snapshot_label }}</p>
+      </div>
+      <span class="ds-badge ds-badge--outline pv-chat-main__badge">
+        {% include "demo/includes/icon.html" with name="message-square" %}
+        Grounded in {{ chat.snapshot_label }}
+      </span>
+    </header>
+
+    <div class="pv-chat-scroll" data-chat-scroll>
+      <div class="pv-chat-empty" data-chat-empty hidden>
+        <img class="pv-chat-empty__art" src="{% static 'img/illustration-ai.svg' %}" alt="" width="480" height="360" aria-hidden="true">
+        <div class="pv-chat-empty__intro">
+          <span class="pv-icon-tile" aria-hidden="true">{% include "demo/includes/icon.html" with name="message-square" %}</span>
+          <h3 class="pv-chat-empty__title">New conversation</h3>
+          <p class="pv-chat-empty__text">Ask about behaviour, a file or a symbol. Answers come only from {{ chat.snapshot_label }} and cite the source lines they rely on; if the evidence is missing, the answer says so.</p>
+        </div>
+        <div class="pv-chat-examples" aria-label="Example questions">
+          {% for ex in chat.examples %}
+          <button type="button" class="pv-chat-example" data-chat-example="{{ ex.question }}">
+            <span class="pv-chat-example__q">{{ ex.question }}</span>
+            <span class="pv-chat-example__why">{{ ex.why }}</span>
+            <span class="pv-chat-example__cta">Use this question {% include "demo/includes/icon.html" with name="arrow-right" %}</span>
+          </button>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% for s in chat.sessions %}
+      <div class="pv-chat-transcript" data-chat-transcript="{{ s.id }}"{% if s.id != chat.default_session.id %} hidden{% endif %}>
+        {% for message in s.messages %}
+        {% include "demo/screens/includes/chat-message.html" with message=message %}
+        {% endfor %}
+      </div>
+      {% endfor %}
+    </div>
+
+    <form class="pv-chat-composer" data-chat-form novalidate>
+      <div class="pv-chat-composer__row">
+        <label class="ds-visually-hidden" for="chat-question">Your question</label>
+        <textarea class="ds-textarea pv-chat-composer__input" id="chat-question" rows="2" placeholder="Ask a question about this repository…" data-chat-input></textarea>
+        <button type="submit" class="ds-btn ds-btn--primary pv-chat-send" data-chat-send>
+          {% include "demo/includes/icon.html" with name="arrow-right" %}
+          <span data-chat-send-label>Send</span>
+        </button>
+      </div>
+      <div class="pv-chat-composer__hint">
+        <span>Answers are grounded in {{ chat.snapshot_label }} and cite the source lines they rely on.</span>
+        <span>Enter to send · Shift+Enter for a new line</span>
+      </div>
+    </form>
+  </section>
+</div>
+
+{{ chat.payload|json_script:"chat-data" }}
+{% include "demo/screens/includes/source-drawer.html" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,18 @@
+{
+  "service": "billing-service",
+  "currency": "GBP",
+  "tax": {
+    "standard": 0.2,
+    "reduced": 0.05,
+    "zero_rated": 0.0
+  },
+  "features": {
+    "invoices": true,
+    "quotes": true,
+    "reporting": false
+  },
+  "limits": {
+    "max_line_items": 200,
+    "max_invoice_total": "100000.00"
+  }
+}

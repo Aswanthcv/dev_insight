@@ -1,0 +1,8 @@
+<ul class="pv-memory-note-list">
+  {% for item in memory.agents_note %}
+  <li>
+    <strong>{{ item.title }}</strong>
+    <span>{{ item.text }}</span>
+  </li>
+  {% endfor %}
+</ul>

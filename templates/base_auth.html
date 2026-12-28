@@ -1,0 +1,51 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}DevInsight{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+</head>
+<body>
+<div class="auth-page">
+  <aside class="auth-aside">
+    <div>
+      <div class="row" style="gap:8px">
+        <span class="brand-mark" aria-hidden="true">DI</span>
+        <strong style="color:#e8eaed">DevInsight</strong>
+      </div>
+      <h2 style="margin-top:24px">Software intelligence for repositories you actually own.</h2>
+      <p style="color:#a8adb5">Ingest a project, build a digital twin of its code and history, then ask grounded
+        questions with citations back to real files and lines.</p>
+    </div>
+    <ul>
+      <li>Static AST and Git analysis — uploaded code is never executed</li>
+      <li>Graph + retrieval grounded answers with verifiable citations</li>
+      <li>Documentation, change impact, and organisational memory</li>
+    </ul>
+  </aside>
+
+  <main class="auth-panel">
+    <div class="auth-card">
+      <div class="card">
+        <div class="card__head"><h3>{% block auth_title %}DevInsight{% endblock %}</h3></div>
+        <div class="card__body">
+          {% if messages %}
+          <div class="stack stack--sm" style="margin-bottom:16px">
+            {% for message in messages %}
+            <div class="callout callout--{% if message.tags == 'error' %}danger{% elif message.tags == 'success' %}ok{% else %}info{% endif %}">{{ message }}</div>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% block auth_card %}{% endblock %}
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

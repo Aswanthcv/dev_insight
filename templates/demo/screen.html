@@ -1,0 +1,100 @@
+{% extends "demo/base.html" %}
+
+{% block title %}{{ screen.title }} · {{ project.name }} · DevInsight{% endblock %}
+
+{% block content %}
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">{{ screen.eyebrow }} · {{ project.name }}</p>
+    <h1 class="pv-title">{{ screen.title }}</h1>
+    <p class="pv-lede">{{ screen.description }}</p>
+  </div>
+  <div class="pv-head-actions">
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ overview_url }}">
+      {% include "demo/includes/icon.html" with name="layout-grid" %}
+      Overview
+    </a>
+  </div>
+</div>
+
+<div class="pv-screen-grid">
+  <div class="pv-stack">
+    <section class="ds-card" aria-labelledby="screen-plan-title">
+      <div class="ds-card__header">
+        <div class="pv-title-with-icon">
+          <span class="pv-icon-tile" aria-hidden="true">{% include "demo/includes/icon.html" with name=screen.icon %}</span>
+          <div>
+            <h2 class="ds-card__title" id="screen-plan-title">What this screen will do</h2>
+            <p class="ds-card__subtitle">Workspace module</p>
+          </div>
+        </div>
+      </div>
+      <div class="ds-card__body pv-stack">
+        <div class="ds-callout ds-callout--info" role="note">
+          {% include "demo/includes/icon.html" with name="info" %}
+          <div>
+            <p class="ds-callout__title">Module overview</p>
+            <p>This module is part of the project workspace. Use the sidebar to move between modules or switch projects from the project menu.</p>
+          </div>
+        </div>
+
+        <div>
+          <h3 class="pv-subtitle">On this screen</h3>
+          <ul class="pv-plan-list">
+            {% for item in screen.planned %}
+            <li>
+              <span class="pv-plan-list__icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="check" %}</span>
+              <span>{{ item }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+      </div>
+    </section>
+
+  </div>
+
+  <aside class="pv-stack" aria-label="Project details">
+    <section class="ds-card">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Project context</h2>
+      </div>
+      <div class="ds-card__body">
+        <dl class="pv-facts">
+          <div>
+            <dt>Project</dt>
+            <dd>{{ project.name }}</dd>
+          </div>
+          <div>
+            <dt>Status</dt>
+            <dd><span class="ds-badge ds-badge--{{ project.status_class }}"><span class="ds-badge__dot"></span>{{ project.status_label }}</span></dd>
+          </div>
+          <div>
+            <dt>Snapshot</dt>
+            <dd>{{ project.snapshot }}</dd>
+          </div>
+          <div>
+            <dt>Source</dt>
+            <dd>{{ project.source }}</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="ds-card">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Workspace modules</h2>
+      </div>
+      <div class="ds-card__body">
+        <ul class="pv-mini-list">
+          <li>{% include "demo/includes/icon.html" with name="check" %}<span>Nine workspace modules for every snapshot</span></li>
+          <li>{% include "demo/includes/icon.html" with name="check" %}<span>Ready, rebuilding and draft project states</span></li>
+          <li>{% include "demo/includes/icon.html" with name="check" %}<span>Shared navigation, search and command palette</span></li>
+          <li>{% include "demo/includes/icon.html" with name="check" %}<span>Responsive layouts for desktop and mobile</span></li>
+        </ul>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

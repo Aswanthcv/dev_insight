@@ -1,0 +1,30 @@
+{% extends "base_auth.html" %}
+{% block title %}Sign in · DevInsight{% endblock %}
+{% block auth_title %}Sign in{% endblock %}
+{% block auth_card %}
+<form method="post" class="form-grid" novalidate>
+  {% csrf_token %}
+  {% if form.non_field_errors %}
+  <div class="form-errors">
+    <ul>{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>
+  </div>
+  {% endif %}
+
+  <div class="field">
+    <label class="label" for="id_username">Username</label>
+    <input class="input" type="text" name="username" id="id_username" autocomplete="username" required
+           value="{{ form.username.value|default:'' }}">
+    {% for e in form.username.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+  </div>
+
+  <div class="field">
+    <label class="label" for="id_password">Password</label>
+    <input class="input" type="password" name="password" id="id_password" autocomplete="current-password" required>
+    {% for e in form.password.errors %}<ul class="errorlist"><li>{{ e }}</li></ul>{% endfor %}
+  </div>
+
+  <button class="btn btn--primary btn--block" type="submit">Sign in</button>
+</form>
+
+<p class="auth-foot">No account yet? <a href="{% url 'accounts:register' %}">Create one</a></p>
+{% endblock %}

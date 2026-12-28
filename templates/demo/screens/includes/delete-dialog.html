@@ -1,0 +1,23 @@
+<dialog class="ds-dialog" id="delete-dialog" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-desc">
+  <div class="ds-dialog__head">
+    <div>
+      <h2 class="ds-dialog__title" id="delete-dialog-title">Delete {{ project.name }}?</h2>
+      <p class="ds-dialog__sub">This action permanently removes the project and its analysis history.</p>
+    </div>
+    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close dialog">
+      {% include "demo/includes/icon.html" with name="x" %}
+    </button>
+  </div>
+  <div class="ds-dialog__body pv-stack">
+    <p id="delete-dialog-desc" style="margin:0">Deleting this project removes every snapshot, uploaded file, generated document, chat session and memory entry. This action cannot be undone.</p>
+    <div class="ds-field">
+      <label class="ds-label" for="delete-confirm">Type <strong>{{ project.name }}</strong> to confirm</label>
+      <input class="ds-input" id="delete-confirm" type="text" autocomplete="off" spellcheck="false" data-confirm-input data-confirm-value="{{ project.name }}" aria-describedby="delete-confirm-hint" autofocus>
+      <p class="ds-hint" id="delete-confirm-hint">The delete button unlocks when the project name matches exactly.</p>
+    </div>
+  </div>
+  <div class="ds-dialog__foot">
+    <button type="button" class="ds-btn ds-btn--secondary" data-dialog-close>Cancel</button>
+    <button type="button" class="ds-btn ds-btn--danger" data-confirm-action data-dialog-close data-toast="Deletion is unavailable right now." data-toast-kind="warn" disabled>Delete project</button>
+  </div>
+</dialog>

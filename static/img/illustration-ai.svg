@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Illustration of a friendly assistant answering with cited sources">
+  <defs>
+    <linearGradient id="aiBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#efeaff"/>
+      <stop offset="1" stop-color="#e2f8f4"/>
+    </linearGradient>
+    <linearGradient id="aiIndigo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c6cff"/>
+      <stop offset="1" stop-color="#4f46e5"/>
+    </linearGradient>
+    <linearGradient id="aiCoral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8b7d"/>
+      <stop offset="1" stop-color="#ff6b5e"/>
+    </linearGradient>
+    <linearGradient id="aiAmber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd06b"/>
+      <stop offset="1" stop-color="#f7b733"/>
+    </linearGradient>
+    <linearGradient id="aiTeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6fe0d3"/>
+      <stop offset="1" stop-color="#1fb6a6"/>
+    </linearGradient>
+    <filter id="aiShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#3b2a86" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <ellipse cx="240" cy="186" rx="202" ry="144" fill="url(#aiBg)"/>
+  <circle cx="72" cy="78" r="22" fill="#ffd98a" opacity="0.75"/>
+  <circle cx="414" cy="278" r="30" fill="#ffb4a8" opacity="0.6"/>
+  <circle cx="86" cy="286" r="12" fill="#9fe8de"/>
+
+  <!-- speech bubble -->
+  <g filter="url(#aiShadow)">
+    <rect x="196" y="96" width="236" height="150" rx="26" fill="#fffdfb" stroke="#2b2147" stroke-width="3"/>
+    <path d="M238 244l-8 32 38-30z" fill="#fffdfb" stroke="#2b2147" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="238" y="244" width="30" height="6" fill="#fffdfb"/>
+    <rect x="222" y="126" width="94" height="12" rx="6" fill="#2b2147" opacity="0.8"/>
+    <rect x="222" y="152" width="176" height="10" rx="5" fill="#e6dff7"/>
+    <rect x="222" y="174" width="142" height="10" rx="5" fill="#e6dff7"/>
+    <rect x="222" y="196" width="110" height="10" rx="5" fill="#e6dff7"/>
+    <g>
+      <rect x="222" y="218" width="94" height="22" rx="11" fill="#e4faf6" stroke="#9fe8de"/>
+      <circle cx="235" cy="229" r="4" fill="#1fb6a6"/>
+      <rect x="246" y="226" width="56" height="6" rx="3" fill="#1fb6a6"/>
+    </g>
+  </g>
+
+  <!-- robot assistant -->
+  <g filter="url(#aiShadow)">
+    <path d="M134 96V72" stroke="#2b2147" stroke-width="4" stroke-linecap="round"/>
+    <circle cx="134" cy="64" r="11" fill="url(#aiCoral)" stroke="#2b2147" stroke-width="3"/>
+    <rect x="66" y="96" width="136" height="128" rx="38" fill="#fffdfb" stroke="#2b2147" stroke-width="3"/>
+    <rect x="84" y="114" width="100" height="66" rx="24" fill="url(#aiIndigo)" stroke="#2b2147" stroke-width="3"/>
+    <circle cx="112" cy="144" r="9" fill="#ffffff"/>
+    <circle cx="156" cy="144" r="9" fill="#ffffff"/>
+    <circle cx="114" cy="146" r="4" fill="#2b2147"/>
+    <circle cx="154" cy="146" r="4" fill="#2b2147"/>
+    <path d="M120 162c8 9 20 9 28 0" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+    <rect x="96" y="196" width="24" height="14" rx="7" fill="url(#aiAmber)"/>
+    <rect x="148" y="196" width="24" height="14" rx="7" fill="url(#aiTeal)"/>
+    <path d="M60 142c-16 2-24 12-24 26M208 142c16 2 24 12 24 26" fill="none" stroke="#2b2147" stroke-width="3" stroke-linecap="round" opacity="0.4"/>
+    <circle cx="34" cy="176" r="9" fill="url(#aiCoral)"/>
+    <circle cx="234" cy="176" r="9" fill="url(#aiTeal)"/>
+  </g>
+
+  <!-- document card -->
+  <g filter="url(#aiShadow)" transform="rotate(-8 118 282)">
+    <rect x="52" y="248" width="132" height="76" rx="16" fill="#fffdfb" stroke="#2b2147" stroke-width="3"/>
+    <rect x="68" y="264" width="48" height="10" rx="5" fill="url(#aiCoral)"/>
+    <rect x="68" y="284" width="100" height="8" rx="4" fill="#e6dff7"/>
+    <rect x="68" y="300" width="70" height="8" rx="4" fill="#c7c4ff"/>
+  </g>
+
+  <!-- sparkles -->
+  <g fill="#f7b733">
+    <path d="m300 46 4.4 9.8 9.8 4.4-9.8 4.4L300 74l-4.4-9.4-9.8-4.4 9.8-4.4z"/>
+    <path d="m426 156 3 6.8 6.8 3-6.8 3-3 6.8-3-6.8-6.8-3 6.8-3z" fill="#ff6b5e"/>
+  </g>
+  <g fill="#2b2147" opacity="0.25">
+    <circle cx="396" cy="78" r="3"/>
+    <circle cx="408" cy="92" r="2.4"/>
+    <circle cx="384" cy="94" r="2.4"/>
+    <circle cx="34" cy="246" r="3"/>
+    <circle cx="46" cy="234" r="2.4"/>
+  </g>
+</svg>

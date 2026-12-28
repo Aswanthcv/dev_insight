@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Change Impact · {{ project.name }} · DevInsight{% endblock %}
+{% block topbar_title %}Change Impact{% endblock %}
+{% block topbar_meta %}
+  {% if snapshot %}<span class="badge">rev{{ snapshot.revision }}</span>{% endif %}
+  <span class="badge badge--plain">{{ reports|length }} reports</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Change Impact</h1>
+    <div class="page-head__sub">Reverse graph traversal from the component you want to change. The report lists
+      direct and transitive dependents with the evidence path that reached each one.</div>
+  </div>
+</div>
+
+{% include "includes/provider_banner.html" %}
+
+{% if not snapshot %}
+<div class="empty" style="margin-top:24px">
+  <div class="empty__title">No active snapshot</div>
+  <p class="empty__text">Impact analysis runs over the relationship graph built by the ingestion pipeline.</p>
+  <a class="btn btn--primary" href="{% url 'projects:settings' project.pk %}">Open project settings</a>
+</div>
+{% else %}
+
+<div class="impact-layout" style="margin-top:24px">
+
+  <section class="card">
+    <div class="card__head"><h3>Analyse a change</h3></div>
+    <div class="card__body">
+      <form method="post" id="impact-form"
+            data-search-url="{% url 'digital_twin:api-search' project.pk %}">
+        {% csrf_token %}
+
+        <div class="field">
+          <span class="label">Target kind</span>
+          <div class="pill-group" id="impact-kind-group">
+            <button type="button" data-kind="file" class="is-active">File</button>
+            <button type="button" data-kind="symbol">Symbol</button>
+          </div>
+          <input type="hidden" name="target_kind" id="id_target_kind" value="file">
+        </div>
+
+        <div class="field">
+          <label class="label" for="id_target_key">Component to change
+            <span class="label__hint" id="target-hint">Start typing a file path.</span>
+          </label>
+          <input class="input input--mono" type="text" name="target_key" id="id_target_key"
+                 autocomplete="off" required placeholder="src/billing/invoice.py">
+          <div class="card" id="target-suggestions" hidden
+               style="position:absolute;z-index:40;max-height:260px;overflow:auto;box-shadow:var(--shadow-pop)"></div>
+        </div>
+
+        <div class="field">
+          <label class="label" for="id_proposed_change">Proposed change
+            <span class="label__hint">At least 10 characters. Describe what you intend to modify.</span>
+          </label>
+          <textarea class="textarea" name="proposed_change" id="id_proposed_change" rows="4" required
+                    placeholder="e.g. change Invoice.total to return Decimal instead of float"></textarea>
+        </div>
+
+        <div class="field">
+          <label class="label" for="id_depth">Traversal depth</label>
+          <select class="select" name="depth" id="id_depth">
+            <option value="">Server default</option>
+            <option value="1">1 — direct dependents only</option>
+            <option value="2">2 — two hops</option>
+            <option value="3">3 — three hops</option>
+          </select>
+        </div>
+
+        <button class="btn btn--primary btn--block" type="submit">Run impact analysis</button>
+      </form>
+    </div>
+    <div class="card__foot">
+      Traversal is bounded and cycle-aware; the report states explicitly when it was truncated or when it
+      crossed inferred or unresolved edges.
+    </div>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card__head">
+        <h3>Recent reports</h3>
+        <span class="badge">{{ reports|length }}</span>
+      </div>
+      <div class="card__body card__body--flush">
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Target</th><th>Change</th><th>Risk</th><th>When</th></tr>
+            </thead>
+            <tbody>
+              {% for r in reports %}
+              <tr>
+                <td>
+                  <a class="mono small" href="{% url 'intelligence:impact_report' project.pk r.pk %}">{{ r.target_label|default:r.target_key }}</a>
+                  <div class="small faint mono">{{ r.target_kind }}</div>
+                </td>
+                <td class="small">{{ r.proposed_change|truncatechars:80 }}</td>
+                <td>
+                  {% with risk=r.findings.risk %}
+                    {% if risk == 'high' %}<span class="sev sev--high">high</span>
+                    {% elif risk == 'medium' %}<span class="sev sev--medium">medium</span>
+                    {% elif risk == 'low' %}<span class="sev sev--low">low</span>
+                    {% else %}<span class="badge badge--plain">{{ risk|default:"—" }}</span>{% endif %}
+                  {% endwith %}
+                </td>
+                <td class="small muted nowrap">{{ r.created_at|date:"m-d H:i" }}</td>
+              </tr>
+              {% empty %}
+              <tr class="table-empty"><td colspan="4">No impact analyses yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card__head"><h3>How to read a report</h3></div>
+      <div class="card__body small muted stack stack--sm">
+        <div><strong class="muted">Direct</strong> — components with an edge pointing at your target.</div>
+        <div><strong class="muted">Transitive</strong> — components reached through further hops.</div>
+        <div><strong class="muted">Evidence path</strong> — the exact edges traversed, each with file and line.</div>
+        <div><strong class="muted">Uncertainty</strong> — anything the analysis could not statically verify.</div>
+      </div>
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/impact.js' %}"></script>
+{% endblock %}

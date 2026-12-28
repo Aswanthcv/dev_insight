@@ -1,0 +1,295 @@
+{% extends "demo/base.html" %}
+{% load static %}
+
+{% block title %}Memory · {{ project.name }} · DevInsight{% endblock %}
+
+{% block content %}
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">{{ screen.eyebrow }} · {{ project.name }}</p>
+    <h1 class="pv-title">Memory</h1>
+    <p class="pv-lede">{{ screen.description }}</p>
+  </div>
+  <div class="pv-head-actions">
+    {% if memory.state == "draft" %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ overview_url }}">
+      {% include "demo/includes/icon.html" with name="layout-grid" %}
+      Overview
+    </a>
+    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-dialog-open="memory-form-dialog">
+      {% include "demo/includes/icon.html" with name="plus" %}
+      Record a decision
+    </button>
+    {% else %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ chat_url }}">
+      {% include "demo/includes/icon.html" with name="message-square" %}
+      Ask repository
+    </a>
+    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-dialog-open="memory-form-dialog">
+      {% include "demo/includes/icon.html" with name="plus" %}
+      Record a decision
+    </button>
+    {% endif %}
+  </div>
+</div>
+
+{% if memory.state == "draft" %}
+<section class="ds-card pv-onboarding" aria-labelledby="memory-empty-title">
+  <div class="pv-onboarding__head">
+    <span class="pv-icon-tile pv-icon-tile--lg pv-state-card__icon pv-state-card__icon--neutral" aria-hidden="true">
+      {% include "demo/includes/icon.html" with name="bookmark" %}
+    </span>
+    <div class="pv-state-card__main">
+      <h2 class="pv-state-card__title" id="memory-empty-title">No decisions recorded yet</h2>
+      <p class="pv-state-card__text">Memory keeps the project-level decisions and trade-offs that explain why the code looks the way it does. You can record your first decision now — before any snapshot exists. Agents only retrieve memory once there is analysed source to answer from.</p>
+      <ul class="pv-state-facts">
+        <li class="pv-state-fact">
+          {% include "demo/includes/icon.html" with name="clock" %}
+          <span>No snapshot yet</span>
+        </li>
+        <li class="pv-state-fact">
+          {% include "demo/includes/icon.html" with name="bookmark" %}
+          <span>Project-level memory</span>
+        </li>
+        <li class="pv-state-fact">
+          {% include "demo/includes/icon.html" with name="lock" %}
+          <span>Draft project</span>
+        </li>
+      </ul>
+    </div>
+    <figure class="pv-onboarding__figure" aria-hidden="true">
+      <img src="{% static 'img/illustration-memory.svg' %}" alt="" width="480" height="360">
+    </figure>
+  </div>
+
+  <div class="pv-setup-divider"></div>
+  <p class="pv-subtitle">What Memory will hold</p>
+  <ul class="pv-check-list pv-explorer-preview-list">
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>Decisions and why they were made, including alternatives considered</span></li>
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>A searchable record with status filters, tag chips and a calm detail view</span></li>
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>A clear label that memory is an organisational source — never code evidence</span></li>
+  </ul>
+
+  <div class="pv-setup-actions">
+    <button type="button" class="ds-btn ds-btn--primary" data-dialog-open="memory-form-dialog">
+      {% include "demo/includes/icon.html" with name="plus" %}
+      Record a decision
+    </button>
+    <button type="button" class="ds-btn ds-btn--secondary" data-dialog-open="connect-dialog">
+      {% include "demo/includes/icon.html" with name="plus" %}
+      Connect a source
+    </button>
+    <a class="ds-btn ds-btn--secondary" href="{{ settings_url }}">Project settings</a>
+  </div>
+  <p class="pv-inline-note" style="margin:18px 0 0"><span>Good to know:</span> you can record decisions before any snapshot exists, and they stay with the project as it grows.</p>
+</section>
+
+<section class="ds-card pv-memory-draft-note" aria-labelledby="memory-draft-agents-title">
+  <div class="ds-card__header">
+    <div>
+      <h2 class="ds-card__title" id="memory-draft-agents-title">How agents use memory</h2>
+      <p class="ds-card__subtitle">Memory belongs to the project, so it survives snapshot changes and is ready for the first answer.</p>
+    </div>
+    <span class="ds-badge ds-badge--outline">Organisational source</span>
+  </div>
+  <div class="ds-card__body">
+    {% include "demo/screens/includes/memory-agents.html" %}
+  </div>
+</section>
+
+{% include "demo/screens/includes/connect-dialog.html" %}
+{% else %}
+
+{% if memory.live_notice %}
+<div class="ds-callout ds-callout--info pv-live-callout" role="note">
+  {% include "demo/includes/icon.html" with name="clock" %}
+  <div>
+    <p class="ds-callout__title">{{ memory.live_notice.title }}</p>
+    <p>{{ memory.live_notice.text }}</p>
+  </div>
+  <a class="ds-link pv-live-callout__link" href="{{ settings_url }}">Build details {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+</div>
+{% endif %}
+
+<div class="pv-explorer-meta" aria-label="Memory summary">
+  <span class="ds-badge ds-badge--outline">{% include "demo/includes/icon.html" with name="layers" %}{{ memory.revision_label }}</span>
+  <span class="pv-explorer-meta__item"><strong>{{ memory.counts.active }}</strong> active</span>
+  <span class="pv-explorer-meta__item"><strong>{{ memory.counts.archived }}</strong> archived</span>
+  <span class="pv-explorer-meta__item pv-explorer-meta__note">Project-level memory, kept separate from code evidence.</span>
+</div>
+
+<div class="pv-memory-root" data-memory-root>
+  <section class="ds-card pv-memory-toolbar" aria-label="Search and filter memory">
+    <div class="pv-memory-toolbar__row">
+      <div class="ds-input-wrap pv-memory-search">
+        <span class="ds-input-icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="search" %}</span>
+        <input class="ds-input ds-input--sm" id="memory-search" type="search" placeholder="Search decisions, rationale, tags or author" autocomplete="off" spellcheck="false" aria-label="Search memory entries" data-memory-search>
+      </div>
+      <div class="ds-segmented ds-segmented--sm" role="group" aria-label="Filter by status">
+        <button type="button" class="ds-segmented__btn" data-memory-status="active" aria-pressed="true">Active <span class="pv-memory-seg-count">{{ memory.counts.active }}</span></button>
+        <button type="button" class="ds-segmented__btn" data-memory-status="archived" aria-pressed="false">Archived <span class="pv-memory-seg-count">{{ memory.counts.archived }}</span></button>
+        <button type="button" class="ds-segmented__btn" data-memory-status="all" aria-pressed="false">All <span class="pv-memory-seg-count">{{ memory.counts.all }}</span></button>
+      </div>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm pv-memory-clear" data-memory-clear hidden>Clear filters</button>
+    </div>
+    <div class="pv-memory-toolbar__tags">
+      <span class="pv-memory-toolbar__label">Tags</span>
+      <div class="pv-memory-tags" role="group" aria-label="Filter by tag">
+        {% for tag in memory.tags %}
+        <button type="button" class="pv-tag-filter" data-memory-tag="{{ tag.name }}" aria-pressed="false">{{ tag.name }} <span class="pv-tag-filter__count">{{ tag.count }}</span></button>
+        {% endfor %}
+      </div>
+      <p class="pv-memory-count" data-memory-count aria-live="polite">Showing {{ memory.counts.active }} of {{ memory.counts.all }} entries</p>
+    </div>
+  </section>
+
+  <div class="pv-memory-layout">
+    <div class="pv-memory-main">
+      <div class="pv-memory-list" data-memory-list>
+        {% for entry in memory.entries %}
+        <article class="ds-card pv-memory-card{% if entry.status == 'archived' %} is-archived{% endif %}" data-memory-card="{{ entry.id }}" data-status="{{ entry.status }}" data-tags="{{ entry.tags|join:' ' }}" data-search="{{ entry.search }}"{% if entry.status != 'active' %} hidden{% endif %}>
+          <div class="pv-memory-card__head">
+            <h2 class="pv-memory-card__title">
+              <button type="button" class="pv-memory-card__open" data-memory-open="{{ entry.id }}">{{ entry.title }}</button>
+            </h2>
+            <span class="ds-badge ds-badge--{{ entry.statusClass }}">{{ entry.statusLabel }}</span>
+          </div>
+          <p class="pv-memory-card__decision">{{ entry.decisionSummary }}</p>
+          <div class="pv-memory-card__tags">
+            {% for tag in entry.tags %}
+            <button type="button" class="pv-memory-tag" data-memory-tag-link="{{ tag }}">#{{ tag }}</button>
+            {% endfor %}
+          </div>
+          <div class="pv-memory-card__foot">
+            <span class="pv-memory-card__author">
+              <span class="ds-avatar ds-avatar--sm pv-memory-card__avatar" aria-hidden="true">{{ entry.author_initials }}</span>
+              <span><strong>{{ entry.author }}</strong> · updated {{ entry.updated }}</span>
+            </span>
+            <span class="pv-memory-card__actions">
+              <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-memory-edit="{{ entry.id }}">Edit</button>
+              <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-memory-toggle="{{ entry.id }}" data-memory-action="{% if entry.status == 'active' %}archive{% else %}restore{% endif %}">{% if entry.status == 'active' %}Archive{% else %}Restore{% endif %}</button>
+            </span>
+          </div>
+        </article>
+        {% endfor %}
+      </div>
+
+      <div class="ds-empty pv-memory-empty" data-memory-empty hidden>
+        {% include "demo/includes/icon.html" with name="search" %}
+        <h3 class="ds-empty__title">No entries match these filters</h3>
+        <p class="ds-empty__text">Try a different search, status or tag. Archived entries stay searchable under Archived or All.</p>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-memory-clear>Clear filters</button>
+      </div>
+    </div>
+
+    <aside class="pv-memory-aside pv-flow" aria-label="About memory">
+      <section class="ds-card">
+        <div class="ds-card__header">
+          <h2 class="ds-card__title">How agents use memory</h2>
+          <span class="ds-badge ds-badge--outline">Organisational source</span>
+        </div>
+        <div class="ds-card__body">
+          <img class="pv-card-spot" src="{% static 'img/illustration-memory.svg' %}" alt="" width="480" height="360" aria-hidden="true">
+          {% include "demo/screens/includes/memory-agents.html" %}
+        </div>
+      </section>
+
+      <section class="ds-card">
+        <div class="ds-card__header">
+          <h2 class="ds-card__title">Memory details</h2>
+        </div>
+        <div class="ds-card__body">
+          <dl class="pv-facts">
+            <div>
+              <dt>Scope</dt>
+              <dd>This project</dd>
+            </div>
+            <div>
+              <dt>Snapshots</dt>
+              <dd>Survives snapshot changes</dd>
+            </div>
+            <div>
+              <dt>Retrieval</dt>
+              <dd>Active entries only</dd>
+            </div>
+          </dl>
+          <div class="pv-memory-aside__links">
+            <a class="ds-link" href="{{ chat_url }}">See memory in Ask repository {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+            <a class="ds-link" href="{{ documentation_url }}">See memory in Documentation {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+          </div>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+{{ memory.payload|json_script:"memory-data" }}
+
+<dialog class="ds-dialog ds-dialog--drawer" id="memory-detail-drawer" aria-labelledby="memory-detail-title">
+  <div class="ds-dialog__head">
+    <div>
+      <p class="pv-drawer-eyebrow">Memory entry</p>
+      <h2 class="ds-dialog__title" id="memory-detail-title" data-memory-detail-title>Decision</h2>
+      <p class="ds-dialog__sub" data-memory-detail-sub></p>
+    </div>
+    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close memory entry">
+      {% include "demo/includes/icon.html" with name="x" %}
+    </button>
+  </div>
+  <div class="ds-dialog__body" data-memory-detail-body></div>
+  <div class="ds-dialog__foot pv-drawer-foot pv-memory-drawer__foot">
+    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-memory-detail-edit>Edit</button>
+    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-memory-detail-toggle>Archive</button>
+    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm pv-memory-drawer__close" data-dialog-close>Close</button>
+  </div>
+</dialog>
+{% endif %}
+
+<dialog class="ds-dialog pv-dialog--wide" id="memory-form-dialog" aria-labelledby="memory-form-title">
+  <div class="ds-dialog__head">
+    <div>
+      <h2 class="ds-dialog__title" id="memory-form-title" data-memory-form-title>Record a decision</h2>
+      <p class="ds-dialog__sub" data-memory-form-sub>Stored against {{ project.name }}. Agents retrieve it as a labelled organisational source, separate from code evidence.</p>
+    </div>
+    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close dialog">
+      {% include "demo/includes/icon.html" with name="x" %}
+    </button>
+  </div>
+  <form class="pv-dialog-form" data-memory-form novalidate>
+    <input type="hidden" value="" data-memory-form-id>
+    <div class="ds-dialog__body">
+      <div class="pv-form-stack">
+        <div class="ds-field">
+          <label class="ds-label" for="memory-title">Title</label>
+          <input class="ds-input" id="memory-title" type="text" autocomplete="off" placeholder="e.g. Round invoice totals once with Decimal" data-memory-field="title">
+          <p class="ds-hint">Short, specific and searchable — start with the decision or an action verb.</p>
+        </div>
+        <div class="ds-field">
+          <label class="ds-label" for="memory-decision">Decision</label>
+          <textarea class="ds-textarea" id="memory-decision" rows="4" placeholder="What was decided, in plain language." data-memory-field="decision"></textarea>
+          <p class="ds-hint">What was decided, in plain language. This is the sentence agents and teammates see first.</p>
+        </div>
+        <div class="ds-field">
+          <label class="ds-label" for="memory-rationale">Rationale</label>
+          <textarea class="ds-textarea" id="memory-rationale" rows="3" placeholder="Why this choice was made." data-memory-field="rationale"></textarea>
+          <p class="ds-hint">Why. This is what future readers need most — mention the constraint or incident that drove it.</p>
+        </div>
+        <div class="ds-field">
+          <label class="ds-label" for="memory-alternatives">Alternatives considered</label>
+          <textarea class="ds-textarea" id="memory-alternatives" rows="2" placeholder="What else was considered, and why it was rejected or deferred." data-memory-field="alternatives"></textarea>
+          <p class="ds-hint">Optional, but it stops the same debate recurring.</p>
+        </div>
+        <div class="ds-field">
+          <label class="ds-label" for="memory-tags">Tags</label>
+          <input class="ds-input" id="memory-tags" type="text" autocomplete="off" placeholder="e.g. billing, rounding" data-memory-field="tags">
+          <p class="ds-hint">Comma separated, e.g. storage, search, performance. Lower-case tags match the filter chips.</p>
+        </div>
+      </div>
+    </div>
+    <div class="ds-dialog__foot">
+      <button type="button" class="ds-btn ds-btn--secondary" data-dialog-close>Cancel</button>
+      <button type="submit" class="ds-btn ds-btn--primary" data-memory-form-submit>Save decision</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}

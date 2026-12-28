@@ -1,0 +1,30 @@
+<dialog class="ds-dialog" id="retry-dialog" aria-labelledby="retry-dialog-title" aria-describedby="retry-dialog-desc">
+  <div class="ds-dialog__head">
+    <div>
+      <h2 class="ds-dialog__title" id="retry-dialog-title">Retry “{{ failed_job.stage }}”?</h2>
+      <p class="ds-dialog__sub">{{ project.snapshot }} stays live while the failed stage is retried.</p>
+    </div>
+    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close dialog">
+      {% include "demo/includes/icon.html" with name="x" %}
+    </button>
+  </div>
+  <div class="ds-dialog__body pv-stack">
+    <div class="ds-callout ds-callout--danger" role="note">
+      {% include "demo/includes/icon.html" with name="alert-triangle" %}
+      <div>
+        <p class="ds-callout__title">Previous attempt failed after {{ failed_job.attempts }} attempts</p>
+        <p>{{ failed_job.error }}</p>
+      </div>
+    </div>
+    <p id="retry-dialog-desc" style="margin:0">A retry starts again from <strong>{{ failed_job.stage }}</strong> using the files already staged. Stages that completed before it are not repeated.</p>
+    <ul class="pv-check-list">
+      <li>{% include "demo/includes/icon.html" with name="check" %}<span>Only the failed stage and the stages after it run again</span></li>
+      <li>{% include "demo/includes/icon.html" with name="check" %}<span>The live snapshot keeps serving the workspace throughout</span></li>
+      <li>{% include "demo/includes/icon.html" with name="check" %}<span>If the provider fails again, the failure is recorded in this history</span></li>
+    </ul>
+  </div>
+  <div class="ds-dialog__foot">
+    <button type="button" class="ds-btn ds-btn--secondary" data-dialog-close>Cancel</button>
+    <button type="button" class="ds-btn ds-btn--primary" data-dialog-close data-toast="Retry could not be started right now." data-toast-kind="warn">Retry stage</button>
+  </div>
+</dialog>

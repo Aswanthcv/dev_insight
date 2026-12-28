@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Documentation Centre · {{ project.name }} · DevInsight{% endblock %}
+{% block topbar_title %}Documentation Centre{% endblock %}
+{% block topbar_meta %}
+  {% if snapshot %}<span class="badge">rev{{ snapshot.revision }}</span>{% endif %}
+  <span class="badge badge--plain">{{ documents|length }} documents</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Documentation Centre</h1>
+    <div class="page-head__sub">Generated from the active snapshot only. Every statement carries a citation
+      back to a real file and line range — nothing here is invented.</div>
+  </div>
+</div>
+
+{% include "includes/provider_banner.html" %}
+
+{% if not snapshot %}
+<div class="empty" style="margin-top:24px">
+  <div class="empty__title">No active snapshot</div>
+  <p class="empty__text">Documentation is generated from analysed source. Run the ingestion pipeline first.</p>
+  <a class="btn btn--primary" href="{% url 'projects:settings' project.pk %}">Open project settings</a>
+</div>
+{% else %}
+
+<div class="doc-layout" style="margin-top:24px">
+
+  <aside class="doc-toc">
+    <div class="doc-toc__section">Documents</div>
+    {% for doc in documents %}
+    <a class="{% if active_doc and doc.pk == active_doc.pk %}is-active{% endif %}"
+       href="?doc={{ doc.pk }}">
+      <span class="truncate" style="display:block">{{ doc.title }}</span>
+      <span class="small faint mono">{{ doc.get_scope_display }}</span>
+    </a>
+    {% empty %}
+    <p class="small muted">Nothing generated yet.</p>
+    {% endfor %}
+
+    <div class="doc-toc__section">Actions</div>
+    {% if active_doc %}
+    <a href="{% url 'intelligence:documentation-download' project.pk active_doc.pk %}">Download .md</a>
+    {% endif %}
+    <a href="#generate-panel">Generate new</a>
+  </aside>
+
+  <div class="stack">
+    <section class="card" id="generate-panel">
+      <div class="card__head"><h3>Generate documentation</h3></div>
+      <div class="card__body">
+        <form method="post" class="form-grid" id="doc-generate-form">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="generate">
+          <div class="row" style="gap:12px;align-items:flex-start">
+            <div class="field grow">
+              <span class="label">Scope</span>
+              <div class="stack stack--sm">
+                <label class="check"><input type="radio" name="scope" value="project" checked>
+                  <span>Whole project overview</span></label>
+                <label class="check"><input type="radio" name="scope" value="file">
+                  <span>Single file</span></label>
+                <label class="check"><input type="radio" name="scope" value="symbol">
+                  <span>Single symbol</span></label>
+              </div>
+            </div>
+
+            <div class="field grow" data-scope-target="file" hidden>
+              <label class="label" for="id_file_target">File</label>
+              <select class="select" id="id_file_target" name="target" disabled>
+                {% for path in file_targets %}<option value="{{ path }}">{{ path }}</option>{% endfor %}
+              </select>
+            </div>
+
+            <div class="field grow" data-scope-target="symbol" hidden>
+              <label class="label" for="id_symbol_target">Symbol</label>
+              <select class="select" id="id_symbol_target" name="target" disabled>
+                {% for qn in symbol_targets %}<option value="{{ qn }}">{{ qn }}</option>{% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <div class="form-actions" style="padding-top:0;margin-top:0;border-top:0">
+            <button class="btn btn--primary" type="submit">Generate</button>
+            <span class="inline-note">Retrieval is scoped to this snapshot and project — other workspaces are
+              never searched.</span>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    {% if active_doc %}
+    <article class="card">
+      <div class="card__head">
+        <h3>{{ active_doc.title }}</h3>
+        {% if active_doc.status == 'ready' %}<span class="badge badge--ok">ready</span>
+        {% elif active_doc.status == 'failed' %}<span class="badge badge--danger">failed</span>
+        {% else %}<span class="badge badge--info">{{ active_doc.get_status_display }}</span>{% endif %}
+        {% if active_doc.deterministic %}<span class="badge">deterministic</span>{% endif %}
+      </div>
+      <div class="card__body">
+        <div class="row" style="margin-bottom:16px">
+          <span class="chip">{{ active_doc.get_scope_display }}</span>
+          <span class="small muted">updated {{ active_doc.updated_at|date:"Y-m-d H:i" }}</span>
+          <span class="grow"></span>
+          <form method="post" id="doc-regenerate-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="regenerate">
+            <input type="hidden" name="scope" value="{{ active_doc.scope }}">
+            <input type="hidden" name="target" value="{{ active_doc.scope_label }}">
+            <button class="btn btn--sm" type="submit">Regenerate</button>
+          </form>
+        </div>
+
+        {% if active_doc.error_summary %}
+        <div class="callout callout--danger small" style="margin-bottom:16px">{{ active_doc.error_summary }}</div>
+        {% endif %}
+
+        <div class="markdown" id="doc-body" data-citations="{{ active_doc.citations|escape }}">
+          {{ active_html|safe }}
+        </div>
+      </div>
+      <div class="card__foot">
+        <div class="row row--between">
+          <span>Citations are validated against this snapshot before storage.</span>
+          <span class="mono small">{{ active_doc.citations|length }} citation(s)</span>
+        </div>
+      </div>
+    </article>
+
+    <section class="card">
+      <div class="card__head"><h3>Citation map</h3></div>
+      <div class="card__body">
+        <div class="citation-map" id="citation-map" data-project="{{ project.pk }}"></div>
+      </div>
+    </section>
+
+    {% elif documents %}
+    <div class="empty">
+      <div class="empty__title">Select a document</div>
+      <p class="empty__text">Pick one from the list on the left.</p>
+    </div>
+    {% else %}
+    <div class="empty">
+      <div class="empty__title">No documentation yet</div>
+      <p class="empty__text">Generate a project overview, or scope the agent to a single file or symbol.
+        The agent retrieves real code from this snapshot and cites it inline.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/citations.js' %}"></script>
+<script src="{% static 'js/documentation.js' %}"></script>
+{% endblock %}

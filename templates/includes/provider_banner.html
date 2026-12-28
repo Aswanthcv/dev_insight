@@ -1,0 +1,13 @@
+{# Expects: provider (dict from provider_info()) #}
+{% if provider %}
+<div class="callout {% if provider.configured %}callout--info{% else %}callout--warn{% endif %} small">
+  <div class="row" style="gap:8px">
+    <span class="badge {% if provider.configured %}badge--info{% else %}badge--warn{% endif %}">
+      {% if provider.configured %}LLM{% else %}deterministic{% endif %}
+    </span>
+    <strong class="mono small">{{ provider.name }}</strong>
+    {% if provider.model %}<span class="mono small muted">{{ provider.model }}</span>{% endif %}
+  </div>
+  <div class="small muted" style="margin-top:4px">{{ provider.note }}</div>
+</div>
+{% endif %}

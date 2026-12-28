@@ -1,0 +1,882 @@
+{% extends "demo/base.html" %}
+
+{% block title %}Design system · DevInsight{% endblock %}
+
+{% block content %}
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">Design foundation · Shared components</p>
+    <h1 class="pv-title">Design system</h1>
+    <p class="pv-lede">The shared tokens, icons and {{ component_count }} components behind every screen. Review states and patterns here before they are connected to project data.</p>
+  </div>
+  <div class="pv-head-actions">
+    <span class="ds-badge ds-badge--outline">
+      {% include "demo/includes/icon.html" with name="layers" %}
+      {{ component_count }} components
+    </span>
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ demo_root_url }}">
+      {% include "demo/includes/icon.html" with name="arrow-left" %}
+      Projects
+    </a>
+  </div>
+</div>
+
+<nav class="ds-card sg-toc" aria-label="On this page">
+  <span class="sg-toc__label">On this page</span>
+  <a class="sg-toc__link" href="#colour">Colours</a>
+  <a class="sg-toc__link" href="#typography">Typography</a>
+  <a class="sg-toc__link" href="#icons">Icons</a>
+  <a class="sg-toc__link" href="#spacing">Spacing &amp; radii</a>
+  <a class="sg-toc__link" href="#buttons">Buttons</a>
+  <a class="sg-toc__link" href="#badges">Badges</a>
+  <a class="sg-toc__link" href="#avatars">Avatars</a>
+  <a class="sg-toc__link" href="#cards">Cards</a>
+  <a class="sg-toc__link" href="#callouts">Callouts</a>
+  <a class="sg-toc__link" href="#fields">Fields</a>
+  <a class="sg-toc__link" href="#dropzone">Dropzone</a>
+  <a class="sg-toc__link" href="#selection">Selection</a>
+  <a class="sg-toc__link" href="#search">Search &amp; toolbars</a>
+  <a class="sg-toc__link" href="#tabs">Tabs</a>
+  <a class="sg-toc__link" href="#table">Table</a>
+  <a class="sg-toc__link" href="#steps">Steps</a>
+  <a class="sg-toc__link" href="#loading">Loading</a>
+  <a class="sg-toc__link" href="#empty">Empty state</a>
+  <a class="sg-toc__link" href="#disclosure">Disclosure &amp; code</a>
+  <a class="sg-toc__link" href="#menu">Menu</a>
+  <a class="sg-toc__link" href="#overlays">Overlays</a>
+  <a class="sg-toc__link" href="#page-head">Page header</a>
+</nav>
+
+<div class="ds-callout ds-callout--neutral" role="note" style="margin-top:16px">
+  {% include "demo/includes/icon.html" with name="info" %}
+  <div>
+    <p class="ds-callout__title">How to use this page</p>
+    <p>Every example uses the same CSS as the workspace shell and module screens. Buttons, tabs, menus, overlays and the dropzone are interactive examples that show local toast messages.</p>
+  </div>
+</div>
+
+<p class="sg-group-title">Foundation</p>
+
+<section class="sg-section" id="colour" aria-labelledby="colour-title">
+  <div class="sg-section__head">
+    <h2 class="sg-h2" id="colour-title">Colour</h2>
+  </div>
+  <p class="sg-desc">Neutral surfaces and borders, one blue accent for actions and focus, and paired soft backgrounds for status labels and callouts.</p>
+  <div class="ds-card">
+    <div class="ds-card__body">
+      <div class="sg-swatches">
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#f3f5f8"></span><span class="sg-swatch__name">Background</span><code class="sg-swatch__hex">#F3F5F8</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#ffffff"></span><span class="sg-swatch__name">Surface</span><code class="sg-swatch__hex">#FFFFFF</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#f8f9fb"></span><span class="sg-swatch__name">Surface muted</span><code class="sg-swatch__hex">#F8F9FB</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#edf0f4"></span><span class="sg-swatch__name">Surface sunken</span><code class="sg-swatch__hex">#EDF0F4</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#14171d"></span><span class="sg-swatch__name">Sidebar / inverse</span><code class="sg-swatch__hex">#14171D</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#141821"></span><span class="sg-swatch__name">Ink</span><code class="sg-swatch__hex">#141821</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#596475"></span><span class="sg-swatch__name">Ink muted</span><code class="sg-swatch__hex">#596475</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#6c7686"></span><span class="sg-swatch__name">Ink faint</span><code class="sg-swatch__hex">#6C7686</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#e1e5ec"></span><span class="sg-swatch__name">Line</span><code class="sg-swatch__hex">#E1E5EC</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#c8d0dc"></span><span class="sg-swatch__name">Line strong</span><code class="sg-swatch__hex">#C8D0DC</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#2f5bd0"></span><span class="sg-swatch__name">Accent</span><code class="sg-swatch__hex">#2F5BD0</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#edf2fe"></span><span class="sg-swatch__name">Accent soft</span><code class="sg-swatch__hex">#EDF2FE</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#1f3f96"></span><span class="sg-swatch__name">Accent ink</span><code class="sg-swatch__hex">#1F3F96</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#16703f"></span><span class="sg-swatch__name">Success</span><code class="sg-swatch__hex">#16703F</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#e7f5ed"></span><span class="sg-swatch__name">Success soft</span><code class="sg-swatch__hex">#E7F5ED</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#855606"></span><span class="sg-swatch__name">Warning</span><code class="sg-swatch__hex">#855606</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#fdf4e3"></span><span class="sg-swatch__name">Warning soft</span><code class="sg-swatch__hex">#FDF4E3</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#b3261e"></span><span class="sg-swatch__name">Danger</span><code class="sg-swatch__hex">#B3261E</code></div>
+        <div class="sg-swatch"><span class="sg-swatch__chip" style="background:#fdeceb"></span><span class="sg-swatch__name">Danger soft</span><code class="sg-swatch__hex">#FDECEB</code></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="typography" aria-labelledby="typography-title">
+  <div class="sg-section__head">
+    <h2 class="sg-h2" id="typography-title">Typography</h2>
+  </div>
+  <p class="sg-desc">A readable 14px base with a 12px floor. Headings tighten line-height and letter-spacing; body copy stays at 1.6 for long reading.</p>
+  <div class="ds-card">
+    <div class="ds-card__body">
+      <div class="sg-type-row"><span class="sg-type-label">Display · 30 / 700</span><p class="sg-type-demo sg-type-demo--display">Understand the repository</p></div>
+      <div class="sg-type-row"><span class="sg-type-label">Heading · 24 / 700</span><p class="sg-type-demo sg-type-demo--h2">Snapshot overview</p></div>
+      <div class="sg-type-row"><span class="sg-type-label">Section · 20 / 700</span><p class="sg-type-demo sg-type-demo--h2" style="font-size:var(--ds-text-xl)">Recent activity</p></div>
+      <div class="sg-type-row"><span class="sg-type-label">Subheading · 17 / 650</span><p class="sg-type-demo sg-type-demo--h3">Documentation Centre</p></div>
+      <div class="sg-type-row"><span class="sg-type-label">Lead · 15 / 400</span><p class="sg-type-demo sg-type-demo--lead">Ask grounded questions about the active snapshot and check every source.</p></div>
+      <div class="sg-type-row"><span class="sg-type-label">Body · 14 / 400</span><p class="sg-type-demo sg-type-demo--body">The billing service calculates invoice totals, applies tax and renders reports. This is the standard paragraph used across module screens.</p></div>
+      <div class="sg-type-row"><span class="sg-type-label">Small · 13 / 400</span><p class="sg-type-demo sg-type-demo--small">Supporting detail sits at 13px, such as table cells and card subtitles.</p></div>
+      <div class="sg-type-row"><span class="sg-type-label">Caption · 12 / 600</span><p class="sg-type-demo sg-type-demo--caption">LABELS AND METADATA USE THE 12PX FLOOR</p></div>
+      <div class="sg-type-row"><span class="sg-type-label">Mono · 12 / 400</span><p class="sg-type-demo"><code class="ds-code ds-code--inline">billing/invoice.py</code> &nbsp; <code class="ds-code ds-code--inline">calculate_total(items)</code></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="icons" aria-labelledby="icons-title">
+  <div class="sg-section__head">
+    <h2 class="sg-h2" id="icons-title">Icons</h2>
+    <span class="ds-badge ds-badge--neutral">{{ demo_icons|length }} symbols</span>
+  </div>
+  <p class="sg-desc">One local SVG sprite at <code class="ds-code ds-code--inline">static/icons/sprite.svg</code>. Outline icons sit on a 24px grid, inherit <code class="ds-code ds-code--inline">currentColor</code> and are decorative unless paired with a label.</p>
+  <div class="ds-card">
+    <div class="ds-card__body">
+      <div class="sg-icon-grid">
+        {% for icon in demo_icons %}
+        <div class="sg-icon-cell">
+          {% include "demo/includes/icon.html" with name=icon %}
+          <code>{{ icon }}</code>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="spacing" aria-labelledby="spacing-title">
+  <div class="sg-section__head">
+    <h2 class="sg-h2" id="spacing-title">Spacing &amp; radii</h2>
+  </div>
+  <p class="sg-desc">A 4px spacing base keeps rhythm predictable. Corners stay soft without becoming playful, and focus rings use the accent at 3px.</p>
+  <div class="ds-card">
+    <div class="ds-card__body">
+      <div class="sg-token-list">
+        <div class="sg-token"><code>--ds-space-1</code><span class="sg-token__track"><span class="sg-space-bar" style="width:4px"></span></span><span class="sg-token__value">4px</span></div>
+        <div class="sg-token"><code>--ds-space-2</code><span class="sg-token__track"><span class="sg-space-bar" style="width:8px"></span></span><span class="sg-token__value">8px</span></div>
+        <div class="sg-token"><code>--ds-space-3</code><span class="sg-token__track"><span class="sg-space-bar" style="width:12px"></span></span><span class="sg-token__value">12px</span></div>
+        <div class="sg-token"><code>--ds-space-4</code><span class="sg-token__track"><span class="sg-space-bar" style="width:16px"></span></span><span class="sg-token__value">16px</span></div>
+        <div class="sg-token"><code>--ds-space-5</code><span class="sg-token__track"><span class="sg-space-bar" style="width:20px"></span></span><span class="sg-token__value">20px</span></div>
+        <div class="sg-token"><code>--ds-space-6</code><span class="sg-token__track"><span class="sg-space-bar" style="width:24px"></span></span><span class="sg-token__value">24px</span></div>
+        <div class="sg-token"><code>--ds-space-7</code><span class="sg-token__track"><span class="sg-space-bar" style="width:32px"></span></span><span class="sg-token__value">32px</span></div>
+        <div class="sg-token"><code>--ds-space-8</code><span class="sg-token__track"><span class="sg-space-bar" style="width:40px"></span></span><span class="sg-token__value">40px</span></div>
+        <div class="sg-token"><code>--ds-space-9</code><span class="sg-token__track"><span class="sg-space-bar" style="width:56px"></span></span><span class="sg-token__value">56px</span></div>
+      </div>
+
+      <div class="sg-radii">
+        <span class="sg-radius"><span class="sg-radius__box sg-radius__box--sm"></span>sm · 6</span>
+        <span class="sg-radius"><span class="sg-radius__box sg-radius__box--md"></span>md · 8</span>
+        <span class="sg-radius"><span class="sg-radius__box sg-radius__box--lg"></span>lg · 12</span>
+        <span class="sg-radius"><span class="sg-radius__box sg-radius__box--xl"></span>xl · 16</span>
+        <span class="sg-radius"><span class="sg-radius__box sg-radius__box--full"></span>full</span>
+      </div>
+
+      <div class="sg-row" style="margin-top:18px">
+        <span class="sg-caption" style="margin:0">Focus state</span>
+        <button type="button" class="ds-btn ds-btn--secondary">Tab to me</button>
+        <span class="ds-hint">2px accent outline with a 2px offset</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<p class="sg-group-title">Components</p>
+
+<section class="sg-section" id="buttons" aria-labelledby="buttons-title">
+  <div class="sg-section__head">
+    <span class="sg-num">01</span>
+    <h2 class="sg-h2" id="buttons-title">Buttons</h2>
+  </div>
+  <p class="sg-desc">One primary action per area. Secondary buttons carry most toolbar actions, ghost buttons sit in dense rows, and danger is reserved for destructive steps.</p>
+  <div class="ds-card">
+    <div class="ds-card__body sg-stack">
+      <div>
+        <p class="sg-caption">Variants</p>
+        <div class="sg-row">
+          <button type="button" class="ds-btn ds-btn--primary" data-toast="Primary action triggered.">Primary action</button>
+          <button type="button" class="ds-btn ds-btn--secondary" data-toast="Secondary action triggered.">Secondary</button>
+          <button type="button" class="ds-btn ds-btn--ghost" data-toast="Ghost action triggered.">Ghost</button>
+          <button type="button" class="ds-btn ds-btn--danger" data-toast="Deletion is unavailable here." data-toast-kind="warn">Delete project</button>
+          <button type="button" class="ds-btn ds-btn--danger-soft" data-toast="Deletion is unavailable here." data-toast-kind="warn">Remove</button>
+          <button type="button" class="ds-btn ds-btn--secondary" disabled>Disabled</button>
+        </div>
+      </div>
+      <div>
+        <p class="sg-caption">Sizes, icons &amp; loading</p>
+        <div class="sg-row">
+          <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-toast="Small button pressed.">Small</button>
+          <button type="button" class="ds-btn ds-btn--secondary ds-btn--lg" data-toast="Large button pressed.">Large</button>
+          <button type="button" class="ds-btn ds-btn--secondary" data-toast="New project started.">
+            {% include "demo/includes/icon.html" with name="plus" %}
+            With icon
+          </button>
+          <button type="button" class="ds-btn ds-btn--secondary ds-btn--icon" aria-label="Refresh snapshot" data-toast="Refreshing snapshot…">
+            {% include "demo/includes/icon.html" with name="refresh" %}
+          </button>
+          <button type="button" class="ds-btn ds-btn--secondary" disabled>
+            <span class="ds-spinner ds-spinner--sm" aria-hidden="true"></span>
+            Loading
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="badges" aria-labelledby="badges-title">
+  <div class="sg-section__head">
+    <span class="sg-num">02</span>
+    <h2 class="sg-h2" id="badges-title">Badges, status pills &amp; chips</h2>
+  </div>
+  <p class="sg-desc">Pills pair a colour with text so state never depends on colour alone. Evidence states keep their own labels: verified, inferred and unresolved.</p>
+  <div class="ds-card">
+    <div class="ds-card__body sg-stack">
+      <div>
+        <p class="sg-caption">Project &amp; screen status</p>
+        <div class="sg-row">
+          <span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span>Ready</span>
+          <span class="ds-badge ds-badge--accent"><span class="ds-badge__dot"></span>Rebuilding</span>
+          <span class="ds-badge ds-badge--neutral"><span class="ds-badge__dot"></span>Draft</span>
+          <span class="ds-badge ds-badge--outline">Workspace screen</span>
+          <span class="ds-badge ds-badge--warn"><span class="ds-badge__dot"></span>Building</span>
+        </div>
+      </div>
+      <div>
+        <p class="sg-caption">Evidence states</p>
+        <div class="sg-row">
+          <span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span>Verified</span>
+          <span class="ds-badge ds-badge--warn"><span class="ds-badge__dot"></span>Inferred</span>
+          <span class="ds-badge ds-badge--danger"><span class="ds-badge__dot"></span>Unresolved</span>
+        </div>
+      </div>
+      <div>
+        <p class="sg-caption">Chips</p>
+        <div class="sg-row">
+          <span class="ds-chip">Python</span>
+          <span class="ds-chip">JavaScript</span>
+          <span class="ds-chip">Kotlin</span>
+          <span class="ds-chip ds-chip--muted">No languages yet</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="avatars" aria-labelledby="avatars-title">
+  <div class="sg-section__head">
+    <span class="sg-num">03</span>
+    <h2 class="sg-h2" id="avatars-title">Avatars</h2>
+  </div>
+  <p class="sg-desc">Initials stand in for project and user identity. Sizes stay consistent between lists, switchers and headers; the colour is a soft accent tile rather than a photo.</p>
+  <div class="ds-card">
+    <div class="ds-card__body">
+      <div class="sg-row">
+        <span class="ds-avatar ds-avatar--sm" aria-hidden="true">AM</span>
+        <span class="ds-avatar" aria-hidden="true">AM</span>
+        <span class="ds-avatar ds-avatar--lg" aria-hidden="true">AM</span>
+        <span class="ds-avatar ds-avatar--lg" aria-hidden="true">BS</span>
+        <span class="ds-avatar ds-avatar--lg" aria-hidden="true">MG</span>
+        <span class="ds-avatar ds-avatar--lg" aria-hidden="true">DN</span>
+        <span class="ds-hint">Small · default · large · project marks</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="cards" aria-labelledby="cards-title">
+  <div class="sg-section__head">
+    <span class="sg-num">04</span>
+    <h2 class="sg-h2" id="cards-title">Cards</h2>
+  </div>
+  <p class="sg-desc">Cards group one idea: a header for title and context, a body for the main content and an optional footer for secondary actions or metadata.</p>
+  <div class="sg-grid-2">
+    <section class="ds-card">
+      <div class="ds-card__header">
+        <div>
+          <h3 class="ds-card__title">Snapshot summary</h3>
+          <p class="ds-card__subtitle">Revision 3 · active snapshot</p>
+        </div>
+        <span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span>Ready</span>
+      </div>
+      <div class="ds-card__body">
+        <p style="margin:0;color:var(--ds-ink-2)">Revision 3 parsed 12 files and captured 36 symbols. The digital twin and documentation are available for this snapshot.</p>
+      </div>
+      <div class="ds-card__footer">
+        <span>Updated 2 hours ago</span>
+        <a class="ds-link" href="#tabs">View details {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+      </div>
+    </section>
+
+    <section class="ds-card">
+      <div class="ds-card__header">
+        <div>
+          <h3 class="ds-card__title">Change impact report</h3>
+          <p class="ds-card__subtitle">Generated from the active snapshot</p>
+        </div>
+        <span class="ds-badge ds-badge--warn"><span class="ds-badge__dot"></span>Medium risk</span>
+      </div>
+      <div class="ds-card__body">
+        <p style="margin:0;color:var(--ds-ink-2)">Changing <code class="ds-code ds-code--inline">calculate_total</code> may affect 3 callers and 2 suggested tests. Evidence and uncertainty are listed in the report.</p>
+      </div>
+      <div class="ds-card__footer">
+        <span>Impact report</span>
+        <span class="sg-row" style="gap:8px">
+          <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-toast="Report export started.">Export</button>
+          <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-toast="Opening Change impact report…">Open report</button>
+        </span>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section class="sg-section" id="callouts" aria-labelledby="callouts-title">
+  <div class="sg-section__head">
+    <span class="sg-num">05</span>
+    <h2 class="sg-h2" id="callouts-title">Callouts</h2>
+  </div>
+  <p class="sg-desc">Inline messages that explain context or limitations. Keep them short, specific and paired with an icon and a clear title.</p>
+  <div class="ds-card">
+    <div class="ds-card__body sg-grid-2">
+      <div class="ds-callout ds-callout--info">
+        {% include "demo/includes/icon.html" with name="info" %}
+        <div><p class="ds-callout__title">Grounded in the active snapshot</p><p>Answers cite files and line ranges from Revision 3.</p></div>
+      </div>
+      <div class="ds-callout ds-callout--ok">
+        {% include "demo/includes/icon.html" with name="check" %}
+        <div><p class="ds-callout__title">Documentation generated</p><p>Two project documents are ready to read and download.</p></div>
+      </div>
+      <div class="ds-callout ds-callout--warn">
+        {% include "demo/includes/icon.html" with name="alert-triangle" %}
+        <div><p class="ds-callout__title">Some evidence is inferred</p><p>Dynamic imports cannot be confirmed by static analysis alone.</p></div>
+      </div>
+      <div class="ds-callout ds-callout--danger">
+        {% include "demo/includes/icon.html" with name="alert-triangle" %}
+        <div><p class="ds-callout__title">Deleting a project cannot be undone</p><p>Snapshots, documents and memory entries are removed together.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="fields" aria-labelledby="fields-title">
+  <div class="sg-section__head">
+    <span class="sg-num">06</span>
+    <h2 class="sg-h2" id="fields-title">Form fields</h2>
+  </div>
+  <p class="sg-desc">Labels sit above their control with a hint below when needed. Errors replace the hint and explain how to fix the value; they are never colour-only.</p>
+  <div class="ds-card">
+    <div class="ds-card__body sg-grid-2">
+      <div class="ds-field">
+        <label class="ds-label" for="sg-field-name">Project name</label>
+        <input class="ds-input" id="sg-field-name" type="text" value="Billing Service" autocomplete="off">
+        <p class="ds-hint">Shown in the sidebar and project switcher.</p>
+      </div>
+
+      <div class="ds-field">
+        <label class="ds-label" for="sg-field-language">Primary language</label>
+        <select class="ds-select" id="sg-field-language">
+          <option>Python</option>
+          <option>JavaScript</option>
+          <option>Kotlin</option>
+          <option>TypeScript</option>
+        </select>
+        <p class="ds-hint">Detected automatically when the snapshot is analysed.</p>
+      </div>
+
+      <div class="ds-field">
+        <label class="ds-label" for="sg-field-url">GitHub repository URL</label>
+        <input class="ds-input" id="sg-field-url" type="url" value="github.com/acme" aria-invalid="true" aria-describedby="sg-url-error" autocomplete="off">
+        <p class="ds-error" id="sg-url-error">
+          {% include "demo/includes/icon.html" with name="alert-triangle" %}
+          <span>Enter a full repository URL, for example https://github.com/acme/billing-service.</span>
+        </p>
+      </div>
+
+      <div class="ds-field">
+        <label class="ds-label" for="sg-field-locked">Snapshot label</label>
+        <input class="ds-input" id="sg-field-locked" type="text" value="Revision 3 (active)" disabled>
+        <p class="ds-hint">Disabled fields keep their value visible when editing is not allowed.</p>
+      </div>
+
+      <div class="ds-field" style="grid-column:1 / -1">
+        <label class="ds-label" for="sg-field-notes">Why does this decision matter?</label>
+        <textarea class="ds-textarea" id="sg-field-notes" rows="3" placeholder="Explain the trade-off in a sentence or two."></textarea>
+        <p class="ds-hint">Memory entries work best when they record the reason, not just the outcome.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="dropzone" aria-labelledby="dropzone-title">
+  <div class="sg-section__head">
+    <span class="sg-num">07</span>
+    <h2 class="sg-h2" id="dropzone-title">Dropzone</h2>
+  </div>
+  <p class="sg-desc">The ZIP upload area is a large, labelled target with a privacy note. Drag-over, keyboard focus and chosen-file states are handled in CSS and vanilla JS.</p>
+  <div class="ds-card">
+    <div class="ds-card__body">
+      <label class="ds-dropzone" id="sg-dropzone">
+        <input class="ds-visually-hidden" type="file" id="sg-dropzone-input" accept=".zip">
+        <span class="pv-icon-tile pv-icon-tile--lg" aria-hidden="true">{% include "demo/includes/icon.html" with name="upload" %}</span>
+        <span class="ds-dropzone__title">Drop a ZIP archive here, or <u>browse files</u></span>
+        <span class="ds-dropzone__hint">Up to 200 MB · uploaded code is analysed statically and never executed</span>
+      </label>
+      <p class="ds-hint" id="sg-dropzone-file" aria-live="polite" style="margin-top:10px">No file selected yet.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="selection" aria-labelledby="selection-title">
+  <div class="sg-section__head">
+    <span class="sg-num">08</span>
+    <h2 class="sg-h2" id="selection-title">Selection controls</h2>
+  </div>
+  <p class="sg-desc">Checkboxes allow several choices, radios allow one, and a segmented control switches the meaning of a nearby input. Pressed states are exposed to assistive tech.</p>
+  <div class="ds-card">
+    <div class="ds-card__body sg-grid-2">
+      <fieldset class="sg-fieldset">
+        <legend class="ds-label">Include in the analysis</legend>
+        <label class="ds-check"><input type="checkbox" checked><span>Documentation and Markdown files</span></label>
+        <label class="ds-check"><input type="checkbox"><span>Git history, when a repository is available</span></label>
+        <label class="ds-check ds-check--card"><input type="checkbox" checked><span>Generate a retrieval index for grounded answers</span></label>
+      </fieldset>
+
+      <fieldset class="sg-fieldset">
+        <legend class="ds-label">Documentation scope</legend>
+        <label class="ds-check"><input type="radio" name="sg-scope" checked><span>Whole project</span></label>
+        <label class="ds-check"><input type="radio" name="sg-scope"><span>Single file</span></label>
+        <label class="ds-check"><input type="radio" name="sg-scope"><span>Single symbol</span></label>
+      </fieldset>
+
+      <div style="grid-column:1 / -1">
+        <p class="ds-label" id="sg-segmented-label">Impact target type</p>
+        <div class="ds-segmented" data-toggle-group data-toggle-target="sg-segmented-value" role="group" aria-labelledby="sg-segmented-label" style="margin-top:8px">
+          <button type="button" class="ds-segmented__btn" aria-pressed="true">{% include "demo/includes/icon.html" with name="file-code" %} File</button>
+          <button type="button" class="ds-segmented__btn" aria-pressed="false">{% include "demo/includes/icon.html" with name="network" %} Symbol</button>
+          <button type="button" class="ds-segmented__btn" aria-pressed="false">{% include "demo/includes/icon.html" with name="blocks" %} Dependency</button>
+        </div>
+        <p class="ds-hint" style="margin-top:8px">Selected type: <strong id="sg-segmented-value">File</strong></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="search" aria-labelledby="search-title">
+  <div class="sg-section__head">
+    <span class="sg-num">09</span>
+    <h2 class="sg-h2" id="search-title">Search &amp; toolbars</h2>
+  </div>
+  <p class="sg-desc">Search sits on the left with filters beside it or wrapped underneath on narrow screens. Filter chips show the current selection with a pressed state.</p>
+  <div class="ds-card">
+    <div class="ds-card__body sg-stack">
+      <div class="ds-toolbar">
+        <div class="ds-input-wrap">
+          <span class="ds-input-icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="search" %}</span>
+          <input class="ds-input" id="sg-search-input" type="search" placeholder="Search files, symbols and paths" aria-label="Example search">
+          <span class="ds-input-kbd" aria-hidden="true"><kbd class="ds-kbd">/</kbd></span>
+        </div>
+        <button type="button" class="ds-btn ds-btn--secondary" data-toast="Filters applied.">
+          {% include "demo/includes/icon.html" with name="filter" %}
+          Filters
+        </button>
+        <button type="button" class="ds-btn ds-btn--secondary" data-toast="Sort order updated.">
+          {% include "demo/includes/icon.html" with name="chevron-down" %}
+          Newest first
+        </button>
+      </div>
+
+      <div class="ds-toolbar ds-toolbar--between">
+        <div class="sg-row" role="group" aria-label="Example file filters">
+          <div class="sg-row" data-toggle-group style="gap:6px">
+            <button type="button" class="ds-chip ds-chip--filter" aria-pressed="true">All</button>
+            <button type="button" class="ds-chip ds-chip--filter" aria-pressed="false">Python</button>
+            <button type="button" class="ds-chip ds-chip--filter" aria-pressed="false">JavaScript</button>
+            <button type="button" class="ds-chip ds-chip--filter" aria-pressed="false">Docs</button>
+          </div>
+        </div>
+        <span class="ds-hint">Showing 4 of 12 files</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="tabs" aria-labelledby="tabs-title">
+  <div class="sg-section__head">
+    <span class="sg-num">10</span>
+    <h2 class="sg-h2" id="tabs-title">Tabs</h2>
+  </div>
+  <p class="sg-desc">Use tabs for sibling views of the same entity. Arrow keys move between tabs, Home and End jump to the ends, and the active panel is linked with ARIA.</p>
+  <div class="ds-card">
+    <div class="ds-card__body">
+      <div class="ds-tabs" data-tabs>
+        <div class="ds-tablist" role="tablist" aria-label="Example snapshot views">
+          <button type="button" class="ds-tab" role="tab" id="sg-tab-1" aria-controls="sg-panel-1" aria-selected="true" tabindex="0">Summary</button>
+          <button type="button" class="ds-tab" role="tab" id="sg-tab-2" aria-controls="sg-panel-2" aria-selected="false" tabindex="-1">Files <span class="ds-badge ds-badge--neutral">12</span></button>
+          <button type="button" class="ds-tab" role="tab" id="sg-tab-3" aria-controls="sg-panel-3" aria-selected="false" tabindex="-1">Symbols <span class="ds-badge ds-badge--neutral">36</span></button>
+          <button type="button" class="ds-tab" role="tab" id="sg-tab-4" aria-controls="sg-panel-4" aria-selected="false" tabindex="-1">Activity</button>
+        </div>
+
+        <div class="ds-tabpanel" id="sg-panel-1" role="tabpanel" aria-labelledby="sg-tab-1" tabindex="0">
+          <p style="margin:0 0 10px;color:var(--ds-ink-2)">Revision 3 is ready. It contains <strong>12 files</strong>, <strong>36 symbols</strong> and <strong>64 relationships</strong> in the digital twin.</p>
+          <div class="sg-row">
+            <span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span>Parsed</span>
+            <span class="ds-chip">Python</span>
+            <span class="ds-chip">JavaScript</span>
+          </div>
+        </div>
+
+        <div class="ds-tabpanel" id="sg-panel-2" role="tabpanel" aria-labelledby="sg-tab-2" tabindex="0" hidden>
+          <div class="sg-row">
+            <code class="ds-code ds-code--inline">billing/invoice.py</code>
+            <code class="ds-code ds-code--inline">billing/tax.py</code>
+            <code class="ds-code ds-code--inline">billing/report.py</code>
+            <code class="ds-code ds-code--inline">web/app.js</code>
+            <code class="ds-code ds-code--inline">README.md</code>
+          </div>
+        </div>
+
+        <div class="ds-tabpanel" id="sg-panel-3" role="tabpanel" aria-labelledby="sg-tab-3" tabindex="0" hidden>
+          <div class="sg-row">
+            <span class="ds-chip">calculate_total</span>
+            <span class="ds-chip">LineItem</span>
+            <span class="ds-chip">apply_tax</span>
+            <span class="ds-chip">render</span>
+            <span class="ds-chip">Invoice</span>
+          </div>
+        </div>
+
+        <div class="ds-tabpanel" id="sg-panel-4" role="tabpanel" aria-labelledby="sg-tab-4" tabindex="0" hidden>
+          <p style="margin:0;color:var(--ds-ink-muted)">No commits were captured for this snapshot. Activity shows an explicit empty state instead of an empty table.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="table" aria-labelledby="table-title">
+  <div class="sg-section__head">
+    <span class="sg-num">11</span>
+    <h2 class="sg-h2" id="table-title">Data table</h2>
+  </div>
+  <p class="sg-desc">Tables sit in a horizontally scrollable, focusable region so small screens keep every column reachable. Paths use a mono face and wrap instead of forcing the page wide.</p>
+  <div class="ds-table-wrap" role="region" aria-label="Example snapshot files" tabindex="0">
+    <table class="ds-table">
+      <thead>
+        <tr>
+          <th scope="col">File</th>
+          <th scope="col">Language</th>
+          <th scope="col" class="ds-table__num">Lines</th>
+          <th scope="col" class="ds-table__num">Symbols</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="is-selected">
+          <td class="ds-table__path">billing/invoice.py</td>
+          <td>Python</td>
+          <td class="ds-table__num">84</td>
+          <td class="ds-table__num">7</td>
+          <td><span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span>Parsed</span></td>
+        </tr>
+        <tr>
+          <td class="ds-table__path">integrations/payments/stripe_webhook_handler.py</td>
+          <td>Python</td>
+          <td class="ds-table__num">132</td>
+          <td class="ds-table__num">9</td>
+          <td><span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span>Parsed</span></td>
+        </tr>
+        <tr>
+          <td class="ds-table__path">web/app.js</td>
+          <td>JavaScript</td>
+          <td class="ds-table__num">58</td>
+          <td class="ds-table__num">6</td>
+          <td><span class="ds-badge ds-badge--warn"><span class="ds-badge__dot"></span>Inferred</span></td>
+        </tr>
+        <tr>
+          <td class="ds-table__path">static/vendor/legacy_report.js</td>
+          <td>JavaScript</td>
+          <td class="ds-table__num">—</td>
+          <td class="ds-table__num">—</td>
+          <td><span class="ds-badge ds-badge--neutral"><span class="ds-badge__dot"></span>Skipped</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="sg-section" id="steps" aria-labelledby="steps-title">
+  <div class="sg-section__head">
+    <span class="sg-num">12</span>
+    <h2 class="sg-h2" id="steps-title">Steps</h2>
+  </div>
+  <p class="sg-desc">The ingestion pipeline uses one vertical stepper on every screen size. Completed, active and upcoming stages differ by marker, label and weight.</p>
+  <div class="ds-card">
+    <div class="ds-card__body">
+      <ol class="ds-steps">
+        <li class="ds-step is-done">
+          <span class="ds-step__marker" aria-hidden="true">{% include "demo/includes/icon.html" with name="check" %}</span>
+          <div>
+            <p class="ds-step__title">Upload received</p>
+            <p class="ds-step__meta">billing-service.zip · 2.4 MB</p>
+          </div>
+        </li>
+        <li class="ds-step is-active">
+          <span class="ds-step__marker" aria-hidden="true"><span class="ds-spinner ds-spinner--sm ds-spinner--brand"></span></span>
+          <div>
+            <p class="ds-step__title">Analysing files</p>
+            <p class="ds-step__meta">8 of 12 files parsed</p>
+          </div>
+        </li>
+        <li class="ds-step">
+          <span class="ds-step__marker" aria-hidden="true">3</span>
+          <div>
+            <p class="ds-step__title">Building the digital twin</p>
+            <p class="ds-step__meta">Graph, dependencies and retrieval index</p>
+          </div>
+        </li>
+        <li class="ds-step">
+          <span class="ds-step__marker" aria-hidden="true">4</span>
+          <div>
+            <p class="ds-step__title">Ready</p>
+            <p class="ds-step__meta">Documentation, impact and chat become available</p>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="loading" aria-labelledby="loading-title">
+  <div class="sg-section__head">
+    <span class="sg-num">13</span>
+    <h2 class="sg-h2" id="loading-title">Progress, spinners &amp; skeletons</h2>
+  </div>
+  <p class="sg-desc">Use a determinate bar when progress is known, a small spinner beside a short label for brief waits, and skeletons for content that has a known shape.</p>
+  <div class="ds-card">
+    <div class="ds-card__body sg-grid-2">
+      <div class="sg-stack">
+        <div>
+          <div class="sg-progress-meta"><span>Building the digital twin</span><span>64%</span></div>
+          <div class="ds-progress" role="progressbar" aria-label="Build progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="64">
+            <div class="ds-progress__bar" style="width:64%"></div>
+          </div>
+        </div>
+        <div>
+          <div class="sg-progress-meta"><span>Documentation ready</span><span>Complete</span></div>
+          <div class="ds-progress ds-progress--ok" role="progressbar" aria-label="Documentation progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div class="ds-progress__bar" style="width:100%"></div>
+          </div>
+        </div>
+        <div class="sg-row">
+          <span class="ds-spinner ds-spinner--brand" aria-hidden="true"></span>
+          <span style="font-size:var(--ds-text-sm);color:var(--ds-ink-2)">Generating documentation…</span>
+          <span class="ds-hint">Waiting</span>
+        </div>
+      </div>
+
+      <div class="sg-stack">
+        <div class="sg-skeleton-card" aria-hidden="true">
+          <span class="ds-skeleton sg-skeleton-avatar"></span>
+          <span class="sg-skeleton-card__body">
+            <span class="ds-skeleton ds-skeleton--title ds-skeleton--w50"></span>
+            <span class="ds-skeleton ds-skeleton--w90"></span>
+            <span class="ds-skeleton ds-skeleton--w70"></span>
+            <span class="ds-skeleton ds-skeleton--w35"></span>
+          </span>
+        </div>
+        <p class="ds-hint">Skeleton placeholder for a list row. Shimmer stops when reduced motion is preferred.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="empty" aria-labelledby="empty-title">
+  <div class="sg-section__head">
+    <span class="sg-num">14</span>
+    <h2 class="sg-h2" id="empty-title">Empty states</h2>
+  </div>
+  <p class="sg-desc">Empty states explain what happened and offer one clear next step. They are used for first-run projects, no search results and missing evidence.</p>
+  <div class="ds-card">
+    <div class="ds-card__body">
+      <div class="ds-empty">
+        <span class="pv-icon-tile pv-icon-tile--lg" aria-hidden="true">{% include "demo/includes/icon.html" with name="search" %}</span>
+        <h3 class="ds-empty__title">No symbols match “invoice”</h3>
+        <p class="ds-empty__text">Try a shorter search, or clear the filters to see all 36 symbols in this snapshot.</p>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-toast="Filters applied.">Clear filters</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="disclosure" aria-labelledby="disclosure-title">
+  <div class="sg-section__head">
+    <span class="sg-num">15</span>
+    <h2 class="sg-h2" id="disclosure-title">Disclosure, code &amp; inline text</h2>
+  </div>
+  <p class="sg-desc">Disclosures keep limitations and technical detail available without crowding the main story. Code blocks use a dark surface with a copy action; inline code stays quiet.</p>
+  <div class="ds-card">
+    <div class="ds-card__body sg-stack">
+      <div>
+        <details class="ds-details" open>
+          <summary>Technical details</summary>
+          <div class="ds-details__body">
+            <p>Embeddings were produced with a local sentence-transformer model at 384 dimensions. The retrieval index contains 41 chunks.</p>
+          </div>
+        </details>
+        <details class="ds-details">
+          <summary>Limitations</summary>
+          <div class="ds-details__body">
+            <p>Dynamic imports, generated files and code behind runtime flags may be inferred rather than verified. The report labels each finding.</p>
+          </div>
+        </details>
+      </div>
+
+      <div>
+        <div class="sg-code-head">
+          <span>billing/invoice.py · excerpt</span>
+          <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" data-copy="sg-code-sample">
+            {% include "demo/includes/icon.html" with name="copy" %}
+            Copy
+          </button>
+        </div>
+        <pre class="ds-code" id="sg-code-sample"><code>"""Calculate the invoice total after tax."""
+def calculate_total(items):
+    subtotal = sum(item.amount for item in items)
+    return round(subtotal + apply_tax(subtotal), 2)</code></pre>
+      </div>
+
+      <p style="margin:0;color:var(--ds-ink-2);font-size:var(--ds-text-sm)">
+        Press <kbd class="ds-kbd">/</kbd> to focus search, or inspect
+        <code class="ds-code ds-code--inline">billing/invoice.py</code>. Citations show the file and line range, such as
+        <code class="ds-code ds-code--inline">billing/tax.py:14–22</code>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="menu" aria-labelledby="menu-title">
+  <div class="sg-section__head">
+    <span class="sg-num">16</span>
+    <h2 class="sg-h2" id="menu-title">Dropdown menu</h2>
+  </div>
+  <p class="sg-desc">Menus collect secondary actions for one row or entity. They close on outside click and Escape, and links inside stay reachable by Tab.</p>
+  <div class="ds-card">
+    <div class="ds-card__body">
+      <div class="ds-menu-wrap">
+        <button type="button" class="ds-btn ds-btn--secondary" data-menu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="sg-menu-panel">
+          {% include "demo/includes/icon.html" with name="more-horizontal" %}
+          Row actions
+        </button>
+        <div class="ds-menu" id="sg-menu-panel" hidden>
+          <p class="ds-menu__label">Project actions</p>
+          <a class="ds-menu__item" href="#tabs">
+            {% include "demo/includes/icon.html" with name="file-text" %} Open documentation
+          </a>
+          <button type="button" class="ds-menu__item" data-toast="Export started.">
+            {% include "demo/includes/icon.html" with name="download" %} Export report
+          </button>
+          <button type="button" class="ds-menu__item" data-toast="Re-index started.">
+            {% include "demo/includes/icon.html" with name="refresh" %} Re-index snapshot
+          </button>
+          <div class="ds-menu__sep"></div>
+          <button type="button" class="ds-menu__item ds-menu__item--danger" data-toast="Deletion is unavailable here." data-toast-kind="warn">
+            {% include "demo/includes/icon.html" with name="trash" %} Delete project
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sg-section" id="overlays" aria-labelledby="overlays-title">
+  <div class="sg-section__head">
+    <span class="sg-num">17</span>
+    <h2 class="sg-h2" id="overlays-title">Modal, drawer &amp; toasts</h2>
+  </div>
+  <p class="sg-desc">Dialogs use the native <code class="ds-code ds-code--inline">dialog</code> element for focus containment and Escape handling. A drawer is the same element docked to the right for inspecting a row without losing the list behind it.</p>
+  <div class="ds-card">
+    <div class="ds-card__body sg-stack">
+      <div>
+        <p class="sg-caption">Overlays</p>
+        <div class="sg-row">
+          <button type="button" class="ds-btn ds-btn--secondary" data-dialog-open="sg-dialog">
+            {% include "demo/includes/icon.html" with name="alert-triangle" %}
+            Open confirmation dialog
+          </button>
+          <button type="button" class="ds-btn ds-btn--secondary" data-dialog-open="sg-drawer">
+            {% include "demo/includes/icon.html" with name="panel-left" %}
+            Open inspector drawer
+          </button>
+        </div>
+      </div>
+      <div>
+        <p class="sg-caption">Toasts</p>
+        <div class="sg-row">
+          <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-toast="Snapshot saved." data-toast-kind="ok">Success toast</button>
+          <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-toast="Snapshot details updated.">Info toast</button>
+          <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-toast="Some evidence is inferred." data-toast-kind="warn">Warning toast</button>
+          <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-toast="That action could not be completed." data-toast-kind="danger">Error toast</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <dialog class="ds-dialog" id="sg-dialog" aria-labelledby="sg-dialog-title">
+    <div class="ds-dialog__head">
+      <div>
+        <h2 class="ds-dialog__title" id="sg-dialog-title">Delete this project?</h2>
+        <p class="ds-dialog__sub">This action cannot be undone.</p>
+      </div>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close dialog">
+        {% include "demo/includes/icon.html" with name="x" %}
+      </button>
+    </div>
+    <div class="ds-dialog__body">
+      <p style="margin:0">Deleting a project removes its snapshots, generated documentation, chat sessions and memory entries. This action cannot be undone.</p>
+    </div>
+    <div class="ds-dialog__foot">
+      <button type="button" class="ds-btn ds-btn--secondary" data-dialog-close>Cancel</button>
+      <button type="button" class="ds-btn ds-btn--danger" data-dialog-close data-toast="Deletion is unavailable here." data-toast-kind="warn">Delete project</button>
+    </div>
+  </dialog>
+
+  <dialog class="ds-dialog ds-dialog--drawer" id="sg-drawer" aria-labelledby="sg-drawer-title">
+    <div class="ds-dialog__head">
+      <div>
+        <p class="pv-eyebrow" style="margin-bottom:2px">File inspector</p>
+        <h2 class="ds-dialog__title" id="sg-drawer-title">billing/invoice.py</h2>
+        <p class="ds-dialog__sub">Python · 84 lines</p>
+      </div>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close inspector">
+        {% include "demo/includes/icon.html" with name="x" %}
+      </button>
+    </div>
+    <div class="ds-dialog__body sg-stack">
+      <div class="sg-row">
+        <span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span>Parsed</span>
+        <span class="ds-badge ds-badge--neutral">7 symbols</span>
+      </div>
+      <dl class="pv-facts">
+        <div><dt>Path</dt><dd>billing/invoice.py</dd></div>
+        <div><dt>Language</dt><dd>Python</dd></div>
+        <div><dt>Used by</dt><dd>3 files</dd></div>
+        <div><dt>Last changed</dt><dd>Revision 3</dd></div>
+      </dl>
+      <div class="ds-callout ds-callout--neutral">
+        {% include "demo/includes/icon.html" with name="info" %}
+        <div>
+          <p class="ds-callout__title">Why it matters</p>
+          <p>This file owns invoice totals and is the most connected module in this snapshot.</p>
+        </div>
+      </div>
+    </div>
+    <div class="ds-dialog__foot">
+      <button type="button" class="ds-btn ds-btn--secondary" data-dialog-close>Close</button>
+      <button type="button" class="ds-btn ds-btn--primary" data-dialog-close data-toast="File explanations are available in the Explorer screen.">Explain this file</button>
+    </div>
+  </dialog>
+</section>
+
+<section class="sg-section" id="page-head" aria-labelledby="page-head-title">
+  <div class="sg-section__head">
+    <span class="sg-num">18</span>
+    <h2 class="sg-h2" id="page-head-title">Page header</h2>
+  </div>
+  <p class="sg-desc">Every workspace screen opens with the same header: an eyebrow, one title, a plain-language lede and optional actions that wrap below on narrow screens.</p>
+  <div class="pv-page-head sg-page-head-demo">
+    <div class="pv-page-head__main">
+      <p class="pv-eyebrow">Project workspace · Billing Service</p>
+      <p class="pv-title" style="margin-bottom:8px">Snapshot overview</p>
+      <p class="pv-lede">A calm summary of what changed, what the active snapshot contains and where to look next.</p>
+    </div>
+    <div class="pv-head-actions">
+      <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-toast="Action started.">{% include "demo/includes/icon.html" with name="refresh" %} Re-index</button>
+      <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-toast="Action started.">{% include "demo/includes/icon.html" with name="message-square" %} Ask repository</button>
+    </div>
+  </div>
+</section>
+{% endblock %}

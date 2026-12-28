@@ -1,0 +1,407 @@
+{% extends "base_workspace.html" %}
+{% load static %}
+
+{% block title %}Overview · {{ project.name }} · DevInsight{% endblock %}
+
+{% block content %}
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">Project workspace · {{ project.name }}</p>
+    <h1 class="pv-title">Overview</h1>
+    <p class="pv-lede">{% if project.description %}{{ project.description }}{% else %}A summary of the active snapshot, its provenance and where to go next.{% endif %}</p>
+  </div>
+  <div class="pv-head-actions">
+    {% if overview.state == "ready" %}
+    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-dialog-open="reindex-dialog">
+      {% include "includes/icon.html" with name="refresh" %}
+      Re-index
+    </button>
+    <a class="ds-btn ds-btn--primary ds-btn--sm" href="{{ chat_url }}">
+      {% include "includes/icon.html" with name="message-square" %}
+      Ask repository
+    </a>
+    {% elif overview.state == "processing" %}
+    {% if overview.has_snapshot %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ settings_url }}#history">
+      {% include "includes/icon.html" with name="clock" %}
+      Build details
+    </a>
+    <a class="ds-btn ds-btn--primary ds-btn--sm" href="{{ chat_url }}">
+      {% include "includes/icon.html" with name="message-square" %}
+      Ask repository
+    </a>
+    {% else %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ settings_url }}">
+      {% include "includes/icon.html" with name="sliders" %}
+      Project settings
+    </a>
+    {% endif %}
+    {% elif overview.state == "failed" %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ settings_url }}">
+      {% include "includes/icon.html" with name="sliders" %}
+      Project settings
+    </a>
+    {% if overview.has_snapshot %}
+    <a class="ds-btn ds-btn--primary ds-btn--sm" href="{{ chat_url }}">
+      {% include "includes/icon.html" with name="message-square" %}
+      Ask repository
+    </a>
+    {% else %}
+    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-dialog-open="reindex-dialog">
+      {% include "includes/icon.html" with name="refresh" %}
+      Re-index
+    </button>
+    {% endif %}
+    {% else %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ settings_url }}">
+      {% include "includes/icon.html" with name="sliders" %}
+      Project settings
+    </a>
+    <a class="ds-btn ds-btn--primary ds-btn--sm" href="{{ new_project_url }}">
+      {% include "includes/icon.html" with name="plus" %}
+      Add project
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+{% if overview.state == "draft" %}
+<section class="ds-card pv-onboarding" aria-labelledby="overview-state-title">
+  <div class="pv-onboarding__head">
+    <span class="pv-icon-tile pv-icon-tile--lg pv-state-card__icon pv-state-card__icon--neutral" aria-hidden="true">
+      {% include "includes/icon.html" with name="folder-open" %}
+    </span>
+    <div class="pv-state-card__main">
+      <h2 class="pv-state-card__title" id="overview-state-title">{{ overview.headline }}</h2>
+      <p class="pv-state-card__text">{{ overview.summary }}</p>
+      <ul class="pv-state-facts">
+        {% for fact in overview.facts %}
+        <li class="pv-state-fact">
+          {% include "includes/icon.html" with name=fact.icon %}
+          <span>{{ fact.label }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    <figure class="pv-onboarding__figure" aria-hidden="true">
+      <img src="{% static 'img/illustration-onboarding.svg' %}" alt="" width="480" height="360">
+    </figure>
+  </div>
+
+  <div class="pv-setup-divider"></div>
+  <h3 class="pv-subtitle">{{ overview.setup_title }}</h3>
+  <ol class="pv-setup-steps">
+    {% for step in overview.setup_steps %}
+    <li class="pv-setup-step">
+      <span class="pv-setup-step__icon" aria-hidden="true">{% include "includes/icon.html" with name=step.icon %}</span>
+      <p class="pv-setup-step__title">{{ step.title }}</p>
+      <p class="pv-setup-step__text">{{ step.text }}</p>
+    </li>
+    {% endfor %}
+  </ol>
+
+  <p class="pv-inline-note" style="margin:18px 0 0"><span>Next step:</span> <a href="{{ new_project_url }}">create a project from a source</a> or review <a href="{{ settings_url }}">project settings</a>. The workspace fills in automatically once the first snapshot finishes.</p>
+</section>
+{% else %}
+<div class="pv-flow"{% if overview.active_job %} data-job-poll="{{ overview.active_job.status_url }}"{% endif %}>
+  <section class="ds-card pv-state-card" aria-labelledby="overview-state-title">
+    <div class="ds-card__body">
+      <div class="pv-state-card__top">
+        <span class="pv-icon-tile pv-icon-tile--lg pv-state-card__icon pv-state-card__icon--{% if overview.state == 'ready' %}ok{% elif overview.state == 'failed' %}danger{% else %}accent{% endif %}" aria-hidden="true">
+          {% if overview.state == "ready" %}
+          {% include "includes/icon.html" with name="check" %}
+          {% elif overview.state == "failed" %}
+          {% include "includes/icon.html" with name="alert-triangle" %}
+          {% else %}
+          <span class="ds-spinner ds-spinner--brand" aria-hidden="true"></span>
+          {% endif %}
+        </span>
+        <div class="pv-state-card__main">
+          <h2 class="pv-state-card__title" id="overview-state-title">{{ overview.headline }}</h2>
+          <p class="pv-state-card__text">{{ overview.summary }}</p>
+          <ul class="pv-state-facts">
+            {% for fact in overview.facts %}
+            <li class="pv-state-fact">
+              {% include "includes/icon.html" with name=fact.icon %}
+              <span>{{ fact.label }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      {% if overview.active_job %}
+      <div class="pv-progress-block">
+        <div class="pv-progress-head">
+          <span class="pv-progress-stage">Revision {{ overview.active_job.revision }} · <span data-job-stage-label>{{ overview.active_job.stage }}</span></span>
+          <span class="pv-progress-pct" data-job-progress-text>{{ overview.active_job.progress }}%</span>
+        </div>
+        <div class="ds-progress" role="progressbar" aria-label="Revision {{ overview.active_job.revision }} build progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ overview.active_job.progress }}" data-job-progress>
+          <div class="ds-progress__bar" style="width: {{ overview.active_job.progress }}%" data-job-progress-bar></div>
+        </div>
+        <p class="pv-progress-message"><span data-job-message>{{ overview.active_job.message }}</span> · {{ overview.active_job.started }}</p>
+        <ol class="pv-pipeline" aria-label="Build pipeline">
+          {% for step in overview.active_job.steps %}
+          <li class="pv-pipeline__step is-{{ step.state }}">
+            <span class="pv-pipeline__marker" aria-hidden="true">
+              {% if step.state == "done" %}
+              {% include "includes/icon.html" with name="check" %}
+              {% elif step.state == "active" %}
+              <span class="ds-spinner ds-spinner--sm ds-spinner--brand" aria-hidden="true"></span>
+              {% endif %}
+            </span>
+            <span>{{ step.label }}</span>
+            <span class="ds-visually-hidden"> — {{ step.state }}</span>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+      {% endif %}
+
+      {% if overview.state == "failed" and overview.primary_failed_job %}
+      <div class="ds-callout ds-callout--danger" role="alert" style="margin-top:16px">
+        {% include "includes/icon.html" with name="alert-triangle" %}
+        <div>
+          <p class="ds-callout__title">Revision {{ overview.primary_failed_job.revision }} failed{% if overview.primary_failed_job.stage != "Failed" %} at {{ overview.primary_failed_job.stage|lower }}{% endif %}</p>
+          <p>{{ overview.primary_failed_job.error|default:"The pipeline stopped before recording a detail." }}</p>
+          <p>Attempt {{ overview.primary_failed_job.attempts }} · failed {{ overview.primary_failed_job.finished_ago }} · <a href="{{ settings_url }}#history">Full ingestion history</a></p>
+          {% if overview.primary_failed_job.can_retry_now %}
+          <form class="pv-retry-form" method="post" action="{{ overview.primary_failed_job.retry_url }}" style="margin-top:10px">
+            {% csrf_token %}
+            <button class="ds-btn ds-btn--primary ds-btn--sm" type="submit">
+              {% include "includes/icon.html" with name="refresh" %}
+              Retry stage
+            </button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if overview.has_snapshot %}
+  <div class="pv-overview-grid">
+    <div class="pv-flow">
+      {% if overview.live_notice %}
+      <div class="pv-live-notice" role="note">
+        {% include "includes/icon.html" with name="info" %}
+        <p>{{ overview.live_notice }}</p>
+      </div>
+      {% endif %}
+
+      <section aria-labelledby="metrics-title">
+        <div class="pv-block-head">
+          <div>
+            <h2 class="pv-block-title" id="metrics-title">{{ overview.metrics_title }}</h2>
+            <p class="pv-block-sub">{{ overview.metrics_sub }}</p>
+          </div>
+        </div>
+        <div class="pv-metrics">
+          {% for metric in overview.metrics %}
+          <article class="pv-metric{% if metric.tone %} pv-metric--{{ metric.tone }}{% endif %}">
+            <p class="pv-metric__label">{{ metric.label }}</p>
+            <p class="pv-metric__value">{{ metric.value }}</p>
+            <p class="pv-metric__note">{{ metric.note }}</p>
+          </article>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="ds-card" aria-labelledby="languages-title">
+        <div class="ds-card__header">
+          <div>
+            <h2 class="ds-card__title" id="languages-title">{{ overview.languages_title }}</h2>
+            <p class="ds-card__subtitle">{{ overview.languages_sub }}</p>
+          </div>
+          <span class="ds-badge ds-badge--neutral">{{ overview.languages|length }} language{{ overview.languages|length|pluralize }}</span>
+        </div>
+        <div class="ds-card__body">
+          {% if overview.languages %}
+          <div class="pv-language-list">
+            {% for lang in overview.languages %}
+            <div class="pv-language-row">
+              <div class="pv-language-row__head">
+                <span class="pv-language-row__name">{{ lang.name }}</span>
+                <span class="pv-language-row__meta">{{ lang.meta }} · {{ lang.share }}%</span>
+              </div>
+              <div class="ds-progress" role="progressbar" aria-label="{{ lang.name }} share of file size" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ lang.share }}">
+                <div class="ds-progress__bar" style="width: {{ lang.share }}%"></div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <p class="pv-card-note">No language breakdown was recorded for this snapshot.</p>
+          {% endif %}
+          {% if overview.frameworks %}
+          <div class="pv-card-foot-row">
+            <span class="pv-card-foot-row__label">Detected frameworks</span>
+            {% for fw in overview.frameworks %}<span class="ds-chip">{{ fw }}</span>{% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="ds-card" aria-labelledby="commits-title">
+        <div class="ds-card__header">
+          <div>
+            <h2 class="ds-card__title" id="commits-title">Recent commits</h2>
+            <p class="ds-card__subtitle">{% if overview.commits %}The latest commits captured from the repository history.{% else %}Commit history for this snapshot.{% endif %}</p>
+          </div>
+          {% if overview.commits %}<span class="ds-badge ds-badge--neutral">{{ overview.commits|length }} shown</span>{% endif %}
+        </div>
+        {% if overview.commits %}
+        <div class="ds-card__body pv-card-body--flush">
+          <div class="ds-table-wrap pv-table-flush" role="region" aria-label="Recent commits" tabindex="0">
+            <table class="ds-table pv-commits-table">
+              <thead>
+                <tr>
+                  <th scope="col">Commit</th>
+                  <th scope="col">Subject</th>
+                  <th scope="col">Author</th>
+                  <th scope="col">When</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for c in overview.commits %}
+                <tr>
+                  <td class="ds-table__path">{{ c.sha }}</td>
+                  <td>{{ c.subject }}</td>
+                  <td class="pv-nowrap">{{ c.author }}</td>
+                  <td class="pv-nowrap">{{ c.when }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% else %}
+        <div class="ds-card__body">
+          <div class="pv-inline-empty">
+            {% include "includes/icon.html" with name="git-branch" %}
+            <div>
+              <strong>{{ overview.commits_empty.title }}</strong>
+              <span>{{ overview.commits_empty.text }}</span>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </section>
+
+      <section class="ds-card" aria-labelledby="files-title">
+        <div class="ds-card__header">
+          <div>
+            <h2 class="ds-card__title" id="files-title">Largest source files</h2>
+            <p class="ds-card__subtitle">The biggest source files in Revision {{ snapshot.revision }} by size.</p>
+          </div>
+          {% if overview.top_files %}<span class="ds-badge ds-badge--neutral">{{ overview.top_files|length }} shown</span>{% endif %}
+        </div>
+        {% if overview.top_files %}
+        <div class="ds-card__body pv-card-body--flush">
+          <div class="ds-table-wrap pv-table-flush" role="region" aria-label="Largest source files" tabindex="0">
+            <table class="ds-table pv-files-table">
+              <thead>
+                <tr>
+                  <th scope="col">File</th>
+                  <th scope="col">Language</th>
+                  <th scope="col" class="ds-table__num">Lines</th>
+                  <th scope="col" class="ds-table__num">Size</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for f in overview.top_files %}
+                <tr>
+                  <td class="ds-table__path">{{ f.path }}</td>
+                  <td class="pv-nowrap">{{ f.language }}</td>
+                  <td class="ds-table__num">{{ f.lines|default:"—" }}</td>
+                  <td class="ds-table__num pv-nowrap">{{ f.size }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+        {% else %}
+        <div class="ds-card__body">
+          <div class="pv-inline-empty">
+            {% include "includes/icon.html" with name="file-code" %}
+            <div>
+              <strong>No source files recorded</strong>
+              <span>This snapshot did not include any supported source files.</span>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside class="pv-flow" aria-label="Snapshot details">
+      <section class="ds-card" aria-labelledby="provenance-title">
+        <div class="ds-card__header">
+          <h2 class="ds-card__title" id="provenance-title">Snapshot provenance</h2>
+        </div>
+        <div class="ds-card__body">
+          <dl class="pv-facts">
+            {% for item in overview.provenance %}
+            <div>
+              <dt>{{ item.label }}</dt>
+              <dd{% if item.mono %} class="pv-fact-mono"{% endif %}>{{ item.value }}</dd>
+            </div>
+            {% endfor %}
+          </dl>
+        </div>
+      </section>
+
+      <section class="ds-card" aria-labelledby="limitations-title">
+        <div class="ds-card__header">
+          <h2 class="ds-card__title" id="limitations-title">Limitations</h2>
+          <span class="ds-badge {% if overview.limitations %}ds-badge--warn{% else %}ds-badge--neutral{% endif %}">{{ overview.limitations|length }}</span>
+        </div>
+        <div class="ds-card__body">
+          {% if overview.limitations %}
+          <ul class="pv-limit-list">
+            {% for item in overview.limitations %}
+            <li>
+              {% include "includes/icon.html" with name="alert-triangle" %}
+              <span>{{ item }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+          {% else %}
+          <p class="pv-card-note">No limitations were recorded for this snapshot.</p>
+          {% endif %}
+        </div>
+      </section>
+
+      <section class="ds-card" aria-labelledby="jump-title">
+        <div class="ds-card__header">
+          <h2 class="ds-card__title" id="jump-title">Explore this snapshot</h2>
+        </div>
+        <div class="ds-card__body pv-card-body--tight">
+          <nav class="pv-quick-list" aria-label="Explore this snapshot">
+            {% for link in overview.quick_links %}
+            <a class="pv-quick-link" href="{{ link.url }}">
+              <span class="pv-quick-link__icon" aria-hidden="true">{% include "includes/icon.html" with name=link.icon %}</span>
+              <span class="pv-quick-link__text">
+                <span class="pv-quick-link__title">{{ link.title }}</span>
+                <span class="pv-quick-link__sub">{{ link.sub }}</span>
+              </span>
+              {% include "includes/icon.html" with name="arrow-right" %}
+            </a>
+            {% endfor %}
+          </nav>
+        </div>
+      </section>
+    </aside>
+  </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if overview.state == "ready" %}
+{% include "projects/includes/reindex-dialog.html" %}
+{% elif overview.state == "failed" and not overview.has_snapshot %}
+{% include "projects/includes/reindex-dialog.html" %}
+{% endif %}
+{% endblock %}

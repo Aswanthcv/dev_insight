@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Illustration of files arriving in a folder and a rocket lifting off">
+  <defs>
+    <linearGradient id="onbBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff2dc"/>
+      <stop offset="1" stop-color="#ffe6e0"/>
+    </linearGradient>
+    <linearGradient id="onbCoral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8b7d"/>
+      <stop offset="1" stop-color="#ff6b5e"/>
+    </linearGradient>
+    <linearGradient id="onbAmber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd06b"/>
+      <stop offset="1" stop-color="#f7b733"/>
+    </linearGradient>
+    <linearGradient id="onbTeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6fe0d3"/>
+      <stop offset="1" stop-color="#1fb6a6"/>
+    </linearGradient>
+    <filter id="onbShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#4b2e88" flood-opacity="0.16"/>
+    </filter>
+  </defs>
+
+  <ellipse cx="240" cy="188" rx="200" ry="142" fill="url(#onbBg)"/>
+  <circle cx="76" cy="86" r="24" fill="#ffd98a" opacity="0.75"/>
+  <circle cx="410" cy="270" r="30" fill="#9fe8de" opacity="0.65"/>
+  <circle cx="396" cy="84" r="12" fill="#ffb4a8" opacity="0.85"/>
+
+  <!-- dashed flight path -->
+  <path d="M196 192C222 140 276 112 330 118" fill="none" stroke="#2b2147" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 12" opacity="0.45"/>
+
+  <!-- folder -->
+  <g filter="url(#onbShadow)">
+    <path d="M70 180a16 16 0 0 1 16-16h58l18 20h142a16 16 0 0 1 16 16v8H70z" fill="#ffd06b" stroke="#2b2147" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="70" y="194" width="250" height="108" rx="18" fill="url(#onbAmber)" stroke="#2b2147" stroke-width="3"/>
+    <rect x="98" y="222" width="92" height="12" rx="6" fill="#fffdfb" opacity="0.9"/>
+    <rect x="98" y="246" width="140" height="12" rx="6" fill="#fffdfb" opacity="0.55"/>
+    <circle cx="282" cy="262" r="22" fill="#fffdfb" stroke="#2b2147" stroke-width="3"/>
+    <path d="M282 273v-22m0 0-9 9m9-9 9 9" fill="none" stroke="#4f46e5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+
+  <!-- incoming file cards -->
+  <g filter="url(#onbShadow)" transform="rotate(-14 152 122)">
+    <rect x="112" y="86" width="78" height="74" rx="14" fill="#fffdfb" stroke="#2b2147" stroke-width="3"/>
+    <rect x="128" y="104" width="24" height="8" rx="4" fill="#ff6b5e"/>
+    <rect x="128" y="120" width="44" height="8" rx="4" fill="#e6dff7"/>
+    <rect x="128" y="136" width="32" height="8" rx="4" fill="#9fe8de"/>
+  </g>
+  <g filter="url(#onbShadow)" transform="rotate(8 228 112)">
+    <rect x="190" y="72" width="84" height="82" rx="14" fill="#fffdfb" stroke="#2b2147" stroke-width="3"/>
+    <rect x="208" y="92" width="34" height="10" rx="5" fill="#4f46e5" opacity="0.8"/>
+    <rect x="208" y="112" width="48" height="8" rx="4" fill="#c7c4ff"/>
+    <rect x="208" y="128" width="30" height="8" rx="4" fill="#ffd06b"/>
+  </g>
+
+  <!-- rocket -->
+  <g filter="url(#onbShadow)" transform="rotate(24 358 118)">
+    <path d="M358 44c30 20 38 58 26 96h-52c-12-38-4-76 26-96z" fill="#fffdfb" stroke="#2b2147" stroke-width="3"/>
+    <path d="M358 44c18 12 28 32 30 54h-60c2-22 12-42 30-54z" fill="url(#onbCoral)" stroke="#2b2147" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="358" cy="112" r="15" fill="url(#onbTeal)" stroke="#2b2147" stroke-width="3"/>
+    <circle cx="352" cy="106" r="5" fill="#ffffff" opacity="0.7"/>
+    <path d="M332 118c-18 6-26 22-28 42l28-14z" fill="url(#onbAmber)" stroke="#2b2147" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M384 118c18 6 26 22 28 42l-28-14z" fill="url(#onbAmber)" stroke="#2b2147" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M342 144c-2 22 6 38 16 50 10-12 18-28 16-50z" fill="url(#onbCoral)" stroke="#2b2147" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M352 150c0 16 2 26 6 34 4-8 6-18 6-34z" fill="url(#onbAmber)"/>
+  </g>
+
+  <!-- sparkles & orbit dots -->
+  <g fill="#f7b733">
+    <path d="m300 52 4.2 9.4 9.4 4.2-9.4 4.2L300 79l-4.2-9.2-9.4-4.2 9.4-4.2z"/>
+    <path d="m420 186 3 6.8 6.8 3-6.8 3-3 6.8-3-6.8-6.8-3 6.8-3z" fill="#ff6b5e"/>
+    <path d="m52 250 2.6 5.8 5.8 2.6-5.8 2.6L52 267l-2.6-6-5.8-2.6 5.8-2.6z" fill="#4f46e5" opacity="0.75"/>
+  </g>
+  <g fill="#2b2147" opacity="0.25">
+    <circle cx="428" cy="128" r="3"/>
+    <circle cx="440" cy="140" r="3"/>
+    <circle cx="438" cy="118" r="2.4"/>
+  </g>
+</svg>

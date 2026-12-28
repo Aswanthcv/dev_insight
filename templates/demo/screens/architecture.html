@@ -1,0 +1,330 @@
+{% extends "demo/base.html" %}
+{% load static %}
+
+{% block title %}Architecture · {{ project.name }} · DevInsight{% endblock %}
+
+{% block content %}
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">{{ screen.eyebrow }} · {{ project.name }}</p>
+    <h1 class="pv-title">Architecture</h1>
+    <p class="pv-lede">{{ screen.description }}</p>
+  </div>
+  <div class="pv-head-actions">
+    {% if architecture.state == "draft" %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ overview_url }}">
+      {% include "demo/includes/icon.html" with name="layout-grid" %}
+      Overview
+    </a>
+    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-dialog-open="connect-dialog">
+      {% include "demo/includes/icon.html" with name="plus" %}
+      Connect a source
+    </button>
+    {% else %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ explorer_url }}">
+      {% include "demo/includes/icon.html" with name="folder-tree" %}
+      Explorer
+    </a>
+    <a class="ds-btn ds-btn--primary ds-btn--sm" href="{{ twin_url }}">
+      {% include "demo/includes/icon.html" with name="network" %}
+      Digital twin
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+{% if architecture.state == "draft" %}
+<section class="ds-card pv-onboarding" aria-labelledby="architecture-empty-title">
+  <div class="pv-onboarding__head">
+    <span class="pv-icon-tile pv-icon-tile--lg pv-state-card__icon pv-state-card__icon--neutral" aria-hidden="true">
+      {% include "demo/includes/icon.html" with name="blocks" %}
+    </span>
+    <div class="pv-state-card__main">
+      <h2 class="pv-state-card__title" id="architecture-empty-title">No system map yet</h2>
+      <p class="pv-state-card__text">Architecture draws the map from relationships in the active snapshot. Connect a source to build the first snapshot; the graph, filters and relationship table appear once analysis finishes.</p>
+      <ul class="pv-state-facts">
+        <li class="pv-state-fact">
+          {% include "demo/includes/icon.html" with name="folder" %}
+          <span>No source connected</span>
+        </li>
+        <li class="pv-state-fact">
+          {% include "demo/includes/icon.html" with name="lock" %}
+          <span>Draft project</span>
+        </li>
+      </ul>
+    </div>
+    <figure class="pv-onboarding__figure" aria-hidden="true">
+      <img src="{% static 'img/illustration-architecture.svg' %}" alt="" width="480" height="360">
+    </figure>
+  </div>
+
+  <div class="pv-setup-divider"></div>
+  <p class="pv-subtitle">What Architecture will show</p>
+  <ul class="pv-check-list pv-explorer-preview-list">
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>A module map of routes, files, symbols, packages and external dependencies</span></li>
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>Verified, inferred and unresolved links shown by line style as well as colour</span></li>
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>Zoom, fit-to-view, search and relationship filters, with a table and list reading mode</span></li>
+  </ul>
+
+  <div class="pv-setup-actions">
+    <button type="button" class="ds-btn ds-btn--primary" data-dialog-open="connect-dialog">
+      {% include "demo/includes/icon.html" with name="plus" %}
+      Connect a source
+    </button>
+    <a class="ds-btn ds-btn--secondary" href="{{ settings_url }}">Project settings</a>
+  </div>
+  <p class="pv-inline-note" style="margin:18px 0 0"><span>Next step:</span> connect a source to start the first analysis. You can change the source later in Project settings.</p>
+</section>
+{% include "demo/screens/includes/connect-dialog.html" %}
+{% else %}
+
+{% if architecture.live_notice %}
+<div class="ds-callout ds-callout--info pv-live-callout" role="note">
+  {% include "demo/includes/icon.html" with name="clock" %}
+  <div>
+    <p class="ds-callout__title">{{ architecture.live_notice.title }}</p>
+    <p>{{ architecture.live_notice.text }}</p>
+  </div>
+  <a class="ds-link pv-live-callout__link" href="{{ settings_url }}">Build details {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+</div>
+{% endif %}
+
+{% if architecture.curated_note %}
+<div class="pv-curated-note" role="note">
+  {% include "demo/includes/icon.html" with name="info" %}
+  <p>{{ architecture.curated_note }}</p>
+</div>
+{% endif %}
+
+<div class="pv-arch-toolbar" role="group" aria-label="Graph controls">
+  <div class="ds-input-wrap pv-arch-search">
+    <span class="ds-input-icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="search" %}</span>
+    <input class="ds-input ds-input--sm" id="arch-search" type="search" placeholder="Find a node by name, file or kind" autocomplete="off" spellcheck="false" data-arch-search aria-label="Find a node by name, file or kind">
+  </div>
+  <div class="pv-arch-zoom" role="group" aria-label="Zoom and view controls">
+    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm ds-btn--icon" data-arch-zoom-in aria-label="Zoom in" title="Zoom in">+</button>
+    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm ds-btn--icon" data-arch-zoom-out aria-label="Zoom out" title="Zoom out">−</button>
+    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-arch-fit>Fit</button>
+    <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-arch-reset>Reset view</button>
+  </div>
+  <span class="pv-arch-status" data-arch-status aria-live="polite">{{ architecture.payload.totals.shownNodes }} nodes · {{ architecture.payload.totals.shownEdges }} relationships</span>
+</div>
+
+<div class="pv-arch-layout">
+  <div class="pv-arch__main ds-card">
+    <div class="pv-arch-legend" aria-label="Legend">
+      <div class="pv-arch-legend__group">
+        <span class="pv-arch-legend__label">Nodes</span>
+        <ul class="pv-arch-legend__list">
+          {% for kind in architecture.payload.nodeKinds %}
+          <li><span class="pv-legend-shape pv-legend-shape--{{ kind.key }}" aria-hidden="true"></span>{{ kind.label }} <span class="pv-legend-count">{{ kind.count }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+      <div class="pv-arch-legend__group">
+        <span class="pv-arch-legend__label">Links</span>
+        <ul class="pv-arch-legend__list">
+          {% for item in architecture.payload.verification %}
+          <li><span class="pv-legend-line pv-legend-line--{{ item.key }}" aria-hidden="true"></span>{{ item.label }} <span class="pv-legend-count">{{ item.count }}</span></li>
+          {% endfor %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="pv-arch-edge-filters" role="group" aria-label="Filter relationship types">
+      <span class="pv-arch-legend__label">Relationship types</span>
+      <div class="pv-arch-edge-filters__list">
+        {% for item in architecture.payload.edgeTypes %}
+        <button type="button" class="pv-chip-toggle" data-arch-edge-toggle="{{ item.key }}" aria-pressed="true">{{ item.label }} <span class="pv-chip-toggle__count">{{ item.count }}</span></button>
+        {% endfor %}
+        <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" data-arch-edge-all>Show all</button>
+      </div>
+    </div>
+
+    <div class="pv-arch-graph-wrap" data-arch-graph-wrap>
+      <svg class="pv-arch-graph" data-arch-graph viewBox="{{ architecture.payload.viewBox }}" role="group" aria-labelledby="arch-svg-title arch-svg-desc" preserveAspectRatio="xMidYMid meet">
+        <title id="arch-svg-title">Architecture map for {{ project.name }}</title>
+        <desc id="arch-svg-desc">{{ architecture.payload.totals.shownNodes }} nodes and {{ architecture.payload.totals.shownEdges }} relationships. Use the node list or relationship table for an accessible text view.</desc>
+        <defs>
+          <marker id="arch-arrow-verified" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" class="pv-arch-arrow pv-arch-arrow--verified"></path>
+          </marker>
+          <marker id="arch-arrow-inferred" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" class="pv-arch-arrow pv-arch-arrow--inferred"></path>
+          </marker>
+          <marker id="arch-arrow-unresolved" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 0 L10 5 L0 10 z" class="pv-arch-arrow pv-arch-arrow--unresolved"></path>
+          </marker>
+        </defs>
+        <g data-arch-viewport>
+          <g class="pv-arch-edges" data-arch-edges></g>
+          <g class="pv-arch-nodes" data-arch-nodes></g>
+        </g>
+      </svg>
+      <p class="pv-arch-graph-hint">{% include "demo/includes/icon.html" with name="info" %} Drag to pan when zoomed. Select a node to inspect its connections; use the table below for the full list.</p>
+      <div class="pv-arch-graph-empty" data-arch-graph-empty hidden>
+        {% include "demo/includes/icon.html" with name="search" %}
+        <p>No nodes match that search.</p>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-arch-search-clear>Clear search</button>
+      </div>
+    </div>
+
+    <div class="pv-arch-mobile" data-arch-mobile>
+      <div class="pv-arch-mobile__head">
+        <h2 class="pv-pane-title">Nodes in this view</h2>
+        <span class="ds-badge ds-badge--outline">Small-screen reading mode</span>
+      </div>
+      <p class="pv-pane-hint">Graphs are hard to read on small screens. Use this list instead: tap a node to see its connections and evidence in the inspector.</p>
+      <div class="pv-arch-cards" data-arch-cards>
+        {% for node in architecture.payload.nodes %}
+        <button type="button" class="pv-arch-card" data-arch-node="{{ node.id }}" data-search="{{ node.label|lower }} {{ node.sublabel|lower }} {{ node.kindLabel|lower }} {{ node.summary|lower }}">
+          <span class="pv-arch-card__top">
+            <span class="pv-legend-shape pv-legend-shape--{{ node.kind }}" aria-hidden="true"></span>
+            <span class="pv-arch-card__kind">{{ node.kindLabel }}</span>
+            <span class="pv-arch-card__degree">{{ node.degree }} connection{{ node.degree|pluralize }}</span>
+          </span>
+          <span class="pv-arch-card__label">{{ node.label }}</span>
+          <span class="pv-arch-card__sub">{{ node.sublabel }}</span>
+          <span class="pv-arch-card__summary">{{ node.summary }}</span>
+        </button>
+        {% endfor %}
+      </div>
+      <div class="pv-arch-cards-empty" data-arch-cards-empty hidden>
+        {% include "demo/includes/icon.html" with name="search" %}
+        <p>No nodes match that search.</p>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-arch-search-clear>Clear search</button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="pv-arch-aside pv-flow" aria-label="Graph information">
+    <section class="ds-card">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">How to read this map</h2>
+      </div>
+      <div class="ds-card__body">
+        <img class="pv-card-spot" src="{% static 'img/illustration-architecture.svg' %}" alt="" width="480" height="360" aria-hidden="true">
+        <p class="pv-arch-copy">Each node is a route, file, symbol, package or external dependency. Lines show relationships; shape marks the node kind and line style marks confidence, so nothing relies on colour alone.</p>
+        <ul class="pv-legend-notes">
+          {% for item in architecture.payload.verification %}
+          <li>
+            <span class="pv-legend-line pv-legend-line--{{ item.key }}" aria-hidden="true"></span>
+            <div>
+              <strong>{{ item.label }} ({{ item.count }})</strong>
+              <span>{{ item.note }}</span>
+            </div>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+    </section>
+
+    <section class="ds-card">
+      <div class="ds-card__header">
+        <h2 class="ds-card__title">Snapshot scope</h2>
+      </div>
+      <div class="ds-card__body">
+        <dl class="pv-facts">
+          <div>
+            <dt>Snapshot</dt>
+            <dd>{{ architecture.revision_label }}</dd>
+          </div>
+          <div>
+            <dt>Nodes</dt>
+            <dd>{{ architecture.payload.totals.shownNodes }}{% if architecture.payload.totals.shownNodes != architecture.payload.totals.nodes %} of {{ architecture.payload.totals.nodes }}{% endif %}</dd>
+          </div>
+          <div>
+            <dt>Relationships</dt>
+            <dd>{{ architecture.payload.totals.shownEdges }}{% if architecture.payload.totals.shownEdges != architecture.payload.totals.edges %} of {{ architecture.payload.totals.edges }}{% endif %}</dd>
+          </div>
+          <div>
+            <dt>Scope</dt>
+            <dd>{% if architecture.curated_note %}Partial snapshot{% else %}Full snapshot{% endif %}</dd>
+          </div>
+        </dl>
+        <div class="pv-arch-aside__links">
+          <a class="ds-link" href="{{ twin_url }}">Open in digital twin {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+          <a class="ds-link" href="{{ explorer_url }}">Open in Explorer {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+        </div>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<section class="ds-card pv-arch-table-card" aria-labelledby="arch-table-title">
+  <div class="ds-card__header">
+    <div>
+      <h2 class="ds-card__title" id="arch-table-title">Relationship table</h2>
+      <p class="ds-card__subtitle">Text equivalent of the map. Select a source or target to inspect that node.</p>
+    </div>
+    <span class="ds-badge ds-badge--neutral">{{ architecture.edge_rows|length }} relationships</span>
+  </div>
+  <div class="ds-card__body">
+    <details class="ds-details pv-arch-details" data-arch-table-details>
+      <summary>Show all {{ architecture.edge_rows|length }} relationships</summary>
+      <div class="ds-details__body">
+        <div class="ds-table-wrap pv-arch-table-wrap">
+          <table class="ds-table pv-arch-table">
+            <caption class="ds-visually-hidden">Relationships in {{ architecture.revision_label }}</caption>
+            <thead>
+              <tr>
+                <th scope="col">Source</th>
+                <th scope="col">Relationship</th>
+                <th scope="col">Target</th>
+                <th scope="col">Confidence</th>
+                <th scope="col">Evidence</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in architecture.edge_rows %}
+              <tr data-arch-edge-row="{{ row.index }}" data-arch-edge-type="{{ row.type }}" data-arch-source="{{ row.source }}" data-arch-target="{{ row.target }}" data-search="{{ row.source_label|lower }} {{ row.type_label|lower }} {{ row.target_label|lower }} {{ row.evidence|lower }}">
+                <td>
+                  <button type="button" class="pv-table-link" data-arch-node="{{ row.source }}">{{ row.source_label }}</button>
+                  <div class="pv-table-sub">{{ row.source_kind_label }}</div>
+                </td>
+                <td><span class="pv-edge-type">{{ row.type_label }}</span></td>
+                <td>
+                  <button type="button" class="pv-table-link" data-arch-node="{{ row.target }}">{{ row.target_label }}</button>
+                  <div class="pv-table-sub">{{ row.target_kind_label }}</div>
+                </td>
+                <td><span class="ds-badge ds-badge--{{ row.verification_class }}">{{ row.verification_label }}</span></td>
+                <td class="pv-arch-table__evidence">{{ row.evidence }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <div class="pv-arch-table-empty" data-arch-table-empty hidden>
+          {% include "demo/includes/icon.html" with name="search" %}
+          <p>No relationships match the current filters.</p>
+          <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-arch-edge-all>Show all relationship types</button>
+        </div>
+      </div>
+    </details>
+  </div>
+</section>
+
+{{ architecture.payload|json_script:"architecture-data" }}
+
+<dialog class="ds-dialog ds-dialog--drawer" id="arch-inspector" aria-labelledby="arch-inspector-title">
+  <div class="ds-dialog__head">
+    <div>
+      <p class="pv-drawer-eyebrow" data-arch-inspector-eyebrow>Node inspector</p>
+      <h2 class="ds-dialog__title" id="arch-inspector-title" data-arch-inspector-title>Node details</h2>
+      <p class="ds-dialog__sub" data-arch-inspector-sub></p>
+    </div>
+    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close inspector">
+      {% include "demo/includes/icon.html" with name="x" %}
+    </button>
+  </div>
+  <div class="ds-dialog__body" data-arch-inspector-body></div>
+  <div class="ds-dialog__foot pv-drawer-foot">
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ explorer_url }}" data-arch-inspector-link hidden>
+      {% include "demo/includes/icon.html" with name="external-link" %}
+      Open in Explorer
+    </a>
+    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-dialog-close>Close</button>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

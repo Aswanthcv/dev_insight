@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Organizational Memory · {{ project.name }} · DevInsight{% endblock %}
+{% block topbar_title %}Organizational Memory{% endblock %}
+{% block topbar_meta %}
+  <span class="badge badge--plain">{{ entries|length }} entries</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Organizational Memory</h1>
+    <div class="page-head__sub">Decisions your team made and the reasoning behind them. Retrieval in the
+      chatbot and documentation agents reads these entries — always as a separate, labelled source.</div>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn btn--primary" href="{% url 'memory:create' project.pk %}">Record a decision</a>
+  </div>
+</div>
+
+<form class="row" method="get" style="margin-bottom:20px">
+  <label class="visually-hidden" for="id_q">Search memory</label>
+  <input class="input" style="width:min(340px,100%)" type="search" id="id_q" name="q"
+         placeholder="Search decisions, rationale, tags…" value="{{ query }}" autocomplete="off">
+
+  <label class="visually-hidden" for="id_status">Status</label>
+  <select class="select" style="width:auto" id="id_status" name="status">
+    <option value="active" {% if status == 'active' %}selected{% endif %}>Active</option>
+    <option value="archived" {% if status == 'archived' %}selected{% endif %}>Archived</option>
+    <option value="all" {% if status == 'all' %}selected{% endif %}>All</option>
+  </select>
+
+  <button class="btn" type="submit">Search</button>
+  {% if query or active_tag or status != 'active' %}
+  <a class="btn btn--ghost" href="?">Clear</a>
+  {% endif %}
+</form>
+
+<div class="memory-layout">
+
+  <div class="stack">
+    {% if not entries %}
+    <div class="empty">
+      <div class="empty__title">No decisions recorded yet</div>
+      <p class="empty__text">Capture why a choice was made — the next person (or agent) to touch this code
+        will find it with the code.</p>
+      <a class="btn btn--primary" href="{% url 'memory:create' project.pk %}">Record the first decision</a>
+    </div>
+    {% endif %}
+
+    {% for entry in entries %}
+    <article class="memory-card{% if entry.status == 'archived' %} is-archived{% endif %}">
+      <div class="memory-card__head">
+        <h3 class="memory-card__title">
+          <a href="{% url 'memory:detail' project.pk entry.pk %}">{{ entry.title }}</a>
+        </h3>
+        {% if entry.status == 'active' %}<span class="badge badge--ok">active</span>
+        {% else %}<span class="badge">archived</span>{% endif %}
+      </div>
+
+      <div class="memory-card__body">{{ entry.summary }}</div>
+
+      <div class="row" style="gap:6px">
+        {% for tag in entry.tag_list %}
+        <a class="chip chip--link" href="?tag={{ tag|urlencode }}">{{ tag }}</a>
+        {% endfor %}
+      </div>
+
+      <div class="memory-card__foot">
+        <span>{{ entry.author.username }}</span>
+        <span>·</span>
+        <span>updated {{ entry.updated_at|date:"Y-m-d H:i" }}</span>
+        <span class="grow"></span>
+        <a class="btn btn--sm" href="{% url 'memory:edit' project.pk entry.pk %}">Edit</a>
+        <form method="post" action="{% url 'memory:archive' project.pk entry.pk %}">
+          {% csrf_token %}
+          <button class="btn btn--sm" type="submit">
+            {% if entry.status == 'active' %}Archive{% else %}Restore{% endif %}
+          </button>
+        </form>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+
+  <aside class="stack">
+    <section class="card">
+      <div class="card__head"><h3>Filters</h3></div>
+      <div class="card__body">
+        <div class="panel-title">Status</div>
+        <div class="module-list" style="margin-bottom:16px">
+          <a class="module-item{% if status == 'active' %} is-selected{% endif %}" href="?status=active">
+            <span>Active</span></a>
+          <a class="module-item{% if status == 'archived' %} is-selected{% endif %}" href="?status=archived">
+            <span>Archived</span></a>
+          <a class="module-item{% if status == 'all' %} is-selected{% endif %}" href="?status=all">
+            <span>All entries</span></a>
+        </div>
+
+        <div class="panel-title">Tags</div>
+        <div class="row" style="gap:6px">
+          {% for tag in all_tags %}
+          <a class="chip chip--link{% if tag == active_tag %} is-on{% endif %}"
+             href="?tag={{ tag|urlencode }}&amp;status={{ status }}">{{ tag }}</a>
+          {% empty %}
+          <span class="small muted">No tags yet.</span>
+          {% endfor %}
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card__head"><h3>How agents use memory</h3></div>
+      <div class="card__body small muted stack stack--sm">
+        <div>Memory entries are retrieved alongside code chunks, then clearly separated in the answer.</div>
+        <div>They are never presented as source code evidence.</div>
+        <div>Archived entries are excluded from retrieval but kept for the audit trail.</div>
+      </div>
+    </section>
+  </aside>
+</div>
+{% endblock %}

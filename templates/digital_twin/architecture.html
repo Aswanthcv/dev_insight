@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Architecture · {{ project.name }} · DevInsight{% endblock %}
+{% block topbar_title %}Architecture{% endblock %}
+{% block topbar_meta %}
+  {% if snapshot %}<span class="badge">rev{{ snapshot.revision }}</span>{% endif %}
+  <span class="badge badge--plain">max {{ max_graph_nodes }} nodes</span>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Architecture</h1>
+    <div class="page-head__sub">Relationships from the active snapshot, drawn from the same edges that back
+      the impact analysis. Dashed links are inferred or unresolved rather than statically verified.</div>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn" href="{% url 'digital_twin:twin' project.pk %}?tab=edges">Edge table</a>
+    <a class="btn" href="{% url 'digital_twin:explorer' project.pk %}">Explorer</a>
+  </div>
+</div>
+
+{% if not snapshot %}
+<div class="empty">
+  <div class="empty__title">No active snapshot</div>
+  <p class="empty__text">The architecture view is built from graph edges produced by the ingestion pipeline.</p>
+  <a class="btn btn--primary" href="{% url 'projects:settings' project.pk %}">Open project settings</a>
+</div>
+{% else %}
+
+<form method="get" id="arch-filter" class="row" style="margin-bottom:16px">
+  <span class="small muted">Edge types</span>
+  <input type="hidden" name="types" id="id_types" value="{{ selected_types|join:',' }}">
+  <div class="row" style="gap:6px">
+    {% for t in edge_types %}
+    <label class="check small" style="gap:4px">
+      <input type="checkbox" class="edge-type" value="{{ t }}"
+             {% if t in selected_types or not selected_types %}checked{% endif %}>
+      <span class="mono">{{ t }}</span>
+    </label>
+    {% endfor %}
+  </div>
+  <button class="btn btn--sm" type="submit">Apply</button>
+  {% if selected_types %}
+  <a class="btn btn--sm btn--ghost" href="?">Clear</a>
+  {% endif %}
+</form>
+
+<div class="arch-layout">
+  <div class="stack">
+    <div class="graph-frame" id="arch-frame"
+         data-graph-url="{% url 'digital_twin:api-graph' project.pk %}"
+         data-node-url="{% url 'digital_twin:api-node' project.pk %}">
+      <div class="graph-toolbar">
+        <label class="visually-hidden" for="arch-q">Highlight node</label>
+        <input class="input" type="search" id="arch-q" placeholder="Highlight node…" autocomplete="off">
+        <span class="graph-toolbar__spacer"></span>
+        <span class="small muted" id="arch-status">Loading graph…</span>
+        <button class="btn btn--sm" type="button" id="arch-reset">Reset view</button>
+      </div>
+      <svg class="arch-canvas" id="arch-canvas" role="img"
+           aria-label="Architecture relationship diagram"></svg>
+      <div class="graph-legend">
+        <span class="graph-legend__item"><span class="graph-legend__swatch" style="background:#6b7280"></span>file</span>
+        <span class="graph-legend__item"><span class="graph-legend__swatch" style="background:#7c3aed"></span>symbol</span>
+        <span class="graph-legend__item"><span class="graph-legend__swatch" style="background:#2f5bd0"></span>package</span>
+        <span class="graph-legend__item"><span class="graph-legend__swatch" style="background:#0e7490"></span>route / external</span>
+        <span class="graph-legend__item"><span class="graph-legend__swatch" style="background:#b3261e"></span>unresolved</span>
+        <span class="graph-legend__item"><span class="muted">— verified · ┄ inferred/unresolved</span></span>
+      </div>
+    </div>
+
+    <section class="card">
+      <div class="card__head">
+        <h3>Relationships</h3>
+        <span class="badge">{{ table_page.paginator.count|default:0 }} edges</span>
+      </div>
+      <div class="card__body card__body--flush">
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr><th>Source</th><th>Type</th><th>Target</th><th>Verification</th><th>Evidence</th></tr>
+            </thead>
+            <tbody>
+              {% for row in table_rows %}
+              <tr>
+                <td class="mono small">{{ row.source.label }}</td>
+                <td class="small"><span class="badge badge--plain">{{ row.get_type_display }}</span></td>
+                <td class="mono small">{{ row.target.label }}</td>
+                <td>
+                  {% if row.verification == 'verified' %}<span class="badge badge--ok">verified</span>
+                  {% elif row.verification == 'inferred' %}<span class="badge badge--warn">inferred</span>
+                  {% else %}<span class="badge badge--danger">unresolved</span>{% endif %}
+                </td>
+                <td class="small muted">
+                  {% for ev in row.evidence|slice:":1" %}
+                  <span class="mono">{{ ev.file }}:{{ ev.line }}</span>
+                  {% empty %}—{% endfor %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr class="table-empty"><td colspan="5">No edges match the selected types.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      {% if table_page and table_page.paginator.num_pages > 1 %}
+      <div class="card__foot">
+        <div class="pager">
+          <span>Page {{ table_page.number }} of {{ table_page.paginator.num_pages }}</span>
+          <span class="grow"></span>
+          {% if table_page.has_previous %}
+          <a class="btn btn--sm" href="?types={{ selected_types|join:','|urlencode }}&amp;page={{ table_page.previous_page_number }}">Previous</a>
+          {% endif %}
+          {% if table_page.has_next %}
+          <a class="btn btn--sm" href="?types={{ selected_types|join:','|urlencode }}&amp;page={{ table_page.next_page_number }}">Next</a>
+          {% endif %}
+        </div>
+      </div>
+      {% endif %}
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card__head"><h3>Modules</h3></div>
+      <div class="card__body">
+        <div class="module-list" id="module-list">
+          <p class="small muted">Loading…</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card__head"><h3>Node detail</h3></div>
+      <div class="card__body" id="node-detail">
+        <p class="small muted">Select a node in the diagram to inspect its incoming and outgoing
+          relationships with evidence.</p>
+      </div>
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/architecture.js' %}"></script>
+{% endblock %}

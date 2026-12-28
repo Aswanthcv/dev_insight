@@ -1,0 +1,41 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server error · DevInsight</title>
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+  <link rel="stylesheet" href="{% static 'css/components.css' %}">
+  <link rel="stylesheet" href="{% static 'css/pages.css' %}">
+</head>
+<body>
+<div class="auth-page">
+  <aside class="auth-aside">
+    <div>
+      <div class="row" style="gap:8px">
+        <span class="brand-mark" aria-hidden="true">DI</span>
+        <strong style="color:#e8eaed">DevInsight</strong>
+      </div>
+      <h2 style="margin-top:24px">500 — request failed</h2>
+      <p style="color:#a8adb5">Something went wrong while handling this request. Nothing was written to your
+        project data; ingestion jobs are tracked and can be retried from project settings.</p>
+    </div>
+  </aside>
+  <main class="auth-panel">
+    <div class="auth-card">
+      <div class="card">
+        <div class="card__head"><h3>Server error</h3></div>
+        <div class="card__body">
+          <p class="muted">Try again, or return to your workspace.</p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href="/">Go to workspace</a>
+            <a class="btn" href="javascript:history.back()">Go back</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+</body>
+</html>

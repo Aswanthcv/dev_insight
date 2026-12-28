@@ -1,0 +1,23 @@
+<dialog class="ds-dialog" id="reindex-dialog" aria-labelledby="reindex-dialog-title">
+  <div class="ds-dialog__head">
+    <div>
+      <h2 class="ds-dialog__title" id="reindex-dialog-title">Re-index {{ project.name }}?</h2>
+      <p class="ds-dialog__sub">{{ project.snapshot }} stays live until the new snapshot is ready.</p>
+    </div>
+    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close dialog">
+      {% include "demo/includes/icon.html" with name="x" %}
+    </button>
+  </div>
+  <div class="ds-dialog__body pv-stack">
+    <p style="margin:0">Re-indexing rebuilds the digital twin, documentation and vector index from the same source. The workspace keeps serving {{ project.snapshot }} while the new snapshot builds.</p>
+    <ul class="pv-check-list">
+      <li>{% include "demo/includes/icon.html" with name="check" %}<span>A fresh snapshot is built alongside {{ project.snapshot }}</span></li>
+      <li>{% include "demo/includes/icon.html" with name="check" %}<span>The active snapshot switches only when the new one is ready</span></li>
+      <li>{% include "demo/includes/icon.html" with name="check" %}<span>Analysis stays static — source code is never executed</span></li>
+    </ul>
+  </div>
+  <div class="ds-dialog__foot">
+    <button type="button" class="ds-btn ds-btn--secondary" data-dialog-close>Cancel</button>
+    <button type="button" class="ds-btn ds-btn--primary" data-dialog-close data-toast="Re-index could not be started right now." data-toast-kind="warn">Start re-index</button>
+  </div>
+</dialog>

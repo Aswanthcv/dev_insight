@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}AI Chatbot · {{ project.name }} · DevInsight{% endblock %}
+{% block topbar_title %}AI Chatbot{% endblock %}
+{% block topbar_meta %}
+  {% if snapshot %}<span class="badge">rev{{ snapshot.revision }}</span>{% endif %}
+  <span class="badge {% if provider.configured %}badge--info{% else %}badge--warn{% endif %}">
+    {{ provider.name }}
+  </span>
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>AI Chatbot</h1>
+    <div class="page-head__sub">Answers are retrieved from this snapshot only. Every claim is backed by
+      citations you can open in the Explorer — if the evidence is missing, the agent says so.</div>
+  </div>
+</div>
+
+{% include "includes/provider_banner.html" %}
+
+{% if not snapshot %}
+<div class="empty" style="margin-top:24px">
+  <div class="empty__title">No active snapshot</div>
+  <p class="empty__text">The chatbot answers questions about analysed source. Run the ingestion pipeline first.</p>
+  <a class="btn btn--primary" href="{% url 'projects:settings' project.pk %}">Open project settings</a>
+</div>
+{% else %}
+
+<div class="chat-layout" style="margin-top:24px">
+
+  <aside class="chat-sessions">
+    <div class="chat-sessions__head">
+      <span>Sessions</span>
+      <span class="grow"></span>
+      <a class="btn btn--sm" href="{% url 'intelligence:chat' project.pk %}">New</a>
+    </div>
+    <div>
+      {% for s in sessions %}
+      <a class="chat-session{% if active_session and s.pk == active_session.pk %} is-active{% endif %}"
+         href="?session={{ s.pk }}">
+        <span class="chat-session__title">{{ s.title|default:"Untitled" }}</span>
+        <span class="chat-session__meta">{{ s.updated_at|date:"m-d H:i" }} · {{ s.messages.count }} msg</span>
+      </a>
+      {% empty %}
+      <div style="padding:12px"><p class="small muted">No conversations yet.</p></div>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <div class="chat-panel">
+    <div class="chat-panel__head">
+      <strong>{% if active_session %}{{ active_session.title|default:"Conversation" }}{% else %}New conversation{% endif %}</strong>
+      <span class="grow"></span>
+      <span class="small muted mono" id="chat-model">{{ provider.model|default:provider.name }}</span>
+    </div>
+
+    <div class="chat-scroll" id="chat-scroll">
+      {% for m in chat_messages %}
+      <div class="msg msg--{{ m.role }}">
+        <span class="msg__avatar" aria-hidden="true">{% if m.role == 'user' %}YOU{% else %}AI{% endif %}</span>
+        <div class="msg__body">
+          <div class="msg__who">{% if m.role == 'user' %}You{% else %}DevInsight{% endif %}</div>
+          {% if m.role == 'user' %}
+          <div class="msg__content">{{ m.content }}</div>
+          {% else %}
+          <div class="msg__content markdown">{{ m.html|safe }}</div>
+          {% if m.citations %}
+          <div class="msg__sources">
+            {% for c in m.citations %}
+            <span class="msg__source">
+              [{{ forloop.counter }}]
+              {% if c.url %}
+              <a href="{{ c.url }}" target="_blank" rel="noopener">
+                {{ c.symbol|default:c.file_path|default:"source" }}
+                {% if c.start_line %}:{{ c.start_line }}{% if c.end_line %}–{{ c.end_line }}{% endif %}{% endif %}
+              </a>
+              {% else %}
+              {{ c.symbol|default:c.file_path|default:"source" }}
+              {% if c.start_line %}:{{ c.start_line }}{% endif %}
+              {% endif %}
+            </span>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% if m.status == 'insufficient_evidence' %}
+          <div class="callout callout--warn small" style="margin-top:8px">
+            Insufficient evidence in this snapshot — the answer is deliberately limited.
+          </div>
+          {% elif m.status == 'error' %}
+          <div class="callout callout--danger small" style="margin-top:8px">The agent could not complete this answer.</div>
+          {% endif %}
+          <div class="msg__meta">
+            {{ m.created_at }}
+            {% if m.meta.provider %} · {{ m.meta.provider }}{% endif %}
+            {% if m.meta.run_id %} · run {{ m.meta.run_id|truncatechars:9 }}{% endif %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <div class="empty empty--compact">
+        <div class="empty__title">Ask about this repository</div>
+        <p class="empty__text">Try “where is invoice total calculated?”, “which files import the billing module?”
+          or “what would break if I changed X?”. The agent retrieves real code before answering.</p>
+      </div>
+      {% endfor %}
+    </div>
+
+    <form class="chat-composer" id="chat-form"
+          data-url="{% url 'intelligence:chat' project.pk %}"
+          {% if active_session %}data-session="{{ active_session.pk }}"{% endif %}>
+      {% csrf_token %}
+      <div class="chat-composer__row">
+        <label class="visually-hidden" for="id_question">Your question</label>
+        <textarea class="textarea" id="id_question" name="question" rows="2" required
+                  placeholder="Ask a question about this repository…"></textarea>
+        <button class="btn btn--primary" type="submit" id="chat-send">Send</button>
+      </div>
+      <div class="row row--between small muted">
+        <span id="chat-hint">Answers are scoped to snapshot {% if snapshot %}rev{{ snapshot.revision }}{% endif %}.</span>
+        <span>Enter to send · Shift+Enter for a new line</span>
+      </div>
+    </form>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chat.js' %}"></script>
+{% endblock %}

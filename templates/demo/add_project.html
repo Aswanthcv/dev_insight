@@ -1,0 +1,330 @@
+{% extends "demo/base.html" %}
+{% load static %}
+
+{% block title %}Add project · DevInsight{% endblock %}
+
+{% block content %}
+<section class="pv-add-hero" aria-labelledby="pv-add-title">
+  <div class="pv-add-hero__main">
+    <p class="pv-add-hero__pill">
+      New project
+    </p>
+    <h1 class="pv-add-hero__title" id="pv-add-title">Add a project</h1>
+    <p class="pv-add-hero__lede">Choose a ZIP archive, a folder from this device, or a public GitHub repository. DevInsight validates and stages the input, parses it statically, and activates a new snapshot when analysis finishes.</p>
+    <ul class="pv-add-hero__trust" aria-label="What to expect">
+      <li>{% include "demo/includes/icon.html" with name="layers" %} 3 accepted sources</li>
+      <li>{% include "demo/includes/icon.html" with name="upload" %} Validated before staging</li>
+      <li>{% include "demo/includes/icon.html" with name="sparkles" %} Static analysis only</li>
+    </ul>
+    <div class="pv-add-hero__actions">
+      <a class="ds-btn ds-btn--primary ds-btn--lg" href="#pv-add-form">
+        {% include "demo/includes/icon.html" with name="rocket" %}
+        Configure project
+      </a>
+      <a class="ds-btn ds-btn--secondary ds-btn--lg" href="{{ demo_root_url }}">
+        {% include "demo/includes/icon.html" with name="layers" %}
+        All projects
+      </a>
+    </div>
+  </div>
+
+  <div class="pv-add-hero__art" aria-hidden="true">
+    <img src="{% static 'img/illustration-onboarding.svg' %}" alt="" width="480" height="360">
+    <span class="pw-float pw-float--one">{% include "demo/includes/icon.html" with name="check" %} Ready when you are</span>
+    <span class="pw-float pw-float--two">{% include "demo/includes/icon.html" with name="sparkles" %} 3 sources · 1 pipeline</span>
+  </div>
+
+  <ol class="pv-add-steps-strip" aria-label="Ingestion pipeline stages">
+    {% for step in pipeline_steps %}
+    <li>
+      <span class="pv-add-steps-strip__num" aria-hidden="true">{{ forloop.counter }}</span>
+      <span class="pv-add-steps-strip__label">{{ step.title }}</span>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<div class="pv-add-layout">
+  <div class="pv-flow">
+    <form class="ds-card pv-add-form" id="pv-add-form" data-add-project-form novalidate aria-labelledby="pv-add-form-title">
+      <div class="pv-add-form__hero">
+        <span class="pv-add-form__hero-icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="rocket" %}</span>
+        <div class="pv-add-form__hero-text">
+          <p class="pv-add-kicker">Source and metadata</p>
+          <h2 class="pv-add-form__title" id="pv-add-form-title">Configure your new project</h2>
+          <p class="pv-add-form__sub">Name the project, then choose where its code comes from. You can switch sources at any time.</p>
+        </div>
+        <span class="ds-badge ds-badge--outline">
+          {% include "demo/includes/icon.html" with name="sparkles" %}
+          New project
+        </span>
+      </div>
+
+      <div class="pv-add-form__body">
+        <section class="pv-add-section" aria-labelledby="pv-add-details-title">
+          <div class="pv-add-section__head">
+            <span class="pv-add-section__num" aria-hidden="true">01</span>
+            <div>
+              <h3 class="pv-add-section__title" id="pv-add-details-title">Project details</h3>
+              <p class="pv-add-section__desc">A short name and optional description for the workspace.</p>
+            </div>
+          </div>
+
+          <div class="pv-add-details-grid">
+            <div class="ds-field">
+              <label class="ds-label" for="pv-add-name">Project name</label>
+              <input class="ds-input" id="pv-add-name" name="name" type="text" autocomplete="off" maxlength="120" placeholder="e.g. billing-service" aria-describedby="pv-add-name-hint pv-add-name-error">
+              <p class="ds-hint" id="pv-add-name-hint">At least 2 characters. Shown in the project switcher and Overview.</p>
+              <p class="ds-error" id="pv-add-name-error" data-add-error="name" role="alert" hidden></p>
+            </div>
+
+            <div class="ds-field">
+              <label class="ds-label" for="pv-add-description">Description <span class="pv-add-optional">Optional</span></label>
+              <textarea class="ds-textarea" id="pv-add-description" name="description" rows="2" maxlength="400" placeholder="Optional context for your team"></textarea>
+              <p class="ds-hint">Shown across the workspace. You can edit it later in Project settings.</p>
+            </div>
+          </div>
+        </section>
+
+        <section class="pv-add-section pv-add-section--source" aria-labelledby="pv-add-source-title">
+          <div class="pv-add-section__head">
+            <span class="pv-add-section__num" aria-hidden="true">02</span>
+            <div>
+              <h3 class="pv-add-section__title" id="pv-add-source-title">Where is the code?</h3>
+              <p class="pv-add-section__desc">Pick one of the three accepted sources. All three feed the same ingestion pipeline.</p>
+            </div>
+          </div>
+
+          <fieldset class="pv-add-source-fieldset">
+            <legend class="ds-visually-hidden">Source type</legend>
+            <div class="pv-source-options">
+              {% for source in add_sources %}
+              <label class="pv-source-option pv-source-option--{{ source.tone }}" data-add-source-option="{{ source.key }}">
+                <input type="radio" name="source_type" value="{{ source.key }}" data-add-source-radio data-source-label="{{ source.label }}"{% if forloop.first %} checked{% endif %}>
+                <span class="pv-source-option__icon" aria-hidden="true">{% include "demo/includes/icon.html" with name=source.icon %}</span>
+                <span class="pv-source-option__text">
+                  <span class="pv-source-option__title">{{ source.label }}</span>
+                  <span class="pv-source-option__meta">{{ source.summary }}</span>
+                </span>
+                <span class="pv-source-option__mark" aria-hidden="true">{% include "demo/includes/icon.html" with name="check" %}</span>
+              </label>
+              {% endfor %}
+            </div>
+          </fieldset>
+
+          <div class="pv-source-panels">
+            {% for source in add_sources %}
+            <div class="pv-source-panel pv-source-panel--{{ source.tone }}" data-add-source-panel="{{ source.key }}" aria-labelledby="pv-source-title-{{ source.key }}">
+              <div class="pv-source-panel__head">
+                <span class="pv-source-panel__icon" aria-hidden="true">{% include "demo/includes/icon.html" with name=source.icon %}</span>
+                <div class="pv-source-panel__intro">
+                  <h3 class="pv-source-panel__title" id="pv-source-title-{{ source.key }}">{{ source.panel_title }}</h3>
+                  <p class="pv-source-panel__desc">{{ source.panel_desc }}</p>
+                </div>
+                <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm pv-source-panel__sample" data-add-sample="{{ source.key }}">
+                  {% include "demo/includes/icon.html" with name="sparkles" %}
+                  Fill example details
+                </button>
+              </div>
+
+              {% if source.key == "zip" %}
+              <div class="ds-field">
+                <label class="ds-label" for="pv-add-archive">ZIP archive</label>
+                <div class="pv-upload">
+                  <input class="pv-upload__input" id="pv-add-archive" name="archive" type="file" accept=".zip" aria-describedby="pv-add-rules-zip pv-add-archive-error">
+                  <span class="pv-upload__icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="upload" %}</span>
+                  <span class="pv-upload__copy">
+                    <span class="pv-upload__title" data-add-file-name="zip">Drop a .zip here or browse</span>
+                    <span class="pv-upload__hint">Up to {{ max_upload_mb }} MB compressed · validated before extraction</span>
+                  </span>
+                  <span class="pv-upload__btn" aria-hidden="true">Choose file</span>
+                </div>
+                <p class="ds-error" id="pv-add-archive-error" data-add-error="archive" role="alert" hidden></p>
+              </div>
+              <div class="pv-add-sample-file" data-add-sample-file="zip" hidden>
+                {% include "demo/includes/icon.html" with name="check" %}
+                <span data-add-sample-file-text></span>
+              </div>
+              {% elif source.key == "directory" %}
+              <div class="ds-field">
+                <label class="ds-label" for="pv-add-directory">Project folder</label>
+                <div class="pv-upload">
+                  <input class="pv-upload__input" id="pv-add-directory" name="directory_files" type="file" webkitdirectory directory multiple aria-describedby="pv-add-rules-directory pv-add-directory-error">
+                  <span class="pv-upload__icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="folder" %}</span>
+                  <span class="pv-upload__copy">
+                    <span class="pv-upload__title" data-add-file-name="directory">Choose a folder to analyse</span>
+                    <span class="pv-upload__hint">Up to {{ max_files }} files · re-archived by the server</span>
+                  </span>
+                  <span class="pv-upload__btn" aria-hidden="true">Choose folder</span>
+                </div>
+                <p class="ds-error" id="pv-add-directory-error" data-add-error="directory" role="alert" hidden></p>
+              </div>
+              <div class="pv-add-sample-file" data-add-sample-file="directory" hidden>
+                {% include "demo/includes/icon.html" with name="check" %}
+                <span data-add-sample-file-text></span>
+              </div>
+              {% else %}
+              <div class="ds-field">
+                <label class="ds-label" for="pv-add-github">GitHub repository URL</label>
+                <div class="ds-input-wrap pv-add-url">
+                  <span class="ds-input-icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="github" %}</span>
+                  <input class="ds-input" id="pv-add-github" name="github_url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://github.com/owner/repo" aria-describedby="pv-add-github-hint pv-add-github-error">
+                </div>
+                <p class="ds-hint" id="pv-add-github-hint">Public HTTPS repository only, e.g. <code>https://github.com/owner/repo</code>.</p>
+                <p class="ds-error" id="pv-add-github-error" data-add-error="github" role="alert" hidden></p>
+              </div>
+              {% endif %}
+
+              <ul class="pv-add-rules" id="pv-add-rules-{{ source.key }}">
+                {% for rule in source.rules %}
+                <li>{% include "demo/includes/icon.html" with name="check" %}<span>{{ rule }}</span></li>
+                {% endfor %}
+              </ul>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+
+      <div class="pv-add-form__foot">
+        <span class="pv-form-note">
+          {% include "demo/includes/icon.html" with name="lock" %}
+          Static analysis never executes source code.
+        </span>
+        <div class="pv-add-actions">
+          <button type="reset" class="ds-btn ds-btn--ghost">Reset</button>
+          <button type="submit" class="ds-btn ds-btn--primary pv-add-submit">
+            {% include "demo/includes/icon.html" with name="play" %}
+            Create and analyse
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <section class="ds-card pv-add-result" id="pv-add-result" data-add-result tabindex="-1" aria-labelledby="pv-add-result-title" hidden>
+      <div class="pv-add-result__banner">
+        <span class="pv-add-result__seal" aria-hidden="true">{% include "demo/includes/icon.html" with name="check" %}</span>
+        <div class="pv-add-result__heading">
+          <p class="pv-add-result__eyebrow">Result</p>
+          <h2 class="pv-add-result__title" id="pv-add-result-title">Analysis complete</h2>
+          <p class="pv-add-result__sub">Your project is ready. Open Overview to explore the new snapshot.</p>
+        </div>
+        <span class="ds-badge ds-badge--ok"><span class="ds-badge__dot"></span>Ready</span>
+      </div>
+
+      <div class="pv-add-result__body">
+        <dl class="pv-add-result__facts">
+          <div>
+            <dt>{% include "demo/includes/icon.html" with name="folder-tree" %} Project</dt>
+            <dd data-result-name>—</dd>
+          </div>
+          <div>
+            <dt>{% include "demo/includes/icon.html" with name="upload" %} Source</dt>
+            <dd><span data-result-source>—</span><span class="pv-add-result__detail" data-result-detail></span></dd>
+          </div>
+          <div>
+            <dt>{% include "demo/includes/icon.html" with name="layers" %} Snapshot</dt>
+            <dd>Revision 1</dd>
+          </div>
+        </dl>
+
+        <div class="pv-add-result__progress">
+          <div class="pv-add-result__progress-head">
+            <span>Pipeline</span>
+            <strong>4 of 4 stages complete</strong>
+          </div>
+          <div class="ds-progress" role="progressbar" aria-label="Analysis progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div class="ds-progress__bar" style="width: 100%"></div>
+          </div>
+        </div>
+
+        <ol class="pv-add-pipeline" aria-label="Pipeline stages">
+          {% for step in pipeline_steps %}
+          <li>
+            <span class="pv-add-pipeline__mark" aria-hidden="true">{% include "demo/includes/icon.html" with name="check" %}</span>
+            <div class="pv-add-pipeline__body">
+              <span class="pv-add-pipeline__title">{{ step.title }}</span>
+              <p class="pv-add-pipeline__text">{{ step.text }}</p>
+            </div>
+            <span class="ds-badge ds-badge--ok">Done</span>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+
+      <div class="pv-add-result__foot">
+        <span class="pv-form-note">Revision 1 is ready to explore.</span>
+        <div class="pv-add-actions">
+          <button type="button" class="ds-btn ds-btn--ghost" data-add-project-again>Start over</button>
+          <a class="ds-btn ds-btn--primary" href="{{ sample_overview_url }}">
+            Open Overview
+            {% include "demo/includes/icon.html" with name="arrow-right" %}
+          </a>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="pv-add-aside" aria-label="Add project guidance">
+    <section class="ds-card pv-add-aside-card" aria-labelledby="accepted-sources-title">
+      <div class="ds-card__header">
+        <div class="pv-add-aside__title">
+          <span class="pv-add-aside__icon pv-add-aside__icon--coral" aria-hidden="true">{% include "demo/includes/icon.html" with name="layers" %}</span>
+          <div>
+            <h2 class="ds-card__title" id="accepted-sources-title">Accepted sources</h2>
+            <p class="ds-card__subtitle">All three feed the same ingestion pipeline.</p>
+          </div>
+        </div>
+        <span class="ds-badge ds-badge--neutral">{{ add_sources|length }} sources</span>
+      </div>
+      <div class="ds-card__body">
+        <ul class="pv-add-source-summary">
+          {% for source in add_sources %}
+          <li>
+            <span class="pv-add-source-summary__icon pv-add-source-summary__icon--{{ source.tone }}" aria-hidden="true">{% include "demo/includes/icon.html" with name=source.icon %}</span>
+            <span class="pv-add-source-summary__text">
+              <strong>{{ source.label }}</strong>
+              <span>{{ source.summary }}</span>
+            </span>
+          </li>
+          {% endfor %}
+        </ul>
+        <p class="pv-card-note">Static analysis never executes uploaded source. The previous snapshot stays live until the new one is ready.</p>
+      </div>
+    </section>
+
+    <section class="ds-card pv-add-aside-card" aria-labelledby="pipeline-title">
+      <div class="ds-card__header">
+        <div class="pv-add-aside__title">
+          <span class="pv-add-aside__icon pv-add-aside__icon--violet" aria-hidden="true">{% include "demo/includes/icon.html" with name="sparkles" %}</span>
+          <div>
+            <h2 class="ds-card__title" id="pipeline-title">What happens next</h2>
+            <p class="ds-card__subtitle">What happens after you press Create and analyse.</p>
+          </div>
+        </div>
+      </div>
+      <div class="ds-card__body">
+        <ol class="pv-add-steps">
+          {% for step in pipeline_steps %}
+          <li>
+            <span class="pv-add-steps__num" aria-hidden="true">{{ forloop.counter }}</span>
+            <div>
+              <strong>{{ step.title }}</strong>
+              <p>{{ step.text }}</p>
+            </div>
+          </li>
+          {% endfor %}
+        </ol>
+      </div>
+    </section>
+
+    <div class="pv-add-preview-note" role="note">
+      {% include "demo/includes/icon.html" with name="sparkles" %}
+      <div>
+        <p class="ds-callout__title">After analysis</p>
+        <p>You’ll land in the project workspace with Overview, Explorer, Digital twin, Documentation, Change impact, Ask repository and Memory ready for the new snapshot.</p>
+      </div>
+    </div>
+  </aside>
+</div>
+{% endblock %}

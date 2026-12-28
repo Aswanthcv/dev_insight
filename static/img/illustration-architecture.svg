@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360" role="img" aria-label="Illustration of connected module cards forming a system map">
+  <defs>
+    <linearGradient id="archBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e4f8f4"/>
+      <stop offset="1" stop-color="#eef0ff"/>
+    </linearGradient>
+    <linearGradient id="archIndigo" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c6cff"/>
+      <stop offset="1" stop-color="#4f46e5"/>
+    </linearGradient>
+    <linearGradient id="archCoral" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff8b7d"/>
+      <stop offset="1" stop-color="#ff6b5e"/>
+    </linearGradient>
+    <linearGradient id="archAmber" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffd06b"/>
+      <stop offset="1" stop-color="#f7b733"/>
+    </linearGradient>
+    <linearGradient id="archTeal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6fe0d3"/>
+      <stop offset="1" stop-color="#1fb6a6"/>
+    </linearGradient>
+    <filter id="archShadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="10" stdDeviation="10" flood-color="#3b2a86" flood-opacity="0.15"/>
+    </filter>
+  </defs>
+
+  <ellipse cx="240" cy="186" rx="204" ry="146" fill="url(#archBg)"/>
+  <circle cx="72" cy="74" r="24" fill="#ffd98a" opacity="0.7"/>
+  <circle cx="420" cy="288" r="30" fill="#c7c4ff" opacity="0.7"/>
+  <circle cx="404" cy="76" r="12" fill="#ffb4a8"/>
+
+  <!-- connectors -->
+  <g fill="none" stroke="#2b2147" stroke-width="3.5" stroke-linecap="round" opacity="0.55">
+    <path d="M166 118C210 118 220 150 250 168"/>
+    <path d="M346 110C330 140 318 156 294 172"/>
+    <path d="M152 232C190 224 208 206 232 192"/>
+    <path d="M312 256C300 236 286 220 270 202"/>
+    <path d="M300 260C314 282 338 292 362 286"/>
+  </g>
+  <g fill="#fffdfb" stroke="#2b2147" stroke-width="3">
+    <circle cx="208" cy="143" r="6"/>
+    <circle cx="322" cy="139" r="6"/>
+    <circle cx="192" cy="220" r="6"/>
+    <circle cx="292" cy="230" r="6"/>
+  </g>
+
+  <!-- module card 1 -->
+  <g filter="url(#archShadow)" transform="rotate(-5 108 110)">
+    <rect x="44" y="74" width="128" height="86" rx="18" fill="#fffdfb" stroke="#2b2147" stroke-width="3"/>
+    <rect x="60" y="90" width="38" height="38" rx="11" fill="url(#archAmber)"/>
+    <path d="M70 109h18M79 100v18" stroke="#2b2147" stroke-width="3.4" stroke-linecap="round"/>
+    <rect x="108" y="94" width="48" height="9" rx="4.5" fill="#2b2147" opacity="0.75"/>
+    <rect x="108" y="110" width="34" height="8" rx="4" fill="#c7c4ff"/>
+    <rect x="60" y="138" width="94" height="7" rx="3.5" fill="#e6dff7"/>
+  </g>
+
+  <!-- module card 2 (center, highlighted) -->
+  <g filter="url(#archShadow)">
+    <rect x="212" y="146" width="128" height="96" rx="20" fill="#fffdfb" stroke="#2b2147" stroke-width="3"/>
+    <rect x="230" y="164" width="44" height="42" rx="12" fill="url(#archIndigo)"/>
+    <rect x="240" y="176" width="10" height="10" rx="3" fill="#fff"/>
+    <rect x="254" y="176" width="10" height="10" rx="3" fill="#fff" opacity="0.75"/>
+    <rect x="240" y="190" width="24" height="6" rx="3" fill="#fff" opacity="0.75"/>
+    <rect x="284" y="168" width="40" height="9" rx="4.5" fill="#2b2147" opacity="0.8"/>
+    <rect x="284" y="184" width="28" height="8" rx="4" fill="#9fe8de"/>
+    <rect x="230" y="218" width="88" height="7" rx="3.5" fill="#e6dff7"/>
+  </g>
+
+  <!-- module card 3 -->
+  <g filter="url(#archShadow)" transform="rotate(6 370 110)">
+    <rect x="310" y="64" width="122" height="84" rx="18" fill="#fffdfb" stroke="#2b2147" stroke-width="3"/>
+    <rect x="326" y="80" width="36" height="36" rx="11" fill="url(#archCoral)"/>
+    <path d="m336 98 6 6 10-12" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="372" y="84" width="42" height="9" rx="4.5" fill="#2b2147" opacity="0.75"/>
+    <rect x="372" y="100" width="30" height="8" rx="4" fill="#ffb4a8"/>
+    <rect x="326" y="126" width="82" height="7" rx="3.5" fill="#e6dff7"/>
+  </g>
+
+  <!-- module card 4 -->
+  <g filter="url(#archShadow)" transform="rotate(-4 104 268)">
+    <rect x="42" y="226" width="130" height="84" rx="18" fill="#fffdfb" stroke="#2b2147" stroke-width="3"/>
+    <rect x="58" y="242" width="36" height="36" rx="11" fill="url(#archTeal)"/>
+    <circle cx="76" cy="260" r="9" fill="none" stroke="#fff" stroke-width="3.4"/>
+    <path d="M76 255v5l3 2" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+    <rect x="104" y="246" width="48" height="9" rx="4.5" fill="#2b2147" opacity="0.75"/>
+    <rect x="104" y="262" width="32" height="8" rx="4" fill="#c7c4ff"/>
+    <rect x="58" y="288" width="80" height="7" rx="3.5" fill="#e6dff7"/>
+  </g>
+
+  <!-- module card 5 -->
+  <g filter="url(#archShadow)" transform="rotate(8 382 280)">
+    <rect x="322" y="248" width="112" height="76" rx="18" fill="#fffdfb" stroke="#2b2147" stroke-width="3"/>
+    <rect x="338" y="264" width="34" height="34" rx="10" fill="url(#archAmber)"/>
+    <path d="M347 281h16M347 275h16M347 287h10" stroke="#2b2147" stroke-width="3" stroke-linecap="round"/>
+    <rect x="382" y="268" width="36" height="8" rx="4" fill="#2b2147" opacity="0.75"/>
+    <rect x="382" y="284" width="24" height="7" rx="3.5" fill="#ffb4a8"/>
+  </g>
+
+  <!-- sparkles -->
+  <g fill="#f7b733">
+    <path d="m216 46 4.2 9.4 9.4 4.2-9.4 4.2L216 73l-4.2-9.2-9.4-4.2 9.4-4.2z"/>
+    <path d="m438 178 3 6.8 6.8 3-6.8 3-3 6.8-3-6.8-6.8-3 6.8-3z" fill="#ff6b5e"/>
+    <path d="m26 174 2.8 6.2 6.2 2.8-6.2 2.8-2.8 6.2-2.8-6.2-6.2-2.8 6.2-2.8z" fill="#4f46e5" opacity="0.75"/>
+  </g>
+</svg>

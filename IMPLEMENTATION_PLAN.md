@@ -1,0 +1,242 @@
+# DevInsight — Implementation Plan
+
+Reference requirements: `DevInsight/MASTER_PROMPT.md`, `DevInsight/ARCHITECTURE.md`,
+`DevInsight/AI_AGENTS.md`, `DevInsight/UI_DESIGN.md`, `DevInsight/ACCEPTANCE.md`.
+
+## 1. Workspace inspection (done before coding)
+
+- Workspace root `D:\2026studentproject\DevInsight` contains only the five reference
+  documents (in `DevInsight/`). No existing application code to preserve.
+- Runtime: Python 3.13.5 (spec targets 3.12; Django 5.2 LTS supports 3.12/3.13 — see
+  "Assumptions and deviations"), Django 5.2.17, Git 2.49, SQLite 3.49, network access
+  available for dependency installation.
+- Pre-installed relevant packages: Django 5.2.17, Celery 5.6, redis client 8.0,
+  NetworkX 3.7, NumPy 2.5, torch 2.15, psycopg 3.3, requests, pytest-django.
+- Installed during setup: GitPython, markdown, bleach, chromadb,
+  sentence-transformers, tree-sitter (+ JavaScript grammar).
+- No PostgreSQL server or Redis server available locally → SQLite + synchronous Celery
+  mode must work end-to-end; PostgreSQL/Redis provided via Docker Compose for production.
+
+## 2. Milestones and acceptance criteria
+
+### M1 — Django foundation, auth, models, navigation
+- `config/` settings (env-driven), URLs, WSGI/ASGI, Celery app with explicit
+  synchronous (`TASK_ALWAYS_EAGER`) development mode.
+- Apps: `accounts`, `projects`, `ingestion`, `digital_twin`, `intelligence`,
+  `memory`, `dashboard`.
+- Full data model from ARCHITECTURE.md with UUIDs, scopes, constraints, indexes.
+- Register/login/logout; base layout (sidebar + compact topbar) and design system CSS.
+- **Acceptance:** `manage.py check` passes; register/login/logout works; unauthenticated
+  users are redirected; migrations created and applied.
+
+### M2 — Ingestion pipeline (ZIP / directory / GitHub)
+- Staging with security validation: archive size, expanded size, file count, per-file
+  bytes, path traversal, absolute paths, symlinks, unsafe filenames, secret-file
+  exclusion. GitHub: HTTPS `github.com` URLs only, credentials rejected, shallow clone,
+  history limits, no submodule recursion, timeouts.
+- Language detection, Python AST parsing (symbols, imports, calls, inheritance,
+  Django routes), Tree-sitter parsing for JS/TS (lexical fallback with recorded
+  limitation), manifest parsing (requirements.txt / pyproject / package.json),
+  Markdown docs, Git history capture.
+- `IngestionJob` with real stages/progress/errors/retry; snapshot activation atomic —
+  failed re-index preserves previous active snapshot; idempotent jobs, no concurrent
+  conflicting ingestion.
+- **Acceptance:** fixture upload yields correct counts/symbols/edges/line ranges;
+  malicious ZIPs and invalid URLs rejected; source never executed; real job stages with
+  retry; failed re-index keeps old snapshot.
+
+### M3 — Digital Twin, graph, Explorer, Overview, Architecture
+- Persisted entities (SourceFile, Symbol, GraphEdge, Dependency, Commit, CodeChunk),
+  node ID scheme `file:|symbol:|package:|external:|unresolved:`, verified vs inferred
+  vs unresolved edges with evidence.
+- NetworkX analysis layer built from persisted edges (not the source of truth).
+- Pages: Overview (real metrics), Explorer (lazy tree, escaped line-numbered viewer,
+  symbol list, explain action), Digital Twin (entity/relationship tables, node
+  inspector, unresolved references, parser coverage), Architecture (D3 force graph with
+  zoom/pan/search/edge filters/legend + accessible relationship table).
+- **Acceptance:** explorer shows escaped source and citations open correct lines;
+  graph filters and node details work; tables reflect actual database rows.
+
+### M4 — Chunking, embeddings, retrieval, citations
+- Symbol-aware bounded overlapping chunks with line ranges and `vector_id`.
+- Sentence Transformers embeddings with deterministic hashing fallback (explicitly
+  labelled) when the model cannot be downloaded; model/version/dimension recorded.
+- ChromaDB persistent store, collection per snapshot, mandatory metadata scoping;
+  local NumPy backend fallback if ChromaDB unavailable (labelled).
+- Hybrid retrieval: semantic + lexical/path + optional graph-neighbour expansion,
+  dedupe/cap; citation validator rejects chunk IDs outside the snapshot.
+- **Acceptance:** retrieval returns correct project evidence; cross-project retrieval
+  impossible; invalid citations rejected; re-index supported.
+
+### M5 — Agents, orchestration, documentation, chat, impact
+- Shared agent contract `run(context) -> AgentResult` (status, structured result,
+  citations, limitations, run id), deterministic dispatcher, provider adapter with
+  timeouts/budgets/retries, output validator, `AgentRun` persistence.
+- Documentation Agent (project/module/symbol/API docs, Markdown persisted per
+  snapshot+scope, regenerate + download), Code Understanding Agent (file/symbol
+  explanations wired into Explorer and Documentation Centre), Change Impact Analysis
+  Agent (target resolution, bounded reverse traversal with cycle handling, direct +
+  transitive findings, evidence paths, risk, suggested tests, uncertainty),
+  Repository QA Agent (RAG answers with verified file/line citations, insufficient
+  evidence response, bounded scoped history).
+- OpenAI-compatible adapter (env-configured) + deterministic disabled mode clearly
+  labelled; mock provider used only in tests.
+- **Acceptance:** docs/explanations reference actual source; disabled provider shows
+  deterministic output or configuration requirement; unrelated questions get an
+  insufficient-evidence answer; impact finds expected direct/transitive dependents in
+  the fixture including cycles.
+
+### M6 — Organizational memory, re-index, deletion, hardening
+- Memory CRUD + search + tag filter + archive, author/timestamps, provenance; no silent
+  promotion of AI answers (explicit save action only).
+- Re-index and project deletion removing DB rows, stored files and vectors, with
+  retryable cleanup and tracked failures.
+- Ownership checks on every endpoint (404, not 403), CSRF, input validation, rate
+  limits on AI endpoints, redacted logging, untrusted-content handling.
+- **Acceptance:** memory save/edit/search/archive scoped by project; deletion removes
+  data with cleanup tracking; cross-owner access denied everywhere.
+
+### M7 — Verification, accessibility, docs, deployment
+- Eight dashboard sections complete with real data and empty states; responsive at
+  360/768/1440; keyboard navigation, visible focus, reduced-motion support.
+- README (setup Windows + Linux, env vars, migrations, worker, embedding download,
+  provider config, tests, security assumptions, limitations, no-LLM workflow),
+  `.env.example`, `.gitignore`, `requirements.txt` (pinned), Docker Compose
+  (PostgreSQL/Redis/worker/web), demo fixture, automated tests.
+- **Acceptance:** `manage.py check`, `makemigrations --check --dry-run`, `migrate`,
+  `test` all pass; results recorded in PROGRESS.md.
+
+## 3. Architecture decisions
+
+- **Layout:** exactly as ARCHITECTURE.md — `config/` + `apps/` + `templates/` +
+  `static/` + `tests/` + `docs/`, with services kept out of views.
+- **Views thin:** forms validate, `services/` modules own business logic, agents are
+  plain Python classes with no HTTP dependency (they receive a context object), which
+  keeps them testable without a request.
+- **Background jobs:** Celery task `ingestion.run_ingestion_job`; development runs with
+  `CELERY_TASK_ALWAYS_EAGER=True` (explicit synchronous mode), production uses Redis.
+- **Graph:** authoritative data in `GraphEdge` rows; NetworkX is derived per request/
+  job for traversal and layout.
+- **Vector store:** `intelligence/vector_store.py` facade with ChromaDB backend and a
+  local NumPy backend fallback; collection name `di_snap_<snapshot uuid>` generated
+  server-side; every query carries mandatory `project_id`/`snapshot_id` metadata.
+- **LLM:** `intelligence/providers/` with `OpenAICompatibleProvider` (chat completions
+  over HTTPS, timeout, bounded retries) and `DisabledProvider`; factory reads env.
+  Agents degrade to deterministic, clearly-labelled analysis when disabled.
+- **Untrusted content:** repository text is only ever inserted into model messages as
+  quoted data with an explicit instruction wrapper; rendered Markdown is sanitised
+  with bleach; source is HTML-escaped before display; no `innerHTML` with raw content.
+- **File storage:** private `DATA_ROOT/projects/<project>/<snapshot>/…`; served only
+  through authenticated, ownership-checked views — never public static URLs.
+
+## 4. Assumptions and deviations
+
+1. **Python 3.13 instead of 3.12** — 3.12 is not installed in this environment; Django
+   5.2 supports 3.13. All pinned dependencies are compatible with 3.12 and 3.13.
+2. **Private repositories and directory upload via browser folder picker** — private
+   GitHub repos are out of scope (per MASTER_PROMPT); directory selection is supported
+   by uploading a ZIP created from the folder (browser `webkitdirectory` files are
+   accepted as a multi-file upload and re-zipped server side).
+3. **No local PostgreSQL/Redis servers** — verified flows run on SQLite + eager Celery;
+   Compose files provide the production services and are documented, not executed here.
+4. **Tree-sitter** covers JavaScript/TypeScript; other languages remain browsable with
+   an explicit parser-limitation note recorded on the snapshot.
+5. **Sentence Transformer model download** requires network on first use; a labelled
+   deterministic hashing embedder keeps retrieval functional offline (dimension and
+   model recorded per snapshot, re-index required when the model changes).
+6. **External LLM calls** require a user-supplied OpenAI-compatible endpoint/key; with
+   no provider configured the app never pretends an AI operation succeeded and shows
+   deterministic analysis or a configuration requirement instead.
+7. **QA relevance floor (`QA_MIN_RELEVANCE`)** — retrieval chunks scoring below the
+   floor are dropped as evidence, so an unrelated question gets the explicit
+   insufficient-evidence answer instead of a confident guess. Test mode raises the
+   floor to `0.40` because the deterministic hashing embedder has a higher baseline
+   similarity than the sentence-transformer model.
+8. **Ingestion runs inline under `manage.py test`** — the eager-mode daemon thread
+   contends for SQLite's shared in-memory cache (`database table is locked`), so
+   `enqueue_ingestion()` executes the pipeline synchronously when `settings.TESTING`
+   is set. Dev and production dispatch paths are unchanged.
+9. **`CSRF_COOKIE_HTTPONLY = False`** — the vanilla-JS modules (chat, explain) read
+   the CSRF cookie and send it back as `X-CSRFToken`; the cookie carries no secret
+   beyond the token it is meant for. A hidden-field fallback exists in `app.js`.
+10. **`python manage.py load_demo`** — a management command that seeds a demo account
+    and ingests `fixtures/demo_project`, so the acceptance walkthrough is one command.
+
+## 5. Verification checklist (mapped to ACCEPTANCE.md)
+
+| Check | Where verified |
+|---|---|
+| Auth + cross-owner isolation (404, never 403) | `tests/test_access.py`, `tests/test_security.py` |
+| Fixture counts/symbols/edges/lines | `tests/test_ingestion.py` |
+| GitHub ingestion + network honesty, failed re-index keeps snapshot | `tests/test_git.py` (local git fixture, mocked clone failure) |
+| Malicious ZIP / secret files / invalid URL rejection | `tests/test_ingestion.py`, `tests/test_security.py` |
+| Job stages, retry, re-index, deletion cleanup | `tests/test_projects.py` |
+| Explorer escaping, citations, graph filters | `tests/test_pages.py` |
+| All four agents grounded; disabled provider | `tests/test_agents.py` |
+| QA retrieval, insufficient evidence, citation validation, isolation | `tests/test_agents.py` (`GroundingTests`) |
+| Impact analysis, cycles, uncertainty | `tests/test_agents.py` (`CycleImpactTests`) |
+| Memory CRUD scope/search/tag/archive/escaping | `tests/test_memory.py` |
+| CSRF enforcement, rate limits, error pages, auth flow | `tests/test_security.py` |
+| All dashboard sections render for the owner only | `tests/test_pages.py` |
+| JS modules call only locally/shared helpers (no build step to catch it) | `tests/test_javascript.py` |
+| `/demo/` preview hub, styleguide and all nine sections are sample-data only, GET-only, no login, zero DB queries | `tests/test_demo.py` |
+| Live workspace shell, Overview states (ready/processing/failed/draft), Settings form/timeline/history/dialogs, real POSTs and CSRF | `tests/test_workspace_views.py` |
+| check / makemigrations / migrate / test | recorded in PROGRESS.md |
+
+**Actual results (2026-12-18):** `check` → 0 issues; `makemigrations --check
+--dry-run` → `No changes detected`; `migrate` → `No migrations to apply.`;
+`test` → **`Ran 117 tests … OK`**.
+
+**Actual results (2026-12-27, after UI-first redesign + Phase 5 live adoption):**
+`check` → 0 issues; `node --check static/js/workspace.js` → clean; `test` →
+**`Ran 174 tests … OK`**; browser QA on live Overview/Settings (ready, building,
+failed, draft states, 360/768/1440, headless Chrome via CDP) → 37/37 checks,
+0 overflow, 0 console exceptions, 0 failed requests; demo preview regression
+(`tests.test_demo`, `tests.test_javascript`) → 39/39.
+
+## 6. UI-first redesign and live adoption (Phase 5, 2026-12-27)
+
+- **Approach:** design and verify all nine workspace sections first as a
+  sample-data preview under `/demo/` (no login, `GET`-only, zero DB queries), then
+  connect them to the existing Django backend screen by screen. The preview stays
+  permanently sample-data only.
+- **Shared layer:** `static/css/ds.css` (tokens/components), `static/css/workspace.css`
+  (workspace shell, Overview, Project settings, dialogs, responsive rules; shared by
+  preview and live workspace), `static/css/preview.css` (preview-only additions),
+  `static/icons/sprite.svg` + `templates/includes/icon.html`. No CSS framework,
+  bundler or build step — Django templates, custom CSS and vanilla JS only.
+- **Preview phases 1–4:** `/demo/` hub, styleguide and the nine sections for three
+  sample projects (`billing-service`, `mobile-gateway`, `design-notes`), with all
+  interactive states demonstrated client-side (search/filter, tabs, dialogs, source
+  drawer, chat, impact reports, memory CRUD, etc.).
+- **Live adoption in Phase 5:**
+  - `templates/base_workspace.html` + `static/js/workspace.js` — live workspace
+    shell: dark sidebar with real project-aware nav, project switcher (own projects
+    only), signed-in user + initials, sign-out POST, topbar breadcrumbs and project
+    status badge, server messages as toasts, mobile drawer (Escape/scrim/focus trap),
+    native dialogs with exact-name delete gating, and job-status polling.
+  - `apps/projects/context_processors.py` — workspace context (projects, current
+    project, user) enriched for the shell; empty for `/demo/` and anonymous requests.
+    Old `base.html` consumers keep working with the same keys.
+  - `apps/projects/presentation.py` — pure view-model builders for Overview and
+    Project settings (status mapping, pipeline steps, metrics, snapshot timeline,
+    job history, provenance, limits) with no business-logic changes.
+  - Live Overview (`apps/dashboard/views.py`, `templates/dashboard/overview.html`) —
+    ready / processing (with or without active snapshot) / failed (with or without
+    active snapshot) / draft onboarding; real re-index dialog, inline retry POST
+    form, polling, metrics, language composition, recent commits, largest source
+    files, provenance, limitations and quick links to real sections.
+  - Live Project settings (`apps/projects/views.py`, `templates/projects/settings.html`,
+    `templates/projects/includes/{reindex,retry,delete}-dialog.html`) — real
+    `ProjectSettingsForm` (CSRF, inline field errors, danger/success toasts), snapshot
+    timeline with `revN` badges, ingestion history (latest 12 jobs, re-index chips,
+    per-job retry only when allowed), cleanup failures, disabled re-index/delete
+    while a job is active, and a delete dialog gated on typing the exact project name.
+  - Un-migrated live pages (project list/new, Explorer, Digital Twin, Architecture,
+    Documentation, Change impact, Ask repository, Memory) remain on the old
+    `base.html`, CSS and JS until later phases.
+  - Constraints preserved: cross-owner access stays 404 (never 403), CSRF protection
+    unchanged, anonymous visitors redirect to login, existing POST endpoints and tests
+    intact.
+- **Next phases:** migrate the remaining live pages onto `base_workspace.html` and
+  `workspace.css`/`workspace.js`, then retire the old shell assets once unused.

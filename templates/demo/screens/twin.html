@@ -1,0 +1,288 @@
+{% extends "demo/base.html" %}
+{% load static %}
+
+{% block title %}Digital twin · {{ project.name }} · DevInsight{% endblock %}
+
+{% block content %}
+<div class="pv-page-head">
+  <div class="pv-page-head__main">
+    <p class="pv-eyebrow">{{ screen.eyebrow }} · {{ project.name }}</p>
+    <h1 class="pv-title">Digital twin</h1>
+    <p class="pv-lede">{{ screen.description }}</p>
+  </div>
+  <div class="pv-head-actions">
+    {% if twin.state == "draft" %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ overview_url }}">
+      {% include "demo/includes/icon.html" with name="layout-grid" %}
+      Overview
+    </a>
+    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-dialog-open="connect-dialog">
+      {% include "demo/includes/icon.html" with name="plus" %}
+      Connect a source
+    </button>
+    {% else %}
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ explorer_url }}">
+      {% include "demo/includes/icon.html" with name="folder-tree" %}
+      Explorer
+    </a>
+    <a class="ds-btn ds-btn--primary ds-btn--sm" href="{{ architecture_url }}">
+      {% include "demo/includes/icon.html" with name="blocks" %}
+      Architecture
+    </a>
+    {% endif %}
+  </div>
+</div>
+
+{% if twin.state == "draft" %}
+<section class="ds-card pv-onboarding" aria-labelledby="twin-empty-title">
+  <div class="pv-onboarding__head">
+    <span class="pv-icon-tile pv-icon-tile--lg pv-state-card__icon pv-state-card__icon--neutral" aria-hidden="true">
+      {% include "demo/includes/icon.html" with name="network" %}
+    </span>
+    <div class="pv-state-card__main">
+      <h2 class="pv-state-card__title" id="twin-empty-title">No repository model to inspect yet</h2>
+      <p class="pv-state-card__text">The digital twin is built from the active snapshot. Connect a source to parse files, index symbols and link relationships; the tabs below fill in once the first snapshot is ready.</p>
+      <ul class="pv-state-facts">
+        <li class="pv-state-fact">
+          {% include "demo/includes/icon.html" with name="folder" %}
+          <span>No source connected</span>
+        </li>
+        <li class="pv-state-fact">
+          {% include "demo/includes/icon.html" with name="lock" %}
+          <span>Draft project</span>
+        </li>
+      </ul>
+    </div>
+    <figure class="pv-onboarding__figure" aria-hidden="true">
+      <img src="{% static 'img/illustration-architecture.svg' %}" alt="" width="480" height="360">
+    </figure>
+  </div>
+
+  <div class="pv-setup-divider"></div>
+  <p class="pv-subtitle">What the digital twin will contain</p>
+  <ul class="pv-check-list pv-explorer-preview-list">
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>Files, symbols and the relationships between them with evidence and confidence</span></li>
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>Resolved and unresolved dependencies from the project manifest</span></li>
+    <li>{% include "demo/includes/icon.html" with name="check" %}<span>Captured commits when the source includes git history</span></li>
+  </ul>
+
+  <div class="pv-setup-actions">
+    <button type="button" class="ds-btn ds-btn--primary" data-dialog-open="connect-dialog">
+      {% include "demo/includes/icon.html" with name="plus" %}
+      Connect a source
+    </button>
+    <a class="ds-btn ds-btn--secondary" href="{{ settings_url }}">Project settings</a>
+  </div>
+  <p class="pv-inline-note" style="margin:18px 0 0"><span>Next step:</span> connect a source to start the first analysis. You can change the source later in Project settings.</p>
+</section>
+{% include "demo/screens/includes/connect-dialog.html" %}
+{% else %}
+
+{% if twin.live_notice %}
+<div class="ds-callout ds-callout--info pv-live-callout" role="note">
+  {% include "demo/includes/icon.html" with name="clock" %}
+  <div>
+    <p class="ds-callout__title">{{ twin.live_notice.title }}</p>
+    <p>{{ twin.live_notice.text }}</p>
+  </div>
+  <a class="ds-link pv-live-callout__link" href="{{ settings_url }}">Build details {% include "demo/includes/icon.html" with name="arrow-right" %}</a>
+</div>
+{% endif %}
+
+{% if twin.curated_note %}
+<div class="pv-curated-note" role="note">
+  {% include "demo/includes/icon.html" with name="info" %}
+  <p>{{ twin.curated_note }}</p>
+</div>
+{% endif %}
+
+<div class="pv-explorer-meta" aria-label="Snapshot summary">
+  <span class="ds-badge ds-badge--outline">{% include "demo/includes/icon.html" with name="layers" %}{{ twin.revision_label }}</span>
+  <span class="pv-explorer-meta__item"><strong>{{ twin.totals.files }}</strong> files</span>
+  <span class="pv-explorer-meta__item"><strong>{{ twin.totals.symbols }}</strong> symbols</span>
+  <span class="pv-explorer-meta__item"><strong>{{ twin.totals.edges }}</strong> relationships</span>
+  <span class="pv-explorer-meta__item"><strong>{{ twin.totals.dependencies }}</strong> dependencies</span>
+  <span class="pv-explorer-meta__item pv-explorer-meta__note">Select any row to inspect its evidence.</span>
+</div>
+
+<section class="ds-card pv-twin-card" data-twin data-tabs aria-label="Digital twin entities">
+  <div class="ds-tablist pv-twin-tabs" role="tablist" aria-label="Digital twin entities">
+    {% for tab in twin.tabs %}
+    <button type="button" class="ds-tab" role="tab" id="twin-tab-{{ tab.key }}" aria-controls="twin-panel-{{ tab.key }}" aria-selected="{% if forloop.first %}true{% else %}false{% endif %}" tabindex="{% if forloop.first %}0{% else %}-1{% endif %}">
+      {{ tab.label }}
+      <span class="ds-badge ds-badge--neutral">{{ tab.count }}</span>
+    </button>
+    {% endfor %}
+  </div>
+
+  {% for tab in twin.tabs %}
+  <div class="ds-tabpanel pv-twin-panel" role="tabpanel" id="twin-panel-{{ tab.key }}" aria-labelledby="twin-tab-{{ tab.key }}"{% if not forloop.first %} hidden{% endif %} data-twin-panel="{{ tab.key }}">
+
+    {% if tab.key == "commits" and not tab.has_rows %}
+    <div class="pv-twin-no-data">
+      {% include "demo/includes/icon.html" with name="git-branch" %}
+      <div>
+        <h3 class="pv-twin-no-data__title">{{ tab.no_data_title }}</h3>
+        <p class="pv-twin-no-data__text">{{ tab.no_data_text }}</p>
+      </div>
+    </div>
+    {% else %}
+
+    {% if tab.subset_note %}
+    <p class="pv-panel-note">
+      {% include "demo/includes/icon.html" with name="info" %}
+      <span>{{ tab.subset_note }}</span>
+    </p>
+    {% endif %}
+
+    <div class="pv-twin-toolbar">
+      <div class="ds-input-wrap pv-twin-search">
+        <span class="ds-input-icon" aria-hidden="true">{% include "demo/includes/icon.html" with name="search" %}</span>
+        <input class="ds-input ds-input--sm" id="twin-search-{{ tab.key }}" type="search" placeholder="{{ tab.search_placeholder }}" autocomplete="off" spellcheck="false" data-twin-search aria-label="{{ tab.search_placeholder }}">
+      </div>
+      {% if tab.filters %}
+      <div class="pv-twin-filter">
+        <label class="ds-label" for="twin-filter-{{ tab.key }}">Filter</label>
+        <select class="ds-select ds-select--sm" id="twin-filter-{{ tab.key }}" data-twin-filter>
+          {% for option in tab.filters %}
+          <option value="{{ option.value }}">{{ option.label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      {% endif %}
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm" data-twin-clear hidden>Clear filters</button>
+      <span class="pv-twin-count" data-twin-count aria-live="polite">Showing {{ tab.rows|length }} of {{ tab.rows|length }}</span>
+    </div>
+
+    <div class="ds-table-wrap pv-twin-table-wrap" data-twin-table-wrap>
+      <table class="ds-table pv-twin-table pv-twin-table--{{ tab.key }}">
+        <caption class="ds-visually-hidden">{{ tab.label }} in {{ twin.revision_label }}</caption>
+        <thead>
+          {% if tab.key == "files" %}
+          <tr>
+            <th scope="col">File</th>
+            <th scope="col">Language</th>
+            <th scope="col">Kind</th>
+            <th scope="col" class="ds-table__num">Lines</th>
+            <th scope="col" class="ds-table__num">Symbols</th>
+            <th scope="col">Parse status</th>
+          </tr>
+          {% elif tab.key == "symbols" %}
+          <tr>
+            <th scope="col">Symbol</th>
+            <th scope="col">Kind</th>
+            <th scope="col">File</th>
+            <th scope="col">Lines</th>
+          </tr>
+          {% elif tab.key == "edges" %}
+          <tr>
+            <th scope="col">Source</th>
+            <th scope="col">Relationship</th>
+            <th scope="col">Target</th>
+            <th scope="col">Confidence</th>
+          </tr>
+          {% elif tab.key == "dependencies" %}
+          <tr>
+            <th scope="col">Package</th>
+            <th scope="col">Version</th>
+            <th scope="col">Ecosystem</th>
+            <th scope="col">Scope</th>
+            <th scope="col">Status</th>
+            <th scope="col">Used by</th>
+          </tr>
+          {% else %}
+          <tr>
+            <th scope="col">Commit</th>
+            <th scope="col">Message</th>
+            <th scope="col">Author</th>
+            <th scope="col">When</th>
+            <th scope="col">Changes</th>
+          </tr>
+          {% endif %}
+        </thead>
+        <tbody>
+          {% for row in tab.rows %}
+          <tr data-twin-row="{{ row.ref }}" data-filter="{{ row.filter }}" data-search="{{ row.search }}">
+            {% if tab.key == "files" %}
+            <td><button type="button" class="pv-table-link pv-table-link--path" data-twin-inspect="{{ row.ref }}">{{ row.path }}</button></td>
+            <td>{{ row.language }}</td>
+            <td>{{ row.kind_label }}</td>
+            <td class="ds-table__num">{{ row.line_count }}</td>
+            <td class="ds-table__num">{{ row.symbol_count }}</td>
+            <td><span class="ds-badge ds-badge--{{ row.parse_class }}">{{ row.parse_label }}</span></td>
+            {% elif tab.key == "symbols" %}
+            <td>
+              <button type="button" class="pv-table-link" data-twin-inspect="{{ row.ref }}">{{ row.name }}</button>
+              <div class="pv-table-sub">{{ row.qualified_name }}</div>
+            </td>
+            <td><span class="ds-badge ds-badge--outline">{{ row.kind_label }}</span></td>
+            <td class="ds-table__path">{{ row.file_path }}</td>
+            <td class="pv-nowrap">{{ row.line_range }}</td>
+            {% elif tab.key == "edges" %}
+            <td>
+              <button type="button" class="pv-table-link" data-twin-inspect="{{ row.ref }}">{{ row.source_label }}</button>
+              <div class="pv-table-sub">{{ row.source_kind_label }}</div>
+            </td>
+            <td><span class="pv-edge-type">{{ row.type_label }}</span></td>
+            <td>
+              <button type="button" class="pv-table-link" data-twin-inspect="{{ row.ref }}">{{ row.target_label }}</button>
+              <div class="pv-table-sub">{{ row.target_kind_label }}</div>
+            </td>
+            <td><span class="ds-badge ds-badge--{{ row.verification_class }}">{{ row.verification_label }}</span></td>
+            {% elif tab.key == "dependencies" %}
+            <td>
+              <button type="button" class="pv-table-link pv-table-link--path" data-twin-inspect="{{ row.ref }}">{{ row.name }}</button>
+            </td>
+            <td class="ds-table__path">{{ row.version }}</td>
+            <td>{{ row.ecosystem_label }}</td>
+            <td>{{ row.kind_label }}</td>
+            <td><span class="ds-badge ds-badge--{{ row.status_class }}">{{ row.status_label }}</span></td>
+            <td class="ds-table__path">{{ row.used_by }}</td>
+            {% else %}
+            <td><button type="button" class="pv-table-link ds-table__path" data-twin-inspect="{{ row.ref }}">{{ row.sha }}</button></td>
+            <td>{{ row.subject }}</td>
+            <td class="pv-nowrap">{{ row.author }}</td>
+            <td class="pv-nowrap">{{ row.when }}</td>
+            <td class="pv-nowrap">{{ row.changes }}</td>
+            {% endif %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pv-twin-empty" data-twin-empty hidden>
+      {% include "demo/includes/icon.html" with name="search" %}
+      <h3 class="pv-twin-no-data__title">{{ tab.empty_title }}</h3>
+      <p class="pv-twin-no-data__text">{{ tab.empty_text }}</p>
+      <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-twin-clear>Clear filters</button>
+    </div>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+
+{{ twin.payload|json_script:"twin-data" }}
+
+<dialog class="ds-dialog ds-dialog--drawer" id="twin-inspector" aria-labelledby="twin-inspector-title">
+  <div class="ds-dialog__head">
+    <div>
+      <p class="pv-drawer-eyebrow" data-inspector-eyebrow>Details</p>
+      <h2 class="ds-dialog__title" id="twin-inspector-title" data-inspector-title>Row details</h2>
+      <p class="ds-dialog__sub" data-inspector-sub></p>
+    </div>
+    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close inspector">
+      {% include "demo/includes/icon.html" with name="x" %}
+    </button>
+  </div>
+  <div class="ds-dialog__body" data-inspector-body></div>
+  <div class="ds-dialog__foot pv-drawer-foot">
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{{ explorer_url }}" data-inspector-link hidden>
+      {% include "demo/includes/icon.html" with name="external-link" %}
+      <span data-inspector-link-text>Open in Explorer</span>
+    </a>
+    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-dialog-close>Close</button>
+  </div>
+</dialog>
+{% endif %}
+{% endblock %}

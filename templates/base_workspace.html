@@ -1,0 +1,205 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}DevInsight{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'favicon.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/ds.css' %}">
+  <link rel="stylesheet" href="{% static 'css/workspace.css' %}">
+  <link rel="stylesheet" href="{% static 'css/playful.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body class="ds-body pv-body">
+<a class="ds-skip-link" href="#main-content">Skip to content</a>
+
+<div class="pv-app">
+  <aside class="pv-sidebar" id="app-sidebar" aria-label="Workspace navigation">
+    <div class="pv-brand">
+      <a class="pv-brand__link" href="{% url 'projects:list' %}">
+        <span class="pv-brand__mark">{% include "includes/icon.html" with name="layers" %}</span>
+        <span class="pv-brand__name">
+          <span class="pv-brand__title">DevInsight</span>
+          <span class="pv-brand__tag">Workspace</span>
+        </span>
+      </a>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm pv-sidebar__close" id="sidebar-close" aria-label="Close navigation">
+        {% include "includes/icon.html" with name="x" %}
+      </button>
+    </div>
+
+    <div class="pv-switcher">
+      <div class="ds-menu-wrap">
+        <button type="button" class="pv-switcher__btn" data-menu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="project-switcher-menu">
+          {% if current_project %}
+          <span class="ds-avatar ds-avatar--sm pv-switcher__avatar" aria-hidden="true">{{ current_project.initials }}</span>
+          <span class="pv-switcher__text">
+            <span class="pv-switcher__name">{{ current_project.name }}</span>
+            <span class="pv-switcher__sub">{{ current_project.snapshot }}</span>
+          </span>
+          {% else %}
+          <span class="ds-avatar ds-avatar--sm pv-switcher__avatar" aria-hidden="true">{{ workspace_user.initials|default:"DI" }}</span>
+          <span class="pv-switcher__text">
+            <span class="pv-switcher__name">Your projects</span>
+            <span class="pv-switcher__sub">Choose a workspace</span>
+          </span>
+          {% endif %}
+          {% include "includes/icon.html" with name="chevron-down" class="pv-switcher__chev" %}
+        </button>
+
+        <div class="ds-menu pv-switcher__menu" id="project-switcher-menu" hidden>
+          <p class="ds-menu__label">Your projects</p>
+          <div class="pv-switcher__rows">
+            {% for p in workspace_projects %}
+            <div class="pv-switcher__row{% if current_project and p.id == current_project.id %} is-current{% endif %}" data-project-row="{{ p.id }}">
+              <a class="pv-switcher__option{% if current_project and p.id == current_project.id %} is-current{% endif %}" href="{% url 'dashboard:overview' p.id %}"{% if current_project and p.id == current_project.id %} aria-current="true"{% endif %}>
+                <span class="ds-avatar ds-avatar--sm" aria-hidden="true">{{ p.initials }}</span>
+                <span class="pv-switcher__option-text">
+                  <span class="pv-switcher__option-name">{{ p.name }}</span>
+                  <span class="pv-switcher__option-sub">{{ p.status_label }} · {{ p.snapshot }}</span>
+                </span>
+              </a>
+              <button type="button" class="pv-pin-btn" data-pin-project="{{ p.id }}" aria-pressed="false" aria-label="Pin {{ p.name }}" title="Pin {{ p.name }}">
+                {% include "includes/icon.html" with name="star" %}
+              </button>
+            </div>
+            {% empty %}
+            <p class="pv-switcher__empty">No projects yet. Add one to start a workspace.</p>
+            {% endfor %}
+          </div>
+          <div class="ds-menu__sep"></div>
+          <a class="ds-menu__item" href="{% url 'projects:list' %}">
+            {% include "includes/icon.html" with name="layers" %} All projects
+          </a>
+          <a class="ds-menu__item" href="{% url 'projects:new' %}">
+            {% include "includes/icon.html" with name="plus" %} Add project
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <button type="button" class="pv-jump" data-palette-open aria-label="Quick jump to a page or project (Ctrl+K)">
+      {% include "includes/icon.html" with name="search" %}
+      <span class="pv-jump__text">Quick jump…</span>
+      <kbd class="pv-jump__kbd">Ctrl K</kbd>
+    </button>
+
+    <nav class="pv-nav" aria-label="Primary">
+      {% if current_project %}
+      <a class="pv-nav__item pv-nav__home" href="{% url 'projects:list' %}">
+        <span class="pv-nav__icon pv-nav__icon--slate" aria-hidden="true">{% include "includes/icon.html" with name="layers" %}</span>
+        <span class="pv-nav__text">All projects</span>
+      </a>
+      {% for group in workspace_nav_groups %}
+      <details class="pv-nav__group" data-nav-group="{{ group.label|slugify }}" open>
+        <summary class="pv-nav__group-summary">
+          <span class="pv-nav__label">{{ group.label }}</span>
+          {% include "includes/icon.html" with name="chevron-down" class="pv-nav__group-chev" %}
+        </summary>
+        <div class="pv-nav__group-items">
+          {% for item in group.items %}
+          <a class="pv-nav__item" href="{% url item.route current_project.pk %}"{% if active_section == item.section %} aria-current="page"{% endif %}>
+            <span class="pv-nav__icon pv-nav__icon--{{ item.tone }}" aria-hidden="true">{% include "includes/icon.html" with name=item.icon %}</span>
+            <span class="pv-nav__text">{{ item.label }}</span>
+          </a>
+          {% endfor %}
+        </div>
+      </details>
+      {% endfor %}
+      {% else %}
+      <details class="pv-nav__group" data-nav-group="projects" open>
+        <summary class="pv-nav__group-summary">
+          <span class="pv-nav__label">Projects</span>
+          {% include "includes/icon.html" with name="chevron-down" class="pv-nav__group-chev" %}
+        </summary>
+        <div class="pv-nav__group-items">
+          <a class="pv-nav__item" href="{% url 'projects:list' %}">
+            <span class="pv-nav__icon pv-nav__icon--coral" aria-hidden="true">{% include "includes/icon.html" with name="layers" %}</span>
+            <span class="pv-nav__text">All projects</span>
+          </a>
+          <a class="pv-nav__item" href="{% url 'projects:new' %}">
+            <span class="pv-nav__icon pv-nav__icon--teal" aria-hidden="true">{% include "includes/icon.html" with name="plus" %}</span>
+            <span class="pv-nav__text">Add project</span>
+          </a>
+        </div>
+      </details>
+      {% endif %}
+    </nav>
+
+    <div class="pv-sidebar__foot">
+      <div class="pv-user">
+        <span class="ds-avatar ds-avatar--sm" aria-hidden="true">{{ workspace_user.initials|default:"DI" }}</span>
+        <span class="pv-user__text">
+          <span class="pv-user__name">{{ workspace_user.name|default:request.user.username }}</span>
+          <span class="pv-user__sub">Signed in{% if workspace_user.username %} · {{ workspace_user.username }}{% endif %}</span>
+        </span>
+        <form class="pv-user__form" method="post" action="{% url 'accounts:logout' %}">
+          {% csrf_token %}
+          <button class="pv-user__signout" type="submit">Sign out</button>
+        </form>
+      </div>
+      <div class="pv-sidebar__meta">
+        <span>DevInsight workspace</span>
+        <a href="{% url 'projects:list' %}">All projects</a>
+      </div>
+    </div>
+  </aside>
+
+  <div class="pv-scrim" id="sidebar-scrim" hidden></div>
+
+  <div class="pv-main">
+    <header class="pv-topbar">
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon pv-topbar__menu" id="sidebar-toggle" aria-label="Open navigation" aria-controls="app-sidebar" aria-expanded="false">
+        {% include "includes/icon.html" with name="menu" %}
+      </button>
+
+      <nav class="ds-breadcrumbs" aria-label="Breadcrumb">
+        <ol>
+          {% for crumb in breadcrumbs %}
+          <li>
+            {% if crumb.url and not forloop.last %}
+            <a href="{{ crumb.url }}">{{ crumb.label }}</a>
+            {% else %}
+            <span{% if forloop.last %} aria-current="page"{% endif %}>{{ crumb.label }}</span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ol>
+      </nav>
+
+      <div class="pv-topbar__actions">
+        <button type="button" class="pv-topsearch" data-palette-open aria-label="Quick jump to a page or project (Ctrl+K)">
+          {% include "includes/icon.html" with name="search" %}
+          <span class="pv-topsearch__text">Jump to…</span>
+          <kbd class="pv-topsearch__kbd">Ctrl K</kbd>
+        </button>
+        {% if current_project %}
+        <span class="ds-badge ds-badge--{{ current_project.status_class }}" title="Project status">
+          <span class="ds-badge__dot"></span>{{ current_project.status_label }}
+        </span>
+        {% endif %}
+      </div>
+    </header>
+
+    <main class="pv-content" id="main-content" tabindex="-1">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<div class="ds-toast-stack" id="workspace-toast-stack" aria-live="polite" aria-atomic="false">
+  {% for message in messages %}
+  <div class="ds-toast ds-toast--{% if 'error' in message.tags %}danger{% elif 'warning' in message.tags %}warn{% elif 'success' in message.tags %}ok{% else %}info{% endif %}" role="status">
+    <span class="ds-toast__text">{{ message }}</span>
+    <button type="button" class="ds-toast__close" aria-label="Dismiss notification">&times;</button>
+  </div>
+  {% endfor %}
+</div>
+
+{% include "includes/command-palette.html" %}
+
+<script src="{% static 'js/workspace.js' %}"></script>
+<script src="{% static 'js/shell.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

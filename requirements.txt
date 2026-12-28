@@ -1,0 +1,28 @@
+# DevInsight — pinned runtime dependencies (Python 3.12 / 3.13)
+#
+# Core
+Django==5.2.17
+celery==5.6.3
+redis==8.0.1
+requests==2.34.2
+
+# Digital Twin / analysis
+networkx==3.7
+numpy==2.5.4
+GitPython==3.2.1
+tree-sitter==0.27.0
+tree-sitter-javascript==0.25.0
+
+# Embeddings and vector store
+# NOTE: sentence-transformers pulls torch/transformers/tokenizers transitively;
+#       the first run downloads the model (see README "Embeddings").
+sentence-transformers==6.3.0
+chromadb==1.5.9
+
+# Rendering / sanitisation
+Markdown==3.11.4
+bleach==6.4.0
+
+# Production services (Docker Compose / Linux)
+psycopg[binary]==3.3.8
+gunicorn==27.0.1

@@ -1,0 +1,17 @@
+<dialog class="pw-palette" id="command-palette" aria-labelledby="command-palette-title">
+  <div class="pw-palette__bar">
+    <span class="pw-palette__icon" aria-hidden="true">{% include "includes/icon.html" with name="search" %}</span>
+    <input type="search" class="pw-palette__input" id="command-palette-input" placeholder="Jump to a page, project or action…" autocomplete="off" spellcheck="false" aria-controls="command-palette-results" aria-describedby="command-palette-hint">
+    <kbd class="pw-palette__esc">Esc</kbd>
+  </div>
+  <div class="pw-palette__body">
+    <p class="pw-palette__title" id="command-palette-title">Quick jump</p>
+    <ul class="pw-palette__results" id="command-palette-results" role="listbox" aria-label="Quick jump results"></ul>
+    <p class="pw-palette__empty" id="command-palette-empty" hidden>No matches — try “overview”, “memory” or a project name.</p>
+  </div>
+  <div class="pw-palette__foot" id="command-palette-hint">
+    <span><kbd>↑</kbd><kbd>↓</kbd> move</span>
+    <span><kbd>Enter</kbd> open</span>
+    <span><kbd>Esc</kbd> close</span>
+  </div>
+</dialog>

@@ -1,0 +1,33 @@
+<dialog class="ds-dialog" id="reindex-dialog" aria-labelledby="reindex-dialog-title">
+  <div class="ds-dialog__head">
+    <div>
+      <h2 class="ds-dialog__title" id="reindex-dialog-title">Re-index {{ project.name }}?</h2>
+      <p class="ds-dialog__sub">{% if project.active_snapshot %}Revision {{ project.active_snapshot.revision }} stays live until the new snapshot is ready.{% else %}A new snapshot will be built from the stored source.{% endif %}</p>
+    </div>
+    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close dialog">
+      {% include "includes/icon.html" with name="x" %}
+    </button>
+  </div>
+  <div class="ds-dialog__body">
+    <form class="pv-stack" id="reindex-form" method="post" action="{% url 'projects:reindex' project.pk %}">
+      {% csrf_token %}
+      <p style="margin:0">Re-indexing rebuilds the digital twin, documentation and vector index from the same source.{% if project.active_snapshot %} The workspace keeps serving Revision {{ project.active_snapshot.revision }} while the new snapshot builds.{% endif %}</p>
+      <ul class="pv-check-list">
+        <li>{% include "includes/icon.html" with name="check" %}<span>A fresh snapshot is built {% if project.active_snapshot %}alongside Revision {{ project.active_snapshot.revision }}{% else %}from the stored source{% endif %}</span></li>
+        <li>{% include "includes/icon.html" with name="check" %}<span>The active snapshot switches only when the new one is ready</span></li>
+        <li>{% include "includes/icon.html" with name="check" %}<span>Analysis stays static — source code is never executed</span></li>
+      </ul>
+      <div class="ds-callout ds-callout--neutral" role="note">
+        {% include "includes/icon.html" with name="info" %}
+        <div>
+          <p class="ds-callout__title">What happens next</p>
+          <p>The build runs in the background. Progress is shown on the overview and in the ingestion history.</p>
+        </div>
+      </div>
+    </form>
+  </div>
+  <div class="ds-dialog__foot">
+    <button type="button" class="ds-btn ds-btn--secondary" data-dialog-close>Cancel</button>
+    <button type="submit" form="reindex-form" class="ds-btn ds-btn--primary">Start re-index</button>
+  </div>
+</dialog>

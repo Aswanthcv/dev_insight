@@ -1,0 +1,14 @@
+{
+  "name": "billing-service-web",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Static front end for the DevInsight demo repository",
+  "scripts": {
+    "lint": "eslint web"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "eslint": "^8.57.0"
+  }
+}

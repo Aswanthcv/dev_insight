@@ -1,0 +1,33 @@
+<dialog class="ds-dialog" id="retry-dialog-{{ job.id }}" aria-labelledby="retry-dialog-title-{{ job.id }}" aria-describedby="retry-dialog-desc-{{ job.id }}">
+  <div class="ds-dialog__head">
+    <div>
+      <h2 class="ds-dialog__title" id="retry-dialog-title-{{ job.id }}">Retry Revision {{ job.revision }} build?</h2>
+      <p class="ds-dialog__sub">{% if project.active_snapshot %}Revision {{ project.active_snapshot.revision }} stays live while the failed run is retried.{% else %}The failed run is retried from the stored source.{% endif %}</p>
+    </div>
+    <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close dialog">
+      {% include "includes/icon.html" with name="x" %}
+    </button>
+  </div>
+  <div class="ds-dialog__body">
+    <form class="pv-stack" id="retry-form-{{ job.id }}" method="post" action="{{ job.retry_url }}">
+      {% csrf_token %}
+      <div class="ds-callout ds-callout--danger" role="note">
+        {% include "includes/icon.html" with name="alert-triangle" %}
+        <div>
+          <p class="ds-callout__title">{% if job.attempts > 1 %}Previous attempt failed after {{ job.attempts }} attempts{% else %}Previous attempt failed{% endif %}</p>
+          <p>{{ job.error|default:"The pipeline stopped before recording a detail." }}</p>
+        </div>
+      </div>
+      <p id="retry-dialog-desc-{{ job.id }}" style="margin:0">A retry re-runs the pipeline for <strong>Revision {{ job.revision }}</strong> using the stored source, and records another attempt in the ingestion history.</p>
+      <ul class="pv-check-list">
+        <li>{% include "includes/icon.html" with name="check" %}<span>Revision {{ job.revision }} is built again from the stored source</span></li>
+        <li>{% include "includes/icon.html" with name="check" %}<span>{% if project.active_snapshot %}Revision {{ project.active_snapshot.revision }} keeps serving the workspace throughout{% else %}The workspace opens when analysis finishes{% endif %}</span></li>
+        <li>{% include "includes/icon.html" with name="check" %}<span>If the run fails again, the failure is recorded in this history</span></li>
+      </ul>
+    </form>
+  </div>
+  <div class="ds-dialog__foot">
+    <button type="button" class="ds-btn ds-btn--secondary" data-dialog-close>Cancel</button>
+    <button type="submit" form="retry-form-{{ job.id }}" class="ds-btn ds-btn--primary">Retry stage</button>
+  </div>
+</dialog>

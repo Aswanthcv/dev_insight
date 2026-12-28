@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Impact report · {{ project.name }} · DevInsight{% endblock %}
+{% block topbar_title %}Change Impact{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div class="page-head__text">
+    <h1>Impact report</h1>
+    <div class="page-head__sub">
+      Changing <span class="mono">{{ report.target_key }}</span>
+      — {{ report.proposed_change|truncatechars:160 }}
+    </div>
+  </div>
+  <div class="page-head__actions">
+    <a class="btn" href="{% url 'intelligence:impact' project.pk %}">Back to analysis</a>
+    <a class="btn" href="{% url 'digital_twin:explorer' project.pk %}?file={{ report.target_key|urlencode }}">Open target</a>
+  </div>
+</div>
+
+<div class="impact-result">
+  <div class="impact-result__head">
+    {% with risk=findings.risk %}
+      {% if risk == 'high' %}<span class="sev sev--high">high risk</span>
+      {% elif risk == 'medium' %}<span class="sev sev--medium">medium risk</span>
+      {% elif risk == 'low' %}<span class="sev sev--low">low risk</span>
+      {% else %}<span class="badge badge--plain">{{ risk|default:"unknown" }}</span>{% endif %}
+    {% endwith %}
+    <span class="badge badge--plain">{{ findings.direct|length }} direct</span>
+    <span class="badge badge--plain">{{ findings.transitive|length }} transitive</span>
+    <span class="badge badge--plain">{{ findings.edges_traversed|default:0 }} edges traversed</span>
+    {% if report.deterministic %}<span class="badge">deterministic</span>{% endif %}
+    <span class="grow"></span>
+    <span class="small muted nowrap">{{ report.created_at|date:"Y-m-d H:i" }}</span>
+  </div>
+
+  <div class="impact-result__body">
+
+    {% if narrative_html %}
+    <div class="markdown" id="report-narrative">{{ narrative_html|safe }}</div>
+    {% endif %}
+
+    {% if findings.uncertainty %}
+    <div class="callout callout--warn">
+      <div class="callout__title">Uncertainty and limits</div>
+      <ul style="margin-bottom:0">
+        {% for u in findings.uncertainty %}<li class="small">{{ u }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+
+    <div class="row" style="gap:8px">
+      {% if findings.cycles_detected %}<span class="badge badge--warn">cycles detected</span>{% endif %}
+      {% if findings.truncated %}<span class="badge badge--warn">traversal truncated at depth {{ findings.max_depth }}</span>{% endif %}
+      <span class="badge badge--plain">max depth {{ findings.max_depth }}</span>
+    </div>
+
+    <section>
+      <div class="panel-title">Direct dependents</div>
+      <div class="stack stack--sm">
+        {% for item in findings.direct %}
+        <div class="affected-row">
+          <span class="sev {% if item.risk_score >= 7 %}sev--high{% elif item.risk_score >= 3.5 %}sev--medium{% else %}sev--low{% endif %}">
+            {{ item.risk_score }}
+          </span>
+          <span class="grow">
+            <span class="affected-row__path">{{ item.label }}</span>
+            <div class="small muted">{{ item.kind }}{% if item.file_path %} · {{ item.file_path }}{% endif %}</div>
+            {% if item.path %}
+            <div class="path-steps" style="margin-top:4px">
+              {% for step in item.path %}
+                <span class="path-steps__node">{{ step.from }}</span>
+                <span class="path-steps__arrow">→ {{ step.type }} →</span>
+                {% if forloop.last %}<span class="path-steps__node">{{ step.to }}</span>{% endif %}
+              {% endfor %}
+            </div>
+            {% endif %}
+          </span>
+          {% if item.verification == 'verified' %}<span class="badge badge--ok">verified</span>
+          {% elif item.verification == 'inferred' %}<span class="badge badge--warn">inferred</span>
+          {% else %}<span class="badge badge--danger">unresolved</span>{% endif %}
+        </div>
+        {% empty %}
+        <p class="small muted">No statically resolvable direct dependents were found.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    {% if findings.transitive %}
+    <section>
+      <div class="panel-title">Transitive dependents ({{ findings.transitive|length }})</div>
+      <div class="table-wrap">
+        <table class="table impact-table">
+          <thead><tr><th>Component</th><th>Kind</th><th>Hops</th><th class="num">Risk</th><th>Verification</th></tr></thead>
+          <tbody>
+            {% for item in findings.transitive %}
+            <tr>
+              <td>{{ item.label }}
+                {% if item.file_path %}<div class="small faint mono">{{ item.file_path }}</div>{% endif %}
+              </td>
+              <td class="small muted">{{ item.kind }}</td>
+              <td class="num">{{ item.depth }}</td>
+              <td class="num">{{ item.risk_score }}</td>
+              <td>
+                {% if item.verification == 'verified' %}<span class="badge badge--ok">verified</span>
+                {% elif item.verification == 'inferred' %}<span class="badge badge--warn">inferred</span>
+                {% else %}<span class="badge badge--danger">unresolved</span>{% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endif %}
+
+    {% if findings.impacted_files %}
+    <section>
+      <div class="panel-title">Files to review ({{ findings.impacted_files|length }})</div>
+      <div class="source-list">
+        {% for path in findings.impacted_files %}
+        <a class="source-item" style="text-decoration:none;color:inherit"
+           href="{% url 'digital_twin:explorer' project.pk %}?file={{ path|urlencode }}">{{ path }}</a>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if findings.suggested_tests %}
+    <section>
+      <div class="panel-title">Suggested test coverage</div>
+      <div class="stack stack--sm">
+        {% for t in findings.suggested_tests %}
+        <div class="affected-row">
+          <span class="mono small">{{ t.file }}</span>
+          <span class="grow small muted">{{ t.suggestion }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+    {% endif %}
+
+    {% if report.citations %}
+    <section>
+      <div class="panel-title">Evidence references</div>
+      <div class="citation-map" id="citation-map" data-project="{{ project.pk }}"></div>
+      <div id="report-citations" hidden data-citations="{{ report.citations|escape }}"></div>
+    </section>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/citations.js' %}"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var host = document.getElementById('report-citations');
+    if (!host) return;
+    var citations = DICitations.parse(host.getAttribute('data-citations'));
+    var map = document.getElementById('citation-map');
+    if (map) {
+      map.innerHTML = '';
+      citations.forEach(function (item, i) {
+        var row = document.createElement('div');
+        row.className = 'citation-map__row';
+        var idx = document.createElement('span');
+        idx.className = 'citation-map__idx';
+        idx.textContent = String(i + 1);
+        var body = document.createElement('div');
+        body.className = 'grow';
+        var href = DICitations.url(map.dataset.project, item);
+        var a = document.createElement(href ? 'a' : 'span');
+        a.className = 'mono small';
+        a.textContent = DICitations.label(item, i);
+        if (href) { a.href = href; a.target = '_blank'; }
+        body.appendChild(a);
+        row.appendChild(idx);
+        row.appendChild(body);
+        map.appendChild(row);
+      });
+    }
+  });
+</script>
+{% endblock %}
