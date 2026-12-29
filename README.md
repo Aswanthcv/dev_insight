@@ -139,7 +139,7 @@ every key with its default. The ones you are most likely to change:
 | `CELERY_TASK_ALWAYS_EAGER` | `True` | `True` = synchronous dev ingestion; `False` + Redis = real workers. |
 | `EMBEDDING_PROVIDER` | `sentence-transformers` | `hashing` = deterministic offline embedder. |
 | `VECTOR_BACKEND` | `chroma` | `local` = NumPy store, no ChromaDB service. |
-| `LLM_PROVIDER` | `disabled` | `openai-compatible` + `LLM_API_KEY`/`LLM_BASE_URL`/`LLM_MODEL` to enable an LLM. |
+| `LLM_PROVIDER` | `disabled` | `openai-compatible` + `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` to enable an LLM (all three required). |
 | `AI_RATE_LIMIT_PER_MINUTE` | `30` | Per-user, per-agent-task limit. |
 | `QA_MIN_RELEVANCE` | `0.25` | Minimum retrieval score before a QA answer is claimed. |
 
@@ -186,7 +186,7 @@ citations and language composition all have known ground truth.
 python manage.py check                     # system checks
 python manage.py makemigrations --check --dry-run   # no missing migrations
 python manage.py migrate                   # apply migrations
-python manage.py test                      # full test suite (219 tests)
+python manage.py test                      # full test suite (227 tests)
 python manage.py test tests.test_agents    # one module
 python manage.py load_demo                 # seed demo data
 python manage.py runserver                 # dev server
@@ -200,7 +200,7 @@ celery -A config worker --loglevel=info    # production worker
 | `python manage.py check` | `System check identified no issues (0 silenced)` |
 | `python manage.py makemigrations --check --dry-run` | `No changes detected` |
 | `python manage.py migrate --check` | Exited 0; no pending migrations |
-| `python manage.py test` | `Ran 219 tests … OK` |
+| `python manage.py test` | `Ran 227 tests … OK` |
 | `node --check static/js/*.js` | Clean for all 13 modules |
 | Template compilation | 52/52 templates compile in both DevInsight and the standalone export |
 | Live ingestion/lifecycle acceptance | Folder upload, unsafe-folder rejection, public GitHub clone, re-index to rev2, settings save and exact-name delete cleanup → **34/34** checks; post-reindex section/API sweep → **40/40** |
@@ -226,14 +226,28 @@ them requires a **re-index**.
 
 With `LLM_PROVIDER=disabled` (default) **no repository text leaves the
 machine**: agents run deterministic, clearly-labelled analysis and the UI shows
-"no LLM configured". To enable generation:
+"no LLM configured". To enable generation, set `LLM_PROVIDER=openai-compatible`
+and supply all three of `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` (model IDs
+are endpoint-specific). Example for **OpenRouter**:
 
 ```env
 LLM_PROVIDER=openai-compatible
-LLM_BASE_URL=https://api.openai.com/v1      # or any OpenAI-style endpoint
-LLM_API_KEY=sk-...
-LLM_MODEL=gpt-4o-mini
+LLM_BASE_URL=https://openrouter.ai/api/v1
+LLM_API_KEY=sk-or-v1-...
+LLM_MODEL=openai/gpt-4o-mini    # exact ID from https://openrouter.ai/models
 ```
+
+OpenAI directly uses `LLM_BASE_URL=https://api.openai.com/v1` with an OpenAI key
+and model ID; local servers such as Ollama/vLLM use their own `/v1` URL. Keep
+the real key only in the git-ignored `.env` (or deployment environment).
+
+When `LLM_PROVIDER=openai-compatible` is selected but incomplete, or the
+provider call fails, **chat shows a configuration/provider error** and never
+silently substitutes extractive answers. Documentation, Code Understanding and
+Change Impact keep their deterministic structural output and state the LLM
+failure in their limitations; Change Impact's narrative is optional. The test
+suite forces LLM mode off so a developer `.env` with a real key never triggers
+network calls from tests.
 
 Privacy: only the retrieved evidence chunks (bounded by
 `LLM_EVIDENCE_CHAR_BUDGET`) are sent to that endpoint, quoted as data inside a
@@ -311,7 +325,7 @@ Production notes:
    Celery; Compose provides the production services (documented, not executed
    in this environment).
 3. **Browser smoke checks are not part of the automated test suite** — every
-   endpoint and flow is covered by the Django test client (219 tests), and the
+   endpoint and flow is covered by the Django test client (227 tests), and the
    UI was exercised with headless Chrome/CDP at 1440/768/360 during
    development; no Playwright suite is bundled.
 4. **Private repositories are out of scope** (per MASTER_PROMPT); only public
@@ -358,7 +372,7 @@ templates/       server-rendered Django templates: workspace shell, 8 sections,
                  auth pages and the /demo/ preview
 static/css/      design-system tokens/components + workspace shell and parity styles
 static/js/       vanilla JS modules (no framework, no build step)
-tests/           219 tests: ingestion, agents, demo preview, pages, access,
+tests/           227 tests: ingestion, agents, demo preview, pages, access,
                  memory, projects, security, git, javascript, workspace views
 fixtures/demo_project/  known-good demo repository
 DevInsight/      reference specification documents
@@ -371,13 +385,13 @@ its export-only `templates/demo/projects.html` customization intact.
 
 ## 10. Test suite
 
-`python manage.py test` runs 219 tests (about 20–60 seconds depending on
+`python manage.py test` runs 227 tests (about 20–60 seconds depending on
 machine load):
 
 | Module | Tests | Covers |
 |---|---|---|
 | `tests/test_ingestion.py` | 26 | pipeline success, symbols/edges/evidence, deps, chunks, metrics, embeddings, re-index, traversal/symlink/empty/bad-zip rejection, GitHub URL rules |
-| `tests/test_agents.py` | 24 | all four agents, citations, insufficient evidence, cross-project isolation, cycles, chat, provider privacy note and embedding-metadata mismatch |
+| `tests/test_agents.py` | 32 | all four agents, citations, insufficient evidence, cross-project isolation, cycles, chat, provider privacy note, embedding-metadata mismatch, mocked LLM integration for every agent (model/evidence prompt, validated citations, provider/config errors without extractive fallback) |
 | `tests/test_demo.py` | 40 | `/demo/` hub, styleguide and all nine sections are sample-data-only, GET-only, no login and zero DB queries |
 | `tests/test_workspace_views.py` | 48 | live workspace shell/Overview/Settings states and actions; Explorer, Digital Twin, Architecture, Documentation (API reference + explain action), Change Impact, Chat and Memory parity; AJAX, CSRF, validation and ownership contracts |
 | `tests/test_pages.py` | 13 | every section renders for the owner, metrics, explorer/tree/graph APIs, login required |
@@ -389,5 +403,7 @@ machine load):
 | `tests/test_javascript.py` | 2 | JS module call-graph sanity: no module calls a helper that only exists in another page's script |
 
 Test mode is detected in `settings.py` (`manage.py test`) and switches to
-hashing embeddings, the local vector store, a temp `DATA_ROOT` and a high rate
-limit, so the suite is offline, fast and never touches your data directory.
+hashing embeddings, the local vector store, a temp `DATA_ROOT`, a high rate
+limit and `LLM_PROVIDER=disabled`, so the suite is offline, fast, never calls a
+configured paid LLM and never touches your data directory. LLM integration tests
+opt in with `override_settings` and a mocked HTTP layer.

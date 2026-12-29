@@ -46,7 +46,10 @@ class AgentContext:
 
     @property
     def deterministic(self) -> bool:
-        return not self.provider.is_configured
+        # Only LLM_PROVIDER=disabled is deterministic. A selected but
+        # misconfigured provider surfaces an error instead of silently
+        # falling back to extractive answers in chat.
+        return bool(getattr(self.provider, "is_disabled", False))
 
 
 @dataclass
@@ -89,7 +92,13 @@ class BaseAgent:
             result = AgentResult(
                 status="error",
                 summary=f"Provider not configured: {exc}",
-                limitations=[str(exc)],
+                limitations=[
+                    str(exc),
+                    "Fix the LLM configuration; no extractive fallback was "
+                    "used because a provider is selected.",
+                ],
+                deterministic=False,
+                provider=ctx.provider.name,
             )
         except ProviderError as exc:
             logger.warning("Provider error in %s: %s", self.name, exc)
@@ -99,6 +108,12 @@ class BaseAgent:
                 limitations=[
                     "The configured LLM provider failed; no answer was invented."
                 ],
+                deterministic=ctx.deterministic,
+                provider=(
+                    "deterministic"
+                    if ctx.deterministic
+                    else ctx.provider.name
+                ),
             )
         except Exception as exc:  # pragma: no cover - defensive
             logger.exception("Agent %s failed", self.name)
@@ -106,6 +121,12 @@ class BaseAgent:
                 status="error",
                 summary=f"Agent failed ({type(exc).__name__}).",
                 limitations=["Internal error; see server logs."],
+                deterministic=ctx.deterministic,
+                provider=(
+                    "deterministic"
+                    if ctx.deterministic
+                    else ctx.provider.name
+                ),
             )
 
         duration_ms = int((time.monotonic() - started) * 1000)

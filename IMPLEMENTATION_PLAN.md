@@ -374,3 +374,31 @@ Final gate after these changes: `manage.py check` clean,
 `makemigrations --check --dry-run` → `No changes detected`, `migrate --check`
 clean (both migrations applied), `node --check` clean for all 13 JS modules,
 and `manage.py test` → **`Ran 219 tests … OK`**.
+
+## 10. Real LLM integration (Phase 9, 2026-12-29)
+
+- **Operator configuration:** real key lives only in git-ignored `.env`;
+  OpenRouter uses `LLM_PROVIDER=openai-compatible`,
+  `LLM_BASE_URL=https://openrouter.ai/api/v1`, `LLM_MODEL=openai/gpt-4o-mini`.
+  `.env.example` documents OpenRouter, OpenAI and local OpenAI-compatible
+  examples with no real credentials.
+- **Strict chat:** all three of `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL` are
+  required (empty defaults). When `LLM_PROVIDER=openai-compatible` is selected,
+  incomplete config and provider failures surface as chat errors
+  (`status=error`, `deterministic=false`, provider preserved in metadata); chat
+  never silently falls back to extractive answers. `LLM_PROVIDER=disabled`
+  remains the explicit offline/demo mode.
+- **Agent coverage:** Repository QA, Documentation, Code Understanding and
+  Change Impact all use the configured provider over snapshot-scoped retrieved
+  evidence; citations are validated against retrieved snapshot chunks and
+  fabricated ids rejected. Documentation/Understanding/Impact report
+  LLM-assisted only when a draft/narrative was produced, otherwise keep their
+  deterministic output with a stated limitation.
+- **Test isolation:** test mode forces LLM disabled so a developer `.env` key is
+  never used by the suite; LLM integration tests use `override_settings` and a
+  mocked HTTP layer.
+- **Live check:** real OpenRouter QA call on `billing-service` rev2 returned an
+  answer citing `billing/invoice.py` lines 23–39 and 34–35.
+- **Final gate:** `manage.py check` clean; `makemigrations --check --dry-run`
+  clean; `migrate --check` clean; `node --check` clean; `manage.py test` →
+  **`Ran 227 tests … OK`**.

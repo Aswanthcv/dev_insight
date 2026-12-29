@@ -129,14 +129,20 @@ class ChangeImpactAgent(BaseAgent):
         }
 
         # Optional narrative summary from the LLM (findings stay deterministic).
-        deterministic = ctx.deterministic
+        # The report is only marked LLM-assisted when a narrative was actually
+        # produced; provider failures leave the deterministic report labelled.
+        deterministic = True
         narrative = ""
         if not ctx.deterministic and (direct or transitive):
             try:
                 narrative = self._llm_summary(ctx, findings)
-                deterministic = False
-            except ProviderNotConfigured:
+            except ProviderNotConfigured as exc:
                 narrative = ""
+                uncertainty.append(
+                    f"LLM narrative unavailable ({exc}); deterministic "
+                    "findings shown."
+                )
+                findings["uncertainty"] = uncertainty
             except Exception as exc:
                 narrative = ""
                 uncertainty.append(
@@ -146,6 +152,7 @@ class ChangeImpactAgent(BaseAgent):
                 findings["uncertainty"] = uncertainty
 
         if narrative:
+            deterministic = False
             findings["narrative"] = narrative
 
         report = ImpactReport.objects.create(

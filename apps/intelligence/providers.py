@@ -30,6 +30,11 @@ class ProviderInfo:
 class BaseProvider:
     name = "base"
     model = ""
+    # True only for the explicitly selected deterministic provider
+    # (LLM_PROVIDER=disabled). A selected but misconfigured LLM provider is
+    # not "deterministic": chat must surface the configuration error instead
+    # of silently substituting extractive answers.
+    is_disabled = False
 
     @property
     def is_configured(self) -> bool:
@@ -53,6 +58,7 @@ class DisabledProvider(BaseProvider):
 
     name = "disabled"
     model = ""
+    is_disabled = True
 
     def info(self) -> ProviderInfo:
         return ProviderInfo(
@@ -87,13 +93,34 @@ class OpenAICompatibleProvider(BaseProvider):
         self.temperature = settings.LLM_TEMPERATURE
         self.max_tokens = settings.LLM_MAX_TOKENS
 
+    def _missing_settings(self) -> list[str]:
+        missing: list[str] = []
+        if not self.base_url:
+            missing.append("LLM_BASE_URL")
+        if not self.api_key:
+            missing.append("LLM_API_KEY")
+        if not self.model:
+            missing.append("LLM_MODEL")
+        return missing
+
     @property
     def is_configured(self) -> bool:
-        return bool(self.base_url and self.api_key)
+        return not self._missing_settings()
 
     def info(self) -> ProviderInfo:
         if not self.is_configured:
-            return super().info()
+            return ProviderInfo(
+                name=self.name,
+                model=self.model,
+                configured=False,
+                note=(
+                    "LLM_PROVIDER is set to openai-compatible but the "
+                    "configuration is incomplete (missing: "
+                    + ", ".join(self._missing_settings())
+                    + "). Chat reports a configuration error; deterministic "
+                    "fallback is only used when LLM_PROVIDER=disabled."
+                ),
+            )
         return ProviderInfo(
             name=self.name,
             model=self.model,
@@ -111,7 +138,9 @@ class OpenAICompatibleProvider(BaseProvider):
              max_tokens: int | None = None) -> str:
         if not self.is_configured:
             raise ProviderNotConfigured(
-                "LLM_BASE_URL/LLM_API_KEY are not set."
+                "Missing LLM configuration: "
+                + ", ".join(self._missing_settings())
+                + "."
             )
         url = f"{self.base_url}/chat/completions"
         payload = {
@@ -173,8 +202,10 @@ def get_provider() -> BaseProvider:
     provider = (settings.LLM_PROVIDER or "disabled").lower()
     if provider in ("openai", "openai-compatible", "openai_compatible"):
         instance = OpenAICompatibleProvider()
-        if instance.is_configured:
-            return instance
-        logger.info("LLM provider selected but not configured; using disabled mode.")
-        return DisabledProvider()
+        if not instance.is_configured:
+            logger.warning(
+                "LLM_PROVIDER is set but configuration is incomplete; "
+                "chat will report a configuration error until fixed."
+            )
+        return instance
     return DisabledProvider()

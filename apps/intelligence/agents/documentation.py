@@ -64,8 +64,10 @@ class DocumentationAgent(BaseAgent):
                 "dropped."
             )
 
-        # Optional LLM expansion over retrieved evidence.
-        deterministic = ctx.deterministic
+        # Optional LLM expansion over retrieved evidence. The structural
+        # skeleton is always deterministic; only a successful LLM draft
+        # flips the document to LLM-assisted.
+        deterministic = True
         chunk_citations: list[dict] = []
         if not ctx.deterministic:
             chunks, notes = ctx.retrieval.retrieve(

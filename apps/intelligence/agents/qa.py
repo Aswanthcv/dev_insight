@@ -98,9 +98,8 @@ class RepositoryQAAgent(BaseAgent):
                     limitations=limitations + [
                         "Based on recorded decisions, not source code."
                     ],
-                    deterministic=ctx.deterministic,
-                    provider="deterministic" if ctx.deterministic
-                    else ctx.provider.name,
+                    deterministic=True,
+                    provider="deterministic",
                 )
             return AgentResult(
                 status="insufficient_evidence",
@@ -111,9 +110,8 @@ class RepositoryQAAgent(BaseAgent):
                 limitations=limitations + [
                     "No chunks in this snapshot matched the question."
                 ],
-                deterministic=ctx.deterministic,
-                provider="deterministic" if ctx.deterministic
-                else ctx.provider.name,
+                deterministic=True,
+                provider="deterministic",
             )
 
         retrieved_ids = {c.chunk_id for c in chunks}

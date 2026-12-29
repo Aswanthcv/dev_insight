@@ -21,6 +21,7 @@ Last updated: 2026-12-29
 | **M9** Release hardening + live acceptance (phase 6) | **done** | README/IMPLEMENTATION_PLAN reconciled, real ZIP project driven end-to-end through all sections (HTTP 62/62, headless Chrome 123/123 at 1440/768/360), export synced, final gate 208 tests pass |
 | **M10** Ingestion-source + lifecycle acceptance (phase 7) | **done** | Live folder upload, unsafe-path rejection, public GitHub clone, re-index to rev2, settings update, exact-name delete cleanup; acceptance **34/34**, post-reindex pages/APIs **40/40**, 208 tests pass |
 | **M11** Requirements audit and gap fixes (phase 8) | **done** | Spec-route aliases, retryable cleanup UI/command, embedding provider/model mismatch guard, API-reference availability, Documentation Centre explain integration, external-LLM privacy banners, config budgets; **219 tests pass** |
+| **M12** Real LLM (OpenRouter/OpenAI-compatible) integration (phase 9) | **done** | Explicit endpoint/key/model config, strict chat errors (no silent extractive fallback), LLM-assisted all four agents with validated citations, offline test-suite isolation, mocked LLM integration tests, live OpenRouter QA verified; **227 tests pass** |
 
 ---
 
@@ -31,7 +32,7 @@ Last updated: 2026-12-29
 | `python manage.py check` | `System check identified no issues (0 silenced).` |
 | `python manage.py makemigrations --check --dry-run` | `No changes detected` |
 | `python manage.py migrate --check` | Exited 0; no pending migrations |
-| `python manage.py test` | **`Ran 219 tests … OK`** (22.5s in final gate) |
+| `python manage.py test` | **`Ran 227 tests … OK`** (final gate after phase 9) |
 | `node --check static/js/*.js` | Clean for all 13 modules |
 | Template compilation | 52/52 compile in DevInsight and standalone export |
 | Live acceptance (2026-12-29) | ZIP-ingested fixture project `ready` rev1: 12 files / 36 symbols / 64 edges / 41 chunks; docs generated, impact report ready, chat session with 5 citations + 5 sources persisted, memory entry created/archived/restored/filtered |
@@ -50,7 +51,7 @@ rows, storage and vectors.
 | Module | Tests | Status |
 |---|---|---|
 | `tests/test_ingestion.py` | 26 | pass |
-| `tests/test_agents.py` | 24 | pass |
+| `tests/test_agents.py` | 32 | pass |
 | `tests/test_demo.py` | 40 | pass |
 | `tests/test_workspace_views.py` | 48 | pass |
 | `tests/test_pages.py` | 13 | pass |
@@ -60,7 +61,7 @@ rows, storage and vectors.
 | `tests/test_access.py` | 8 | pass |
 | `tests/test_git.py` | 7 | pass |
 | `tests/test_javascript.py` | 2 | pass |
-| **Total** | **219** | **pass** |
+| **Total** | **227** | **pass** |
 
 ---
 
@@ -733,6 +734,34 @@ present; `python manage.py test` remains **174 tests OK** (no removal applied).
   `No changes detected`; `migrate --check` clean; `node --check` clean on all 13
   JS modules; `manage.py test` → **`Ran 219 tests … OK`**. `/demo/` untouched;
   export synced (only export-only `templates/demo/projects.html` differs).
+
+### Phase 9 — real LLM integration (OpenRouter/OpenAI-compatible, 2026-12-29)
+- `.env` configured by the operator with `LLM_PROVIDER=openai-compatible`,
+  `LLM_BASE_URL=https://openrouter.ai/api/v1`, `LLM_MODEL=openai/gpt-4o-mini`
+  (key stays only in git-ignored `.env`). Key + credit + model checks passed.
+- **Provider/config hardening:** `LLM_BASE_URL`, `LLM_API_KEY` and `LLM_MODEL`
+  are all required and have empty defaults; `OpenAICompatibleProvider.info()`
+  lists missing settings; a selected incomplete provider no longer degrades to
+  `DisabledProvider`. `AgentContext.deterministic` is true only when
+  `LLM_PROVIDER=disabled`, so chat reports `Provider not configured` instead of
+  silently returning extractive answers. Provider errors preserve
+  `provider`/`deterministic=False` in `AgentResult` and `AgentRun`.
+- **Truthful agent labels:** Documentation, Code Understanding and Change Impact
+  only mark output LLM-assisted when the draft/narrative actually succeeded;
+  failures keep deterministic output with a stated limitation (impact narrative
+  stays optional).
+- **Test isolation:** `TESTING` forces `LLM_PROVIDER=disabled` and clears
+  base/key/model, so a developer `.env` with a real key never triggers network
+  calls or costs during `manage.py test`.
+- **Mocked LLM-path tests (+8):** chat request model/evidence prompt and
+  citation validation (fabricated citation rejected), chat provider error with
+  no extractive fallback, incomplete config error, cross-project prompt
+  isolation, Documentation/Code Understanding/Change Impact LLM paths, and
+  impact LLM failure fallback.
+- **Live verification:** real OpenRouter call through the chat view on the
+  `billing-service` snapshot rev2 (rolled-back transaction) returned an
+  OpenAI-written answer citing `billing/invoice.py:23-39` and `34-35`
+  (`source=llm`, `provider=openai-compatible`, `deterministic=false`).
 
 ---
 

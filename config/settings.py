@@ -164,8 +164,10 @@ VECTOR_BACKEND = env_str("VECTOR_BACKEND", "chroma")  # chroma | local
 # --------------------------------------------------------------------------- #
 LLM_PROVIDER = env_str("LLM_PROVIDER", "disabled")  # disabled | openai-compatible
 LLM_API_KEY = env_str("LLM_API_KEY", "")
-LLM_BASE_URL = env_str("LLM_BASE_URL", "https://api.openai.com/v1")
-LLM_MODEL = env_str("LLM_MODEL", "gpt-4o-mini")
+# Endpoint and model are explicit: OpenRouter, OpenAI and local OpenAI-compatible
+# servers all use different base URLs and model identifiers.
+LLM_BASE_URL = env_str("LLM_BASE_URL", "")
+LLM_MODEL = env_str("LLM_MODEL", "")
 LLM_TIMEOUT = env_int("LLM_TIMEOUT_SECONDS", 60)
 LLM_MAX_TOKENS = env_int("LLM_MAX_TOKENS", 1200)
 LLM_MAX_RETRIES = env_int("LLM_MAX_RETRIES", 2)
@@ -263,6 +265,13 @@ if TESTING:
 
     # Deterministic hashing embeddings: no model download, no network.
     EMBEDDING_PROVIDER = "hashing"
+    # The test suite is always offline and deterministic: a developer .env
+    # with a real LLM key must never trigger paid network calls from tests.
+    # Individual tests opt in with override_settings() and a mocked HTTP layer.
+    LLM_PROVIDER = "disabled"
+    LLM_API_KEY = ""
+    LLM_BASE_URL = ""
+    LLM_MODEL = ""
     # Local vector store instead of ChromaDB: no native service dependency.
     VECTOR_BACKEND = "local"
     # Uploaded source never touches the developer's data directory.

@@ -1,9 +1,13 @@
 """The four agents: grounded output, validated citations, no fabrication."""
 from __future__ import annotations
 
-from django.test import TestCase
+import re
+import uuid
+from unittest import mock
 
-from apps.digital_twin.models import SourceFile, Symbol
+from django.test import TestCase, override_settings
+
+from apps.digital_twin.models import CodeChunk, SourceFile, Symbol
 from apps.intelligence.models import AgentRun, ChatMessage, GeneratedDocument, ImpactReport
 from apps.intelligence.orchestration import (
     OrchestrationError,
@@ -366,6 +370,368 @@ class GroundingTests(AgentTestBase):
         )
         self.assertEqual(valid, [])
         self.assertEqual(len(dropped), 1)
+
+
+def _llm_response(content: str, status_code: int = 200):
+    response = mock.Mock()
+    response.status_code = status_code
+    response.json.return_value = {
+        "choices": [{"message": {"content": content}}]
+    }
+    return response
+
+
+@override_settings(
+    LLM_PROVIDER="openai-compatible",
+    LLM_BASE_URL="https://llm.example.test/v1",
+    LLM_API_KEY="test-key",
+    LLM_MODEL="test/model",
+)
+class LLMIntegrationTests(AgentTestBase):
+    """Configured-provider path with a mocked HTTP layer (no network)."""
+
+    def test_chat_uses_configured_model_snapshot_evidence_and_citations(self):
+        from django.test import Client
+
+        from apps.intelligence.models import ChatMessage
+        from apps.intelligence.retrieval import RetrievalService
+
+        question = "Where is the invoice total calculated?"
+        chunks, _notes = RetrievalService(
+            self.project, self.snapshot
+        ).retrieve(question, k=None, expand_graph=True)
+        self.assertTrue(chunks)
+        valid_id = chunks[0].chunk_id
+        fabricated_id = "00000000-0000-0000-0000-000000000000"
+        answer = (
+            "The invoice total is calculated in billing/invoice.py "
+            f"[chunk:{valid_id}] and elsewhere [chunk:{fabricated_id}]."
+        )
+
+        client = Client()
+        client.force_login(self.user)
+        with mock.patch(
+            "apps.intelligence.providers.requests.post",
+            return_value=_llm_response(answer),
+        ) as post:
+            response = client.post(
+                f"/projects/{self.project.pk}/chat/",
+                {"question": question},
+                headers={"X-Requested-With": "XMLHttpRequest"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        message = response.json()["message"]
+        self.assertEqual(message["status"], ChatMessage.Status.OK)
+        self.assertIn("invoice total is calculated", message["content"])
+        self.assertEqual(message["meta"]["source"], "llm")
+        self.assertEqual(message["meta"]["provider"], "openai-compatible")
+        self.assertFalse(message["meta"]["deterministic"])
+        self.assertEqual(
+            [c["chunk_id"] for c in message["citations"]], [valid_id]
+        )
+        self.assertTrue(
+            any("rejected" in note for note in message["meta"]["limitations"])
+        )
+
+        stored = ChatMessage.objects.get(pk=message["id"])
+        self.assertEqual(stored.status, ChatMessage.Status.OK)
+        self.assertEqual(stored.meta["source"], "llm")
+        run = AgentRun.objects.get(pk=stored.meta["run_id"])
+        self.assertEqual(run.provider, "openai-compatible")
+        self.assertEqual(run.model, "test/model")
+        self.assertFalse(run.deterministic)
+
+        self.assertEqual(post.call_count, 1)
+        args, kwargs = post.call_args
+        self.assertEqual(
+            args[0], "https://llm.example.test/v1/chat/completions"
+        )
+        self.assertEqual(
+            kwargs["headers"]["Authorization"], "Bearer test-key"
+        )
+        payload = kwargs["json"]
+        self.assertEqual(payload["model"], "test/model")
+        self.assertFalse(payload["stream"])
+        user_prompt = payload["messages"][1]["content"]
+        self.assertIn(f'<chunk id="{valid_id}"', user_prompt)
+        self.assertIn("invoice", user_prompt.lower())
+        self.assertIn("Question: " + question, user_prompt)
+
+    def test_chat_provider_error_is_shown_without_extractive_fallback(self):
+        from django.test import Client
+
+        from apps.intelligence.models import ChatMessage
+
+        client = Client()
+        client.force_login(self.user)
+        failure = mock.Mock(status_code=401)
+        with mock.patch(
+            "apps.intelligence.providers.requests.post",
+            return_value=failure,
+        ) as post:
+            response = client.post(
+                f"/projects/{self.project.pk}/chat/",
+                {"question": "Where is the invoice total calculated?"},
+                headers={"X-Requested-With": "XMLHttpRequest"},
+            )
+
+        self.assertEqual(response.status_code, 200)
+        message = response.json()["message"]
+        self.assertEqual(message["status"], ChatMessage.Status.ERROR)
+        self.assertEqual(message["citations"], [])
+        self.assertIn("LLM provider error", message["content"])
+        self.assertIn("rejected the API key", message["content"])
+        self.assertNotIn("Repository evidence for", message["content"])
+        self.assertFalse(message["meta"]["deterministic"])
+        self.assertEqual(message["meta"]["provider"], "openai-compatible")
+        self.assertEqual(post.call_count, 1)
+
+        stored = ChatMessage.objects.get(pk=message["id"])
+        run = AgentRun.objects.get(pk=stored.meta["run_id"])
+        self.assertEqual(run.status, AgentRun.Status.FAILED)
+        self.assertEqual(run.provider, "openai-compatible")
+        self.assertEqual(run.model, "test/model")
+        self.assertFalse(run.deterministic)
+        self.assertIn("rejected the API key", run.error_summary)
+
+    def test_incomplete_provider_configuration_errors_instead_of_falling_back(self):
+        from django.test import Client
+
+        from apps.intelligence.models import ChatMessage
+
+        client = Client()
+        client.force_login(self.user)
+        with self.settings(
+            LLM_PROVIDER="openai-compatible",
+            LLM_BASE_URL="",
+            LLM_API_KEY="",
+            LLM_MODEL="",
+        ):
+            info = provider_info()
+            self.assertFalse(info["configured"])
+            for name in ("LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL"):
+                self.assertIn(name, info["note"])
+            with mock.patch(
+                "apps.intelligence.providers.requests.post"
+            ) as post:
+                response = client.post(
+                    f"/projects/{self.project.pk}/chat/",
+                    {"question": "Where is the invoice total calculated?"},
+                    headers={"X-Requested-With": "XMLHttpRequest"},
+                )
+        self.assertEqual(post.call_count, 0)
+        self.assertEqual(response.status_code, 200)
+        message = response.json()["message"]
+        self.assertEqual(message["status"], ChatMessage.Status.ERROR)
+        self.assertIn("Provider not configured", message["content"])
+        self.assertIn("LLM_MODEL", message["content"])
+        self.assertNotIn("Repository evidence for", message["content"])
+        self.assertEqual(message["citations"], [])
+        self.assertFalse(message["meta"]["deterministic"])
+        self.assertEqual(message["meta"]["provider"], "openai-compatible")
+
+    def test_prompt_contains_only_this_project_snapshot_evidence(self):
+        from apps.ingestion.services.pipeline import run_ingestion_job
+        from apps.projects.services import project_service
+
+        foreign_zip = build_zip(
+            {
+                "secret_foreign.py": (
+                    b"SECRET_FOREIGN_MARKER = 'do-not-leak-other-project'\n\n"
+                    b"def foreign_secret():\n"
+                    b"    return SECRET_FOREIGN_MARKER\n"
+                ),
+                "requirements.txt": b"requests==2.31.0\n",
+            }
+        )
+        other_user = make_user("llm-other")
+        foreign_project, foreign_job = project_service.create_project(
+            other_user,
+            {
+                "name": "foreign-secret",
+                "source_type": "zip",
+                "archive": zip_upload("foreign.zip", foreign_zip),
+            },
+        )
+        run_ingestion_job(str(foreign_job.pk))
+
+        with mock.patch(
+            "apps.intelligence.providers.requests.post",
+            return_value=_llm_response("Answer without citations."),
+        ) as post:
+            result = run_agent(
+                "repository_qa",
+                self.user,
+                self.project,
+                self.snapshot,
+                {
+                    "question": "Where is the invoice total calculated?",
+                    "history": [],
+                },
+            )
+
+        self.assertEqual(result.status, "ok")
+        self.assertEqual(result.data["source"], "llm")
+        self.assertEqual(post.call_count, 1)
+        user_prompt = post.call_args.kwargs["json"]["messages"][1]["content"]
+        self.assertNotIn("SECRET_FOREIGN_MARKER", user_prompt)
+        self.assertNotIn("secret_foreign.py", user_prompt)
+        self.assertNotIn("foreign-secret", user_prompt)
+        evidence_ids = set(
+            re.findall(r'<chunk id="([^"]+)"', user_prompt)
+        )
+        self.assertTrue(evidence_ids)
+        own_ids = set(
+            CodeChunk.objects.filter(
+                snapshot=self.snapshot, pk__in=evidence_ids
+            ).values_list("pk", flat=True)
+        )
+        self.assertEqual(own_ids, {uuid.UUID(i) for i in evidence_ids})
+        self.assertFalse(
+            CodeChunk.objects.filter(
+                snapshot=foreign_project.active_snapshot,
+                pk__in=evidence_ids,
+            ).exists()
+        )
+
+    def test_documentation_llm_draft_and_citations(self):
+        def fake_post(url, **kwargs):
+            user_prompt = kwargs["json"]["messages"][1]["content"]
+            match = re.search(r'<chunk id="([^"]+)"', user_prompt)
+            self.assertIsNotNone(match, "documentation prompt has evidence")
+            return _llm_response(
+                "# LLM project documentation\n\n"
+                f"Generated overview [chunk:{match.group(1)}]."
+            )
+
+        with mock.patch(
+            "apps.intelligence.providers.requests.post",
+            side_effect=fake_post,
+        ) as post:
+            result = run_agent(
+                "documentation",
+                self.user,
+                self.project,
+                self.snapshot,
+                {"scope": "project", "target": ""},
+            )
+
+        self.assertEqual(result.status, "ok")
+        self.assertFalse(result.deterministic)
+        self.assertEqual(result.provider, "openai-compatible")
+        document = GeneratedDocument.objects.get(
+            pk=result.data["document_id"]
+        )
+        self.assertFalse(document.deterministic)
+        self.assertIn("LLM project documentation", document.markdown)
+        self.assertTrue(
+            any(citation.get("chunk_id") for citation in document.citations)
+        )
+        self.assertEqual(post.call_count, 1)
+        self.assertEqual(
+            post.call_args.kwargs["json"]["model"], "test/model"
+        )
+
+    def test_code_understanding_llm_explanation(self):
+        def fake_post(url, **kwargs):
+            user_prompt = kwargs["json"]["messages"][1]["content"]
+            match = re.search(r'<chunk id="([^"]+)"', user_prompt)
+            self.assertIsNotNone(match)
+            return _llm_response(
+                "This file calculates invoice totals "
+                f"[chunk:{match.group(1)}]."
+            )
+
+        with mock.patch(
+            "apps.intelligence.providers.requests.post",
+            side_effect=fake_post,
+        ) as post:
+            result = run_agent(
+                "code_understanding",
+                self.user,
+                self.project,
+                self.snapshot,
+                {"kind": "file", "target": "billing/invoice.py"},
+            )
+
+        self.assertEqual(result.status, "ok")
+        self.assertFalse(result.deterministic)
+        self.assertEqual(result.provider, "openai-compatible")
+        self.assertIn("calculates invoice totals", result.data["explanation"])
+        self.assertTrue(
+            any(citation.get("chunk_id") for citation in result.citations)
+        )
+        self.assertEqual(post.call_count, 1)
+        self.assertEqual(
+            post.call_args.kwargs["json"]["model"], "test/model"
+        )
+
+    def test_change_impact_llm_narrative(self):
+        with mock.patch(
+            "apps.intelligence.providers.requests.post",
+            return_value=_llm_response(
+                "Verify billing/invoice.py callers first."
+            ),
+        ) as post:
+            result = run_agent(
+                "change_impact",
+                self.user,
+                self.project,
+                self.snapshot,
+                {
+                    "target_kind": "file",
+                    "target_key": "billing/tax.py",
+                    "proposed_change": "Change apply_tax rounding",
+                    "depth": "",
+                },
+            )
+
+        self.assertEqual(result.status, "ok")
+        self.assertFalse(result.deterministic)
+        self.assertEqual(result.provider, "openai-compatible")
+        self.assertIn(
+            "Verify billing/invoice.py callers first.",
+            result.data["narrative"],
+        )
+        report = ImpactReport.objects.get(pk=result.data["report_id"])
+        self.assertFalse(report.deterministic)
+        self.assertEqual(post.call_count, 1)
+        payload = post.call_args.kwargs["json"]
+        self.assertEqual(payload["model"], "test/model")
+        self.assertEqual(payload["max_tokens"], 500)
+
+    def test_change_impact_llm_failure_keeps_deterministic_report(self):
+        failure = mock.Mock(status_code=401)
+        with mock.patch(
+            "apps.intelligence.providers.requests.post",
+            return_value=failure,
+        ):
+            result = run_agent(
+                "change_impact",
+                self.user,
+                self.project,
+                self.snapshot,
+                {
+                    "target_kind": "file",
+                    "target_key": "billing/tax.py",
+                    "proposed_change": "Change apply_tax rounding",
+                    "depth": "",
+                },
+            )
+
+        self.assertEqual(result.status, "ok")
+        self.assertTrue(result.deterministic)
+        self.assertEqual(result.provider, "deterministic")
+        report = ImpactReport.objects.get(pk=result.data["report_id"])
+        self.assertTrue(report.deterministic)
+        self.assertNotIn("narrative", report.findings)
+        self.assertTrue(
+            any(
+                "LLM narrative unavailable" in note
+                for note in result.limitations
+            )
+        )
 
 
 class CycleImpactTests(TestCase):

@@ -41,7 +41,7 @@ class CodeUnderstandingAgent(BaseAgent):
                 f"{len(invalid)} reference(s) failed validation and were dropped."
             )
 
-        deterministic = ctx.deterministic
+        deterministic = True
         explanation = facts
         chunk_citations: list[dict] = []
 
