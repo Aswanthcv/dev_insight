@@ -58,6 +58,18 @@ class DocumentationAgentTests(AgentTestBase):
         self.assertTrue(doc.markdown.strip())
         self.assertEqual(doc.status, GeneratedDocument.Status.READY)
 
+    def test_project_documentation_summary_includes_description_and_readme(self):
+        result = run_agent(
+            "documentation", self.user, self.project, self.snapshot,
+            {"scope": "project", "target": ""},
+        )
+        doc = GeneratedDocument.objects.get(pk=result.data["document_id"])
+        self.assertIn("## Project summary", doc.markdown)
+        self.assertIn("Demo fixture", doc.markdown)
+        self.assertIn("README.md", doc.markdown)
+        self.assertIn("## Repository at a glance", doc.markdown)
+        self.assertIn("## Module structure", doc.markdown)
+
     def test_documentation_is_persisted_and_listed(self):
         run_agent(
             "documentation", self.user, self.project, self.snapshot,
@@ -625,13 +637,31 @@ class LLMIntegrationTests(AgentTestBase):
         )
         self.assertFalse(document.deterministic)
         self.assertIn("LLM project documentation", document.markdown)
+        self.assertIn("## Repository at a glance", document.markdown)
+        self.assertIn("## Module structure", document.markdown)
+        self.assertIn("## Dependencies", document.markdown)
+        self.assertIn("## Source references", document.markdown)
         self.assertTrue(
             any(citation.get("chunk_id") for citation in document.citations)
         )
         self.assertEqual(post.call_count, 1)
-        self.assertEqual(
-            post.call_args.kwargs["json"]["model"], "test/model"
-        )
+        payload = post.call_args.kwargs["json"]
+        self.assertEqual(payload["model"], "test/model")
+        self.assertGreaterEqual(payload["max_tokens"], 2600)
+        user_prompt = payload["messages"][1]["content"]
+        for heading in (
+            "## Short description",
+            "## Purpose and problem solved",
+            "## Key features",
+            "## Who benefits",
+            "## Typical use cases",
+            "## How it works",
+            "## Getting started and usage",
+        ):
+            self.assertIn(heading, user_prompt)
+        self.assertIn("Not stated in the repository evidence", user_prompt)
+        self.assertIn("Inferred from", user_prompt)
+        self.assertIn('file="README.md"', user_prompt)
 
     def test_code_understanding_llm_explanation(self):
         def fake_post(url, **kwargs):

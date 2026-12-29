@@ -23,6 +23,7 @@ Last updated: 2026-12-29
 | **M11** Requirements audit and gap fixes (phase 8) | **done** | Spec-route aliases, retryable cleanup UI/command, embedding provider/model mismatch guard, API-reference availability, Documentation Centre explain integration, external-LLM privacy banners, config budgets; **219 tests pass** |
 | **M12** Real LLM (OpenRouter/OpenAI-compatible) integration (phase 9) | **done** | Explicit endpoint/key/model config, strict chat errors (no silent extractive fallback), LLM-assisted all four agents with validated citations, offline test-suite isolation, mocked LLM integration tests, live OpenRouter QA verified; **227 tests pass** |
 | **M13** Final working web hardening (phase 10) | **done** | Live real-LLM web flow + browser **126/126** at 1440/768/360; WhiteNoise static serving, strict secret guard, `.dockerignore` (keeps `.env` out of images), Compose env forwarding/strict empty LLM defaults/healthcheck; production gunicorn + `DEBUG=False` smoke with real OpenRouter chat; **229 tests pass** |
+| **M14** Richer project documentation (phase 11) | **done** | Project docs add description/purpose/key features/beneficiaries/use cases/how it works/getting started narrative from README+description evidence (2600+ token budget), deterministic facts/tables always appended, deterministic Project summary + README excerpt, grounded-text rules; live OpenRouter generation verified; **230 tests pass** |
 
 ---
 
@@ -33,13 +34,14 @@ Last updated: 2026-12-29
 | `python manage.py check` | `System check identified no issues (0 silenced).` |
 | `python manage.py makemigrations --check --dry-run` | `No changes detected` |
 | `python manage.py migrate --check` | Exited 0; no pending migrations |
-| `python manage.py test` | **`Ran 229 tests … OK`** (final gate after phase 10) |
+| `python manage.py test` | **`Ran 230 tests … OK`** (final gate after phase 11) |
 | `node --check static/js/*.js` | Clean for all 13 modules |
 | Template compilation | 52/52 compile in DevInsight and standalone export |
 | Live acceptance (2026-12-29) | ZIP-ingested fixture project `ready` rev1: 12 files / 36 symbols / 64 edges / 41 chunks; docs generated, impact report ready, chat session with 5 citations + 5 sources persisted, memory entry created/archived/restored/filtered |
 | Browser: headless Chrome/CDP | final live-workspace sweep **127/127**, Memory parity **65/65**, real-project acceptance **123/123** across 1440/768/360; 0 overflow/console/network errors |
 | Final real-LLM web acceptance (2026-12-29) | Temp fresh DB: ZIP upload → ingestion → real OpenRouter docs/explain/impact/chat + memory + settings flow; browser **126/126** across 1440/768/360 (12 pages, 0 overflow/console/network errors); all four agents LLM-assisted (`deterministic=false`) |
 | Production web smoke (gunicorn, `DEBUG=False`) | `collectstatic` 152 files; login/overview/static CSS+JS via WhiteNoise 200; security headers + CSRF 403 (missing token); `/demo/` 404; real OpenRouter chat OK with citation `billing/invoice.py:23-39` |
+| Richer documentation live check (2026-12-29) | Real OpenRouter generation on `billing-service` rev2 (rolled back): 7 narrative sections + deterministic tables, 28 valid citations, `deterministic=false`, unsupported sections honestly marked "Not stated in the repository evidence." |
 | Live ingestion/lifecycle (Phase 7) | Folder upload, unsafe-folder rejection, public GitHub clone, re-index to rev2, settings update, delete cleanup → **34/34**; post-reindex pages/APIs → **40/40** |
 | Export sync | `/home/aswanth/Downloads/OSMIUM/devinsight_ui` templates/static match except export-only `templates/demo/projects.html`; export `manage.py check` clean |
 
@@ -54,7 +56,7 @@ rows, storage and vectors.
 | Module | Tests | Status |
 |---|---|---|
 | `tests/test_ingestion.py` | 26 | pass |
-| `tests/test_agents.py` | 32 | pass |
+| `tests/test_agents.py` | 33 | pass |
 | `tests/test_demo.py` | 40 | pass |
 | `tests/test_workspace_views.py` | 48 | pass |
 | `tests/test_pages.py` | 13 | pass |
@@ -64,7 +66,7 @@ rows, storage and vectors.
 | `tests/test_access.py` | 8 | pass |
 | `tests/test_git.py` | 7 | pass |
 | `tests/test_javascript.py` | 2 | pass |
-| **Total** | **229** | **pass** |
+| **Total** | **230** | **pass** |
 
 ---
 
@@ -806,6 +808,38 @@ present; `python manage.py test` remains **174 tests OK** (no removal applied).
   clean subprocess.
 - **Final gate:** check clean, no missing migrations, `node --check` clean
   (13 modules), **229 tests OK**.
+
+### Phase 11 — richer project documentation (2026-12-29)
+- **Project doc outline:** with a configured LLM, `_llm_draft` now asks for
+  exact Markdown sections: Short description, Purpose and problem solved, Key
+  features, Who benefits, Typical use cases, How it works, Getting started and
+  usage. Prompt requires evidence citations, labels inferences, and says "Not
+  stated in the repository evidence." for unsupported sections; project scope
+  uses `max_tokens >= 2600` (instead of the global 1200 cap).
+- **Evidence:** project-scope retrieval query includes name/description plus
+  documentation terms with `k=10`; README/docs chunks are prepended so they
+  survive the evidence character budget (matched by source document kind, not
+  chunk kind). The project description is also passed as verified metadata.
+- **Facts preserved:** `_project_facts_block` builds the deterministic
+  Repository at a glance/language/module/components/API/dependencies/limitations/
+  source-reference tables. LLM narrative is composed with these verified tables
+  appended, so model prose never drops structural facts or source references;
+  chunk citations remain validated against retrieved evidence and fabricated
+  ids are rejected.
+- **Deterministic fallback:** `_project_doc` now starts with a Project summary
+  containing the project description and a README/documentation excerpt (or an
+  explicit note when no docs exist), followed by the same facts tables.
+- **Live verification:** real OpenRouter generation on `billing-service` rev2
+  returned all seven narrative headings plus deterministic tables, 6,606 chars,
+  28 valid citations, `deterministic=false`; sections without evidence
+  (use cases, getting started) honestly said "Not stated in the repository
+  evidence."
+- **Tests (+1 → 230):** deterministic summary/README excerpt test; mocked LLM
+  test now asserts all required headings, grounding/inference rules, README
+  evidence `file="README.md"`, `max_tokens >= 2600`, and appended deterministic
+  tables/source references.
+- **Final gate:** check clean, no missing migrations, `node --check` clean
+  (13 modules), **230 tests OK**.
 
 ---
 

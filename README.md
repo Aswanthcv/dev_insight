@@ -10,7 +10,7 @@ chunks, embeddings) and runs four **grounded AI agents** over that snapshot:
 | **Explorer** | Lazy file tree + escaped, line-numbered source viewer with symbol list and "explain this file" action. |
 | **Digital Twin** | Files, symbols, relationships, dependencies, commits and unresolved-reference tables with a node inspector. |
 | **Architecture** | Layered SVG graph with pan/zoom, node detail panel and an accessible relationship table. |
-| **Documentation Centre** | Documentation Agent output persisted per snapshot and scope (project / file / symbol / API reference), Markdown + download, plus inline Code Understanding explanations for file and symbol documents. |
+| **Documentation Centre** | Documentation Agent output persisted per snapshot and scope (project / file / symbol / API reference), Markdown + download, plus inline Code Understanding explanations for file and symbol documents. Project docs include narrative sections (description, purpose, key features, beneficiaries, use cases, how it works, getting started) grounded in README/docs evidence, with deterministic module/component/API/dependency tables always appended. |
 | **Change Impact** | Change Impact Agent: direct and transitive dependents, evidence paths, risk, suggested tests and stated uncertainty. |
 | **AI Chatbot** | Repository QA Agent over retrieval with verified file/line citations and an explicit insufficient-evidence answer. |
 | **Organizational Memory** | Save / edit / search / tag / archive decisions, scoped to the project and used by agents as *recorded decisions*. |
@@ -187,7 +187,7 @@ citations and language composition all have known ground truth.
 python manage.py check                     # system checks
 python manage.py makemigrations --check --dry-run   # no missing migrations
 python manage.py migrate                   # apply migrations
-python manage.py test                      # full test suite (229 tests)
+python manage.py test                      # full test suite (230 tests)
 python manage.py test tests.test_agents    # one module
 python manage.py load_demo                 # seed demo data
 python manage.py runserver                 # dev server
@@ -201,7 +201,7 @@ celery -A config worker --loglevel=info    # production worker
 | `python manage.py check` | `System check identified no issues (0 silenced)` |
 | `python manage.py makemigrations --check --dry-run` | `No changes detected` |
 | `python manage.py migrate --check` | Exited 0; no pending migrations |
-| `python manage.py test` | `Ran 229 tests … OK` |
+| `python manage.py test` | `Ran 230 tests … OK` |
 | `node --check static/js/*.js` | Clean for all 13 modules |
 | Template compilation | 52/52 templates compile in both DevInsight and the standalone export |
 | Live ingestion/lifecycle acceptance | Folder upload, unsafe-folder rejection, public GitHub clone, re-index to rev2, settings save and exact-name delete cleanup → **34/34** checks; post-reindex section/API sweep → **40/40** |
@@ -249,6 +249,19 @@ Change Impact keep their deterministic structural output and state the LLM
 failure in their limitations; Change Impact's narrative is optional. The test
 suite forces LLM mode off so a developer `.env` with a real key never triggers
 network calls from tests.
+
+**Richer project documentation:** when an LLM is configured, project-scope
+documentation adds narrative sections — short description, purpose and problem
+solved, key features, who benefits, typical use cases, how it works, and getting
+started/usage — synthesised from README/documentation chunks, the project
+description, docstrings, routes and manifests. Claims must cite validated
+evidence; unsupported sections say "Not stated in the repository evidence" and
+inferences are labelled. The deterministic repository tables and source
+references are always appended, so model prose never drops structural facts.
+Without an LLM, the deterministic document includes a Project summary with the
+project description and a README excerpt. For best results, fill the project
+description in Settings and include a `README.md` describing purpose, audience
+and usage.
 
 Privacy: only the retrieved evidence chunks (bounded by
 `LLM_EVIDENCE_CHAR_BUDGET`) are sent to that endpoint, quoted as data inside a
@@ -337,7 +350,7 @@ Production notes:
    Celery; Compose provides the production services (documented, not executed
    in this environment).
 3. **Browser smoke checks are not part of the automated test suite** — every
-   endpoint and flow is covered by the Django test client (229 tests), and the
+   endpoint and flow is covered by the Django test client (230 tests), and the
    UI was exercised with headless Chrome/CDP at 1440/768/360 during
    development; no Playwright suite is bundled.
 4. **Private repositories are out of scope** (per MASTER_PROMPT); only public
@@ -386,7 +399,7 @@ templates/       server-rendered Django templates: workspace shell, 8 sections,
                  auth pages and the /demo/ preview
 static/css/      design-system tokens/components + workspace shell and parity styles
 static/js/       vanilla JS modules (no framework, no build step)
-tests/           229 tests: ingestion, agents, demo preview, pages, access,
+tests/           230 tests: ingestion, agents, demo preview, pages, access,
                  memory, projects, security, git, javascript, workspace views
 fixtures/demo_project/  known-good demo repository
 DevInsight/      reference specification documents
@@ -399,13 +412,13 @@ its export-only `templates/demo/projects.html` customization intact.
 
 ## 10. Test suite
 
-`python manage.py test` runs 229 tests (about 20–60 seconds depending on
+`python manage.py test` runs 230 tests (about 20–60 seconds depending on
 machine load):
 
 | Module | Tests | Covers |
 |---|---|---|
 | `tests/test_ingestion.py` | 26 | pipeline success, symbols/edges/evidence, deps, chunks, metrics, embeddings, re-index, traversal/symlink/empty/bad-zip rejection, GitHub URL rules |
-| `tests/test_agents.py` | 32 | all four agents, citations, insufficient evidence, cross-project isolation, cycles, chat, provider privacy note, embedding-metadata mismatch, mocked LLM integration for every agent (model/evidence prompt, validated citations, provider/config errors without extractive fallback) |
+| `tests/test_agents.py` | 33 | all four agents, citations, insufficient evidence, cross-project isolation, cycles, chat, provider privacy note, embedding-metadata mismatch, mocked LLM integration for every agent (model/evidence prompt, validated citations, provider/config errors without extractive fallback), richer project-documentation outline + README-backed summary |
 | `tests/test_demo.py` | 40 | `/demo/` hub, styleguide and all nine sections are sample-data-only, GET-only, no login and zero DB queries |
 | `tests/test_workspace_views.py` | 48 | live workspace shell/Overview/Settings states and actions; Explorer, Digital Twin, Architecture, Documentation (API reference + explain action), Change Impact, Chat and Memory parity; AJAX, CSRF, validation and ownership contracts |
 | `tests/test_pages.py` | 13 | every section renders for the owner, metrics, explorer/tree/graph APIs, login required |

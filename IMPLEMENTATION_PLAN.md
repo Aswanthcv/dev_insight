@@ -437,3 +437,37 @@ and `manage.py test` → **`Ran 219 tests … OK`**.
 - **Remaining deviations:** Docker Compose itself could not be launched here
   (no Docker daemon); the gunicorn/WhiteNoise production path it wraps was
   verified directly. SQLite/eager Celery remain the local defaults.
+
+## 12. Richer project documentation (Phase 11, 2026-12-29)
+
+- **Narrative sections:** project-scope LLM drafting now requests exact
+  headings — Short description, Purpose and problem solved, Key features, Who
+  benefits, Typical use cases, How it works, Getting started and usage — with a
+  project-scope `max_tokens` floor of 2600. Prompt rules require grounding in
+  structural facts + evidence, label inferences, forbid invented features/users,
+  require `[chunk:<id>]` citations, and require "Not stated in the repository
+  evidence." where evidence is missing.
+- **Evidence selection:** project scope uses `k=10` with a query built from
+  project name, description, summary and documentation terms; README/docs chunks
+  (source files of kind document, prioritised readme/docs paths) are prepended
+  to retrieval results so they survive `LLM_EVIDENCE_CHAR_BUDGET`. Project
+  description is passed as verified metadata.
+- **Verified facts preserved:** deterministic `_project_facts_block` (Repository
+  at a glance, language breakdown, module structure, key components, API
+  endpoints, dependencies, limitations, source references) is appended after
+  the LLM narrative; model citations are validated against retrieved chunks and
+  fabricated ids rejected as before.
+- **Deterministic mode:** `_project_doc` opens with a Project summary containing
+  the project description and a README/documentation excerpt (or a clear
+  no-docs note), then the deterministic facts tables.
+- **Live verification:** real OpenRouter call on `billing-service` rev2 produced
+  all 7 narrative sections + tables (6,606 chars, 28 valid citations,
+  `deterministic=false`); unsupported use-case/getting-started sections said
+  "Not stated in the repository evidence."
+- **Tests (+1 → 230):** summary/README excerpt deterministic test and expanded
+  mocked LLM assertions (outline headings, grounding rules, README evidence,
+  token budget, preserved tables/references).
+- **Final gate:** `manage.py check` clean; `makemigrations --check --dry-run`
+  clean; `migrate --check` clean; `node --check` clean; `manage.py test` →
+  **`Ran 230 tests … OK`**. No templates/static changed (standalone export
+  unchanged).
