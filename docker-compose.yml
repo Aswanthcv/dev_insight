@@ -1,9 +1,11 @@
 # DevInsight production-style stack: PostgreSQL, Redis, web and worker.
 #
+#   cp .env.example .env   # set a random DJANGO_SECRET_KEY and passwords
 #   docker compose up --build
 #
 # Local development does not require this file: SQLite + eager Celery are the
-# documented default (see README).
+# documented default (see README). Static files are collected during the image
+# build and served by WhiteNoise inside gunicorn.
 services:
   db:
     image: postgres:16-alpine
@@ -36,6 +38,11 @@ services:
       DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
       DJANGO_CSRF_TRUSTED_ORIGINS: ${DJANGO_CSRF_TRUSTED_ORIGINS:-http://localhost:8000}
+      DJANGO_SECURE_SSL_REDIRECT: ${DJANGO_SECURE_SSL_REDIRECT:-False}
+      DJANGO_SESSION_COOKIE_SECURE: ${DJANGO_SESSION_COOKIE_SECURE:-False}
+      DJANGO_CSRF_COOKIE_SECURE: ${DJANGO_CSRF_COOKIE_SECURE:-False}
+      DJANGO_SECURE_HSTS_SECONDS: ${DJANGO_SECURE_HSTS_SECONDS:-0}
+      DEVINSIGHT_DEMO_UI: ${DEVINSIGHT_DEMO_UI:-False}
       POSTGRES_DB: ${POSTGRES_DB:-devinsight}
       POSTGRES_USER: ${POSTGRES_USER:-devinsight}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devinsight}
@@ -46,13 +53,28 @@ services:
       DEVINSIGHT_DATA_ROOT: /app/data
       DEVINSIGHT_CHROMA_DIR: /app/data/chroma
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-sentence-transformers}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-384}
       VECTOR_BACKEND: ${VECTOR_BACKEND:-chroma}
       LLM_PROVIDER: ${LLM_PROVIDER:-disabled}
       LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_BASE_URL: ${LLM_BASE_URL:-https://api.openai.com/v1}
-      LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-60}
+      LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-1200}
+      LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+      LLM_EVIDENCE_CHAR_BUDGET: ${LLM_EVIDENCE_CHAR_BUDGET:-7000}
+      LLM_TEMPERATURE: ${LLM_TEMPERATURE:-0.1}
+      QA_MIN_RELEVANCE: ${QA_MIN_RELEVANCE:-0.25}
+      AI_RATE_LIMIT_PER_MINUTE: ${AI_RATE_LIMIT_PER_MINUTE:-30}
     volumes:
       - appdata:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/accounts/login/', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     depends_on:
       db:
         condition: service_healthy
@@ -63,6 +85,9 @@ services:
     build: .
     command: celery -A config worker --loglevel=info --concurrency=2
     environment:
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-change-me-in-production}
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-False}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
       POSTGRES_DB: ${POSTGRES_DB:-devinsight}
       POSTGRES_USER: ${POSTGRES_USER:-devinsight}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-devinsight}
@@ -73,6 +98,8 @@ services:
       DEVINSIGHT_DATA_ROOT: /app/data
       DEVINSIGHT_CHROMA_DIR: /app/data/chroma
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-sentence-transformers}
+      EMBEDDING_MODEL: ${EMBEDDING_MODEL:-sentence-transformers/all-MiniLM-L6-v2}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-384}
       VECTOR_BACKEND: ${VECTOR_BACKEND:-chroma}
     volumes:
       - appdata:/app/data

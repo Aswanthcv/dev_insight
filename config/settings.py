@@ -47,6 +47,9 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    # Serves collected static files in production (gunicorn/Docker); the dev
+    # server still serves them directly while DEBUG=True.
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -120,7 +123,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # --------------------------------------------------------------------------- #
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STATIC_ROOT = BASE_DIR / "staticfiles"
+STATIC_ROOT = Path(env_str("DJANGO_STATIC_ROOT", str(BASE_DIR / "staticfiles")))
 
 # Private repository content is stored outside of any public URL space and is
 # only served through authenticated, ownership-checked views.
@@ -213,9 +216,14 @@ CSRF_COOKIE_SECURE = env_bool("DJANGO_CSRF_COOKIE_SECURE", False)
 SECURE_HSTS_SECONDS = env_int("DJANGO_SECURE_HSTS_SECONDS", 0)
 if not DEBUG:
     # Fail fast in production when the placeholder secret is still in use.
-    if SECRET_KEY.startswith("dev-insecure"):
+    _secret = SECRET_KEY.strip()
+    _placeholder_markers = ("dev-insecure", "change-me", "changeme", "replace-me")
+    if len(_secret) < 32 or any(
+        marker in _secret.lower() for marker in _placeholder_markers
+    ):
         raise RuntimeError(
-            "DJANGO_SECRET_KEY must be set to a unique value when DEBUG is off."
+            "DJANGO_SECRET_KEY must be a unique random value (32+ characters) "
+            "when DEBUG is off."
         )
 
 # --------------------------------------------------------------------------- #

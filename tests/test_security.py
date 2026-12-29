@@ -254,3 +254,45 @@ class AuthFlowTests(TestCase):
         response = Client().get(reverse("accounts:login"))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Sign in")
+
+
+class ProductionSettingsTests(TestCase):
+    """Production guards and static serving are verified in a clean process."""
+
+    def _import_settings(self, secret):
+        import os
+        import subprocess
+        import sys
+
+        from django.conf import settings as django_settings
+
+        env = os.environ.copy()
+        env["DJANGO_DEBUG"] = "False"
+        env["DJANGO_SECRET_KEY"] = secret
+        env["DJANGO_ALLOWED_HOSTS"] = "localhost"
+        env.pop("DJANGO_SETTINGS_MODULE", None)
+        return subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import config.settings as s; "
+                "print(s.DEBUG); "
+                "print('whitenoise.middleware.WhiteNoiseMiddleware' in s.MIDDLEWARE)",
+            ],
+            cwd=str(django_settings.BASE_DIR),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+
+    def test_production_rejects_placeholder_secret(self):
+        result = self._import_settings("change-me-to-a-random-secret-key")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("DJANGO_SECRET_KEY must be a unique random value", result.stderr)
+
+    def test_production_accepts_random_secret_with_static_middleware(self):
+        result = self._import_settings("x" * 48)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        lines = result.stdout.strip().splitlines()
+        self.assertEqual(lines[-2:], ["False", "True"])

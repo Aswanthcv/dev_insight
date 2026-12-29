@@ -140,6 +140,7 @@ every key with its default. The ones you are most likely to change:
 | `EMBEDDING_PROVIDER` | `sentence-transformers` | `hashing` = deterministic offline embedder. |
 | `VECTOR_BACKEND` | `chroma` | `local` = NumPy store, no ChromaDB service. |
 | `LLM_PROVIDER` | `disabled` | `openai-compatible` + `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` to enable an LLM (all three required). |
+| `DJANGO_STATIC_ROOT` | `./staticfiles` | Destination for `collectstatic`; served by WhiteNoise under gunicorn. |
 | `AI_RATE_LIMIT_PER_MINUTE` | `30` | Per-user, per-agent-task limit. |
 | `QA_MIN_RELEVANCE` | `0.25` | Minimum retrieval score before a QA answer is claimed. |
 
@@ -186,7 +187,7 @@ citations and language composition all have known ground truth.
 python manage.py check                     # system checks
 python manage.py makemigrations --check --dry-run   # no missing migrations
 python manage.py migrate                   # apply migrations
-python manage.py test                      # full test suite (227 tests)
+python manage.py test                      # full test suite (229 tests)
 python manage.py test tests.test_agents    # one module
 python manage.py load_demo                 # seed demo data
 python manage.py runserver                 # dev server
@@ -200,7 +201,7 @@ celery -A config worker --loglevel=info    # production worker
 | `python manage.py check` | `System check identified no issues (0 silenced)` |
 | `python manage.py makemigrations --check --dry-run` | `No changes detected` |
 | `python manage.py migrate --check` | Exited 0; no pending migrations |
-| `python manage.py test` | `Ran 227 tests … OK` |
+| `python manage.py test` | `Ran 229 tests … OK` |
 | `node --check static/js/*.js` | Clean for all 13 modules |
 | Template compilation | 52/52 templates compile in both DevInsight and the standalone export |
 | Live ingestion/lifecycle acceptance | Folder upload, unsafe-folder rejection, public GitHub clone, re-index to rev2, settings save and exact-name delete cleanup → **34/34** checks; post-reindex section/API sweep → **40/40** |
@@ -277,12 +278,23 @@ docker compose up --build     # PostgreSQL + Redis + web + worker
 ```
 
 `docker-compose.yml` runs migrations on web start; the worker consumes
-`ingestion.run_ingestion_job` from Redis while the web process serves HTTP.
+`ingestion.run_ingestion_job` from Redis while the web process (gunicorn, 3
+workers) serves HTTP. Static files are collected at image build time and served
+by WhiteNoise, so no separate nginx/static volume is required. `.dockerignore`
+keeps `.env`, `venv/`, `data/` and other local artefacts out of the image.
+The web service healthcheck probes `/accounts/login/`.
+
 Production notes:
 
+- In production (`DJANGO_DEBUG=False`) the app refuses to start with a
+  placeholder/weak `DJANGO_SECRET_KEY`; generate a random 32+ character value.
 - Terminate TLS in front of the app and set `DJANGO_SECURE_SSL_REDIRECT=True`,
   `DJANGO_SESSION_COOKIE_SECURE=True`, `DJANGO_CSRF_COOKIE_SECURE=True` and
-  `DJANGO_SECURE_HSTS_SECONDS=31536000`.
+  `DJANGO_SECURE_HSTS_SECONDS=31536000`. Compose forwards these variables,
+  `DEVINSIGHT_DEMO_UI` and the LLM/embedding/retrieval budgets from `.env`.
+- Compose defaults `LLM_BASE_URL` and `LLM_MODEL` to empty (like settings), so
+  enabling `LLM_PROVIDER=openai-compatible` requires all three LLM values
+  explicitly; it never injects a hidden provider/model.
 - `DEVINSIGHT_DATA_ROOT` must be a persistent volume shared by `web` and
   `worker` (the compose file mounts `appdata` on both).
 - ChromaDB persists under `DEVINSIGHT_CHROMA_DIR` in the same volume.
@@ -325,7 +337,7 @@ Production notes:
    Celery; Compose provides the production services (documented, not executed
    in this environment).
 3. **Browser smoke checks are not part of the automated test suite** — every
-   endpoint and flow is covered by the Django test client (227 tests), and the
+   endpoint and flow is covered by the Django test client (229 tests), and the
    UI was exercised with headless Chrome/CDP at 1440/768/360 during
    development; no Playwright suite is bundled.
 4. **Private repositories are out of scope** (per MASTER_PROMPT); only public
@@ -340,7 +352,9 @@ Production notes:
    fallback keeps the platform fully usable offline.
 8. **`docker compose` was not executed** in this environment (no Docker
    daemon), so the Compose file is provided as configuration, not as a
-   verified run.
+   verified run. The production web path it wraps was verified directly with
+   gunicorn + `DJANGO_DEBUG=False` + WhiteNoise + `collectstatic` and a real
+   OpenRouter chat request.
 9. **Spec-compatible route aliases** — the canonical project-list and add-project
    routes remain `/` and `/new/` (existing links, tests and the README workflow);
    `/projects/`, `/projects/new/` and `/projects/<project_id>/settings/` are also
@@ -372,7 +386,7 @@ templates/       server-rendered Django templates: workspace shell, 8 sections,
                  auth pages and the /demo/ preview
 static/css/      design-system tokens/components + workspace shell and parity styles
 static/js/       vanilla JS modules (no framework, no build step)
-tests/           227 tests: ingestion, agents, demo preview, pages, access,
+tests/           229 tests: ingestion, agents, demo preview, pages, access,
                  memory, projects, security, git, javascript, workspace views
 fixtures/demo_project/  known-good demo repository
 DevInsight/      reference specification documents
@@ -385,7 +399,7 @@ its export-only `templates/demo/projects.html` customization intact.
 
 ## 10. Test suite
 
-`python manage.py test` runs 227 tests (about 20–60 seconds depending on
+`python manage.py test` runs 229 tests (about 20–60 seconds depending on
 machine load):
 
 | Module | Tests | Covers |
@@ -398,7 +412,7 @@ machine load):
 | `tests/test_access.py` | 8 | cross-owner 404s (never 403), file content, document download, snapshot-scoped search |
 | `tests/test_memory.py` | 10 | create/edit/search/tag/archive, escaping, cross-project 404 |
 | `tests/test_projects.py` | 25 | create from ZIP/folder, traversal rejection, job status, re-index, retry, spec-route aliases, deletion of rows + storage, read-only source removal, tracked cleanup failures and retry, external-LLM privacy banner |
-| `tests/test_security.py` | 16 | CSRF enforcement, HTML escaping, secret-file skipping, rate limits, error pages, auth flow |
+| `tests/test_security.py` | 18 | CSRF enforcement, HTML escaping, secret-file skipping, rate limits, error pages, auth flow, production placeholder-secret rejection and WhiteNoise static middleware |
 | `tests/test_git.py` | 7 | local clone mechanics, clone failure, honest network errors, public-only GitHub URL validation, failed re-index keeps the active snapshot |
 | `tests/test_javascript.py` | 2 | JS module call-graph sanity: no module calls a helper that only exists in another page's script |
 

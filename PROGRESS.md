@@ -22,6 +22,7 @@ Last updated: 2026-12-29
 | **M10** Ingestion-source + lifecycle acceptance (phase 7) | **done** | Live folder upload, unsafe-path rejection, public GitHub clone, re-index to rev2, settings update, exact-name delete cleanup; acceptance **34/34**, post-reindex pages/APIs **40/40**, 208 tests pass |
 | **M11** Requirements audit and gap fixes (phase 8) | **done** | Spec-route aliases, retryable cleanup UI/command, embedding provider/model mismatch guard, API-reference availability, Documentation Centre explain integration, external-LLM privacy banners, config budgets; **219 tests pass** |
 | **M12** Real LLM (OpenRouter/OpenAI-compatible) integration (phase 9) | **done** | Explicit endpoint/key/model config, strict chat errors (no silent extractive fallback), LLM-assisted all four agents with validated citations, offline test-suite isolation, mocked LLM integration tests, live OpenRouter QA verified; **227 tests pass** |
+| **M13** Final working web hardening (phase 10) | **done** | Live real-LLM web flow + browser **126/126** at 1440/768/360; WhiteNoise static serving, strict secret guard, `.dockerignore` (keeps `.env` out of images), Compose env forwarding/strict empty LLM defaults/healthcheck; production gunicorn + `DEBUG=False` smoke with real OpenRouter chat; **229 tests pass** |
 
 ---
 
@@ -32,11 +33,13 @@ Last updated: 2026-12-29
 | `python manage.py check` | `System check identified no issues (0 silenced).` |
 | `python manage.py makemigrations --check --dry-run` | `No changes detected` |
 | `python manage.py migrate --check` | Exited 0; no pending migrations |
-| `python manage.py test` | **`Ran 227 tests … OK`** (final gate after phase 9) |
+| `python manage.py test` | **`Ran 229 tests … OK`** (final gate after phase 10) |
 | `node --check static/js/*.js` | Clean for all 13 modules |
 | Template compilation | 52/52 compile in DevInsight and standalone export |
 | Live acceptance (2026-12-29) | ZIP-ingested fixture project `ready` rev1: 12 files / 36 symbols / 64 edges / 41 chunks; docs generated, impact report ready, chat session with 5 citations + 5 sources persisted, memory entry created/archived/restored/filtered |
 | Browser: headless Chrome/CDP | final live-workspace sweep **127/127**, Memory parity **65/65**, real-project acceptance **123/123** across 1440/768/360; 0 overflow/console/network errors |
+| Final real-LLM web acceptance (2026-12-29) | Temp fresh DB: ZIP upload → ingestion → real OpenRouter docs/explain/impact/chat + memory + settings flow; browser **126/126** across 1440/768/360 (12 pages, 0 overflow/console/network errors); all four agents LLM-assisted (`deterministic=false`) |
+| Production web smoke (gunicorn, `DEBUG=False`) | `collectstatic` 152 files; login/overview/static CSS+JS via WhiteNoise 200; security headers + CSRF 403 (missing token); `/demo/` 404; real OpenRouter chat OK with citation `billing/invoice.py:23-39` |
 | Live ingestion/lifecycle (Phase 7) | Folder upload, unsafe-folder rejection, public GitHub clone, re-index to rev2, settings update, delete cleanup → **34/34**; post-reindex pages/APIs → **40/40** |
 | Export sync | `/home/aswanth/Downloads/OSMIUM/devinsight_ui` templates/static match except export-only `templates/demo/projects.html`; export `manage.py check` clean |
 
@@ -55,13 +58,13 @@ rows, storage and vectors.
 | `tests/test_demo.py` | 40 | pass |
 | `tests/test_workspace_views.py` | 48 | pass |
 | `tests/test_pages.py` | 13 | pass |
-| `tests/test_security.py` | 16 | pass |
+| `tests/test_security.py` | 18 | pass |
 | `tests/test_projects.py` | 25 | pass |
 | `tests/test_memory.py` | 10 | pass |
 | `tests/test_access.py` | 8 | pass |
 | `tests/test_git.py` | 7 | pass |
 | `tests/test_javascript.py` | 2 | pass |
-| **Total** | **227** | **pass** |
+| **Total** | **229** | **pass** |
 
 ---
 
@@ -762,6 +765,47 @@ present; `python manage.py test` remains **174 tests OK** (no removal applied).
   `billing-service` snapshot rev2 (rolled-back transaction) returned an
   OpenAI-written answer citing `billing/invoice.py:23-39` and `34-35`
   (`source=llm`, `provider=openai-compatible`, `deterministic=false`).
+
+### Phase 10 — final working web hardening (2026-12-29)
+- **Live real-LLM web flow:** on a fresh temp DB (`/tmp/opencode/final_web*`,
+  separate SQLite + data root, real `.env` OpenRouter key), logged in, uploaded
+  the demo ZIP through `/new/`, waited for ingestion, generated documentation
+  (LLM), called explain (LLM), created an impact report (LLM narrative), asked
+  chat (LLM, citations), created a memory entry and saved settings. All four
+  agents returned `provider=openai-compatible`, `deterministic=false`.
+- **Browser acceptance:** headless Chrome/CDP at 1440/768/360 against that
+  live server — **126/126**: all 12 pages render with markers, no horizontal
+  overflow, no console/page errors, no failed requests; real UI chat submit
+  replaced the typing placeholder with a grounded LLM answer + source chips;
+  explorer tree, twin inspector, architecture SVG, doc citations, impact
+  citations and memory drawer all interactive. (The first run's 3 failures were
+  the test harness counting the typing placeholder; wait condition fixed.)
+- **Production fixes:**
+  - Added `whitenoise==6.12.0` + `WhiteNoiseMiddleware`; static files collected
+    by Dockerfile are served by gunicorn without nginx. `STATIC_ROOT` is
+    env-overridable via `DJANGO_STATIC_ROOT`.
+  - Added `.dockerignore` excluding `.env`, `.env.*` (except `.env.example`),
+    `venv/`, `data/`, `staticfiles/`, git and caches so the real API key is
+    never baked into an image.
+  - Hardened the production secret guard: when `DEBUG=False`, reject
+    placeholders (`dev-insecure`, `change-me`, `changeme`, `replace-me`) and
+    secrets under 32 characters, not just the `dev-insecure` prefix.
+  - Docker Compose: forward TLS cookie/HSTS envs, `DEVINSIGHT_DEMO_UI`, LLM
+    budgets/model/temperature, embedding model/dim; changed `LLM_BASE_URL`
+    and `LLM_MODEL` defaults to empty (no hidden OpenAI defaults); gave the
+    worker consistent `DJANGO_DEBUG`/`DJANGO_SECRET_KEY` env; added web
+    healthcheck against `/accounts/login/`.
+  - Added `staticfiles/` to `.gitignore`.
+- **Production smoke:** `collectstatic` (152 files) + gunicorn 2 workers,
+  `DJANGO_DEBUG=False`, temp static root, fresh random secret: login 200,
+  static CSS/JS 200 (`text/css` / JS), security headers present, `/demo/` 404,
+  missing-CSRF chat POST 403, and a real OpenRouter chat request returned
+  `source=llm`/`deterministic=false` with `billing/invoice.py:23-39` citation.
+- **Tests (+2 → 229):** `ProductionSettingsTests` verify placeholder secret
+  rejection and acceptance of a random secret with WhiteNoise middleware in a
+  clean subprocess.
+- **Final gate:** check clean, no missing migrations, `node --check` clean
+  (13 modules), **229 tests OK**.
 
 ---
 

@@ -402,3 +402,38 @@ and `manage.py test` → **`Ran 219 tests … OK`**.
 - **Final gate:** `manage.py check` clean; `makemigrations --check --dry-run`
   clean; `migrate --check` clean; `node --check` clean; `manage.py test` →
   **`Ran 227 tests … OK`**.
+
+## 11. Final working web (Phase 10, 2026-12-29)
+
+- **Real-LLM live flow:** fresh temp DB + temp data root with the real
+  OpenRouter `.env`; ZIP upload → ingestion → LLM documentation, explain,
+  impact report, chat, memory and settings all succeeded through the real
+  HTTP forms/endpoints. Headless Chrome/CDP sweep: **126/126** checks across
+  12 pages at 1440/768/360 (markers, no overflow, no console/network errors,
+  typing-placeholder → LLM answer replacement, citations, drawers, inspector).
+- **Production static files:** added pinned `whitenoise==6.12.0` and
+  `WhiteNoiseMiddleware`; `collectstatic` output is served by gunicorn.
+  `STATIC_ROOT` honours `DJANGO_STATIC_ROOT`; `staticfiles/` is git-ignored.
+- **Image safety:** added `.dockerignore` excluding `.env`, local virtualenvs,
+  runtime data, caches and build output so the real API key cannot be baked into
+  the image.
+- **Production secret guard:** with `DEBUG=False`, reject placeholder markers
+  (`dev-insecure`, `change-me`, `changeme`, `replace-me`) and secrets shorter
+  than 32 characters at startup.
+- **Compose wiring:** forwards TLS/cookie/HSTS, demo flag, LLM budgets and
+  embedding model/dim into web/worker; `LLM_BASE_URL`/`LLM_MODEL` default to
+  empty (strict config); worker receives the same `DJANGO_DEBUG` /
+  `DJANGO_SECRET_KEY`; web healthcheck probes `/accounts/login/`.
+- **Production smoke:** `collectstatic` copied 152 files; gunicorn with
+  `DJANGO_DEBUG=False` served login/overview/static CSS+JS (200), security
+  headers, CSRF rejection (403) and `/demo/` disabled (404); a real OpenRouter
+  chat over HTTP returned `source=llm`, `deterministic=false` and citation
+  `billing/invoice.py:23-39`.
+- **Tests (+2 → 229):** production settings guard and WhiteNoise middleware
+  verified in a clean subprocess.
+- **Final gate:** `manage.py check` clean; `makemigrations --check --dry-run`
+  clean; `migrate --check` clean; `node --check` clean (13 modules);
+  `manage.py test` → **`Ran 229 tests … OK`**.
+- **Remaining deviations:** Docker Compose itself could not be launched here
+  (no Docker daemon); the gunicorn/WhiteNoise production path it wraps was
+  verified directly. SQLite/eager Celery remain the local defaults.

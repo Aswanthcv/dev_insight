@@ -26,3 +26,4 @@ bleach==6.4.0
 # Production services (Docker Compose / Linux)
 psycopg[binary]==3.3.8
 gunicorn==27.0.1
+whitenoise==6.12.0
