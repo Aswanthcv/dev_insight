@@ -19,6 +19,7 @@ Last updated: 2026-12-29
 | **M7** Verification, accessibility, docs, deployment | **done** | 208 tests, README, `.env.example`, `.gitignore`, pinned `requirements.txt`, Dockerfile + Compose, demo command, this log |
 | **M8** UI-first redesign + live adoption (phase 5) | **done** | Sample-data preview of all 9 sections in `/demo/`, shared `static/css/workspace.css` + `static/js/workspace.js`, live parity for all eight workspace sections with real data, forms, dialogs, drawers and job polling; 208 tests pass |
 | **M9** Release hardening + live acceptance (phase 6) | **done** | README/IMPLEMENTATION_PLAN reconciled, real ZIP project driven end-to-end through all sections (HTTP 62/62, headless Chrome 123/123 at 1440/768/360), export synced, final gate 208 tests pass |
+| **M10** Ingestion-source + lifecycle acceptance (phase 7) | **done** | Live folder upload, unsafe-path rejection, public GitHub clone, re-index to rev2, settings update, exact-name delete cleanup; acceptance **34/34**, post-reindex pages/APIs **40/40**, 208 tests pass |
 
 ---
 
@@ -34,6 +35,7 @@ Last updated: 2026-12-29
 | Template compilation | 52/52 compile in DevInsight and standalone export |
 | Live acceptance (2026-12-29) | ZIP-ingested fixture project `ready` rev1: 12 files / 36 symbols / 64 edges / 41 chunks; docs generated, impact report ready, chat session with 5 citations + 5 sources persisted, memory entry created/archived/restored/filtered |
 | Browser: headless Chrome/CDP | final live-workspace sweep **127/127**, Memory parity **65/65**, real-project acceptance **123/123** across 1440/768/360; 0 overflow/console/network errors |
+| Live ingestion/lifecycle (Phase 7) | Folder upload, unsafe-folder rejection, public GitHub clone, re-index to rev2, settings update, delete cleanup → **34/34**; post-reindex pages/APIs → **40/40** |
 | Export sync | `/home/aswanth/Downloads/OSMIUM/devinsight_ui` templates/static match except export-only `templates/demo/projects.html`; export `manage.py check` clean |
 
 Historical results (2026-12-18): `manage.py load_demo` ingested `billing-service`
@@ -669,6 +671,35 @@ present; `python manage.py test` remains **174 tests OK** (no removal applied).
 - Reviewed and committed the accumulated Phase 2–6 working-tree changes as a
   single release commit (after validating no unrelated/out-of-scope files).
 
+### Phase 7 — ingestion-source & lifecycle acceptance (2026-12-29)
+- Isolated temporary QA database (`/tmp/opencode/phase7.sqlite3`) and server
+  on `127.0.0.1:8767`; fresh `phase7` user; no product code changes required.
+- **Folder upload:** submitted all 12 `fixtures/demo_project` files as
+  multipart folder upload with JSON relative paths; project reached `ready`
+  rev1 with 12 files, 36 symbols, 64 edges, 41 chunks and preserved paths such
+  as `billing/invoice.py`. A second live upload with `directory_paths` set to
+  `["../escape.py"]` was rejected with a form error and created no project.
+- **Public GitHub ingestion:** live `POST /new/` with
+  `https://github.com/pallets/itsdangerous` cloned over HTTPS and completed all
+  8 stages to `ready` rev1; snapshot contained real files, symbols, graph
+  edges, chunks and commit history, with `source_url` recorded correctly.
+- **Re-index lifecycle:** `POST /<id>/reindex/` produced rev2, preserved rev1,
+  kept active snapshot at rev2 with identical counts (12 files / 36 symbols /
+  64 edges), and rendered the two-revision timeline in settings. Generated a
+  documentation artifact on rev2 and swept all live pages + tree/graph APIs
+  against rev2 → **40/40** checks.
+- **Settings:** `POST /<id>/settings/` renamed the folder project to
+  `folder-service-v2` and persisted the new description with success toast.
+- **Deletion cleanup:** wrong confirmation name was rejected with the project
+  still present; exact-name delete of the GitHub project removed project,
+  snapshot, source rows and storage tree, left no unresolved `CleanupRecord`,
+  and removed it from the project list.
+- Phase 7 live acceptance result: **34/34** checks passed.
+- Post-phase verification gate re-run after docs-only edits: `manage.py check`
+  clean, `makemigrations --check --dry-run` → `No changes detected`,
+  `migrate --check` clean, full suite **`Ran 208 tests … OK`**.
+- Documentation-only follow-up committed separately.
+
 ---
 
 ## Known issues / open items
@@ -693,5 +724,6 @@ present; `python manage.py test` remains **174 tests OK** (no removal applied).
    documented path).
 3. Optional: seed command variants (empty project, failed job) for demos of
    empty/error states.
-4. Optional: verify GitHub ingestion with a live network clone and document
-   any provider-specific rate limits.
+
+Live public GitHub ingestion was verified on 2026-12-29 (Phase 7) against
+`https://github.com/pallets/itsdangerous`.

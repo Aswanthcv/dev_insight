@@ -183,6 +183,7 @@ Reference requirements: `DevInsight/MASTER_PROMPT.md`, `DevInsight/ARCHITECTURE.
 | Live workspace shell, Overview states (ready/processing/failed/draft), Settings form/timeline/history/dialogs, real POSTs and CSRF | `tests/test_workspace_views.py` |
 | Live Explorer, Digital Twin and Architecture parity (presentation model, APIs, inspector/drawers, escaping) | `tests/test_workspace_views.py` |
 | Live Documentation, Change Impact, AI Chatbot and Memory parity (real artifacts, citations/sources, AJAX/JSON contracts, validation, CSRF and ownership) | `tests/test_workspace_views.py` |
+| Live folder upload, public GitHub clone, re-index, settings update and deletion cleanup | recorded in PROGRESS.md (Phase 7) |
 | check / makemigrations / migrate / test | recorded in PROGRESS.md |
 
 **Actual results (2026-12-18):** `check` → 0 issues; `makemigrations --check
@@ -302,3 +303,33 @@ and 123/123 browser checks.
   templates compile, and the full suite reports **`Ran 208 tests … OK`**.
 - **Working tree:** all completed Phase 2–6 changes committed together after
   review as the release commit; `/demo/` files and tests remain untouched.
+
+## 8. Ingestion-source and lifecycle acceptance (Phase 7, 2026-12-29)
+
+- **All three input paths exercised live** on an isolated temporary QA database
+  and server, using a fresh user:
+  - **Folder upload:** multipart submission of all 12 `fixtures/demo_project`
+    files with JSON relative paths produced a `ready` revision 1 with 12 files,
+    36 symbols, 64 edges and 41 chunks, preserving nested paths such as
+    `billing/invoice.py`.
+  - **Unsafe folder path rejection:** a live upload containing `../escape.py`
+    returned the form error and created no project.
+  - **Public GitHub clone:** `https://github.com/pallets/itsdangerous` cloned
+    over HTTPS into a `ready` revision 1 with real files, symbols, graph edges,
+    semantic chunks and commit history recorded from the repository.
+- **Lifecycle operations exercised live:**
+  - Re-indexed the folder project through `POST /<id>/reindex/`; revision 2
+    became active while revision 1 was preserved, with identical file/symbol/
+    edge counts (12/36/64); settings timeline showed both revisions.
+  - Generated documentation on the re-indexed snapshot (persisted on rev2 with
+    sanitized `#doc-body` and citations); all live sections and tree/graph APIs
+    rendered against rev2 (40/40 checks).
+  - Saved project settings via POST (renamed project + description persisted
+    with success toast).
+  - Tested exact-name delete gating (wrong name rejected, project preserved)
+    then deleted the GitHub project: all rows, storage tree and vectors were
+    removed with no unresolved `CleanupRecord`; project list updated.
+- **Result:** Phase 7 acceptance **34/34**, post-reindex pages/APIs **40/40**;
+  no product code changes were required. Full suite remains **208 tests OK**,
+  `manage.py check` clean and no pending migrations. Documentation-only
+  follow-up committed separately.

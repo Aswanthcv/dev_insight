@@ -198,11 +198,12 @@ celery -A config worker --loglevel=info    # production worker
 | `python manage.py test` | `Ran 208 tests … OK` |
 | `node --check static/js/*.js` | Clean for all 13 modules |
 | Template compilation | 52/52 templates compile in both DevInsight and the standalone export |
+| Live ingestion/lifecycle acceptance | Folder upload, unsafe-folder rejection, public GitHub clone, re-index to rev2, settings save and exact-name delete cleanup → **34/34** checks; post-reindex section/API sweep → **40/40** |
 
 Headless-Chrome/CDP browser sweeps additionally verified the live workspace at
 1440/768/360 (final parity 127/127, live acceptance 123/123) with no horizontal
 overflow, console exceptions or failed requests. See `PROGRESS.md` for the
-full chronological log and Phase 6 acceptance evidence.
+full chronological log and Phase 6–7 acceptance evidence.
 
 ## 5. Configuration guides
 
