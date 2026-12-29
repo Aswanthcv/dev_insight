@@ -253,7 +253,7 @@
             <tbody>
               {% for item in settings.cleanup_failures %}
               <tr>
-                <td class="pv-nowrap">{{ item.target }} <span class="pv-job-hint" style="margin:0">· {{ item.created }}</span></td>
+                <td class="pv-nowrap">{{ item.target }} <span class="pv-job-hint pv-job-hint--inline">· {{ item.created }}</span></td>
                 <td class="ds-table__path">{{ item.collection }}</td>
                 <td class="ds-table__num">{{ item.attempts }}</td>
                 <td>{{ item.error }}</td>

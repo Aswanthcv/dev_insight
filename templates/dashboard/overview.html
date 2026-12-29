@@ -100,7 +100,7 @@
     {% endfor %}
   </ol>
 
-  <p class="pv-inline-note" style="margin:18px 0 0"><span>Next step:</span> <a href="{{ new_project_url }}">create a project from a source</a> or review <a href="{{ settings_url }}">project settings</a>. The workspace fills in automatically once the first snapshot finishes.</p>
+  <p class="pv-inline-note pv-inline-note--spaced"><span>Next step:</span> <a href="{{ new_project_url }}">create a project from a source</a> or review <a href="{{ settings_url }}">project settings</a>. The workspace fills in automatically once the first snapshot finishes.</p>
 </section>
 {% else %}
 <div class="pv-flow"{% if overview.active_job %} data-job-poll="{{ overview.active_job.status_url }}"{% endif %}>
@@ -159,14 +159,14 @@
       {% endif %}
 
       {% if overview.state == "failed" and overview.primary_failed_job %}
-      <div class="ds-callout ds-callout--danger" role="alert" style="margin-top:16px">
+      <div class="ds-callout ds-callout--danger pv-error-callout" role="alert">
         {% include "includes/icon.html" with name="alert-triangle" %}
         <div>
           <p class="ds-callout__title">Revision {{ overview.primary_failed_job.revision }} failed{% if overview.primary_failed_job.stage != "Failed" %} at {{ overview.primary_failed_job.stage|lower }}{% endif %}</p>
           <p>{{ overview.primary_failed_job.error|default:"The pipeline stopped before recording a detail." }}</p>
           <p>Attempt {{ overview.primary_failed_job.attempts }} · failed {{ overview.primary_failed_job.finished_ago }} · <a href="{{ settings_url }}#history">Full ingestion history</a></p>
           {% if overview.primary_failed_job.can_retry_now %}
-          <form class="pv-retry-form" method="post" action="{{ overview.primary_failed_job.retry_url }}" style="margin-top:10px">
+          <form class="pv-retry-form pv-retry-form--spaced" method="post" action="{{ overview.primary_failed_job.retry_url }}">
             {% csrf_token %}
             <button class="ds-btn ds-btn--primary ds-btn--sm" type="submit">
               {% include "includes/icon.html" with name="refresh" %}

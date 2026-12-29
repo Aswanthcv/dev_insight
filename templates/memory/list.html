@@ -77,7 +77,7 @@
     </a>
     <a class="ds-btn ds-btn--secondary" href="{% url 'projects:settings' project.pk %}">Project settings</a>
   </div>
-  <p class="pv-inline-note" style="margin:18px 0 0"><span>Good to know:</span> you can record decisions before any snapshot exists, and they stay with the project as it grows.</p>
+  <p class="pv-inline-note pv-inline-note--spaced"><span>Good to know:</span> you can record decisions before any snapshot exists, and they stay with the project as it grows.</p>
 </section>
 
 <section class="ds-card pv-memory-draft-note" aria-labelledby="memory-draft-agents-title">
@@ -124,7 +124,7 @@
     <div class="pv-memory-toolbar__row">
       <div class="ds-input-wrap pv-memory-search">
         <span class="ds-input-icon" aria-hidden="true">{% include "includes/icon.html" with name="search" %}</span>
-        <input class="ds-input ds-input--sm" id="id_q" name="q" type="search" value="{{ memory.query }}" placeholder="Search decisions, rationale, tags or author" autocomplete="off" spellcheck="false" aria-label="Search memory entries" data-memory-search>
+        <input class="ds-input ds-input--sm" id="id_q" name="q" type="search" value="{{ memory.query }}" placeholder="Search decisions or tags" autocomplete="off" spellcheck="false" aria-label="Search memory entries" data-memory-search>
       </div>
       <div class="ds-segmented ds-segmented--sm" role="group" aria-label="Filter by status">
         <a class="ds-segmented__btn{% if memory.status == 'active' %} is-active{% endif %}" href="?status=active{% if memory.active_tag %}&amp;tag={{ memory.active_tag|urlencode }}{% endif %}{% if memory.query %}&amp;q={{ memory.query|urlencode }}{% endif %}" data-memory-status="active" role="button" aria-pressed="{% if memory.status == 'active' %}true{% else %}false{% endif %}">Active <span class="pv-memory-seg-count" data-memory-status-count="active">{{ memory.counts.active }}</span></a>
@@ -267,7 +267,7 @@
   </div>
   <div class="ds-dialog__body" data-memory-detail-body></div>
   <div class="ds-dialog__foot pv-drawer-foot pv-memory-drawer__foot">
-    <a class="ds-btn ds-btn--ghost ds-btn--sm" href="#" data-memory-detail-page>Open full record</a>
+    <a class="ds-btn ds-btn--ghost ds-btn--sm" href="" data-memory-detail-page hidden>Open full record</a>
     <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-memory-detail-edit>Edit</button>
     <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-memory-detail-toggle>Archive</button>
     <button type="button" class="ds-btn ds-btn--primary ds-btn--sm pv-memory-drawer__close" data-dialog-close>Close</button>

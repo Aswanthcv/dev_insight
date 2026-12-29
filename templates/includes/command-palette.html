@@ -1,6 +1,7 @@
 <dialog class="pw-palette" id="command-palette" aria-labelledby="command-palette-title">
   <div class="pw-palette__bar">
     <span class="pw-palette__icon" aria-hidden="true">{% include "includes/icon.html" with name="search" %}</span>
+    <label class="ds-visually-hidden" for="command-palette-input">Quick jump to a page, project or action</label>
     <input type="search" class="pw-palette__input" id="command-palette-input" placeholder="Jump to a page, project or action…" autocomplete="off" spellcheck="false" aria-controls="command-palette-results" aria-describedby="command-palette-hint">
     <kbd class="pw-palette__esc">Esc</kbd>
   </div>

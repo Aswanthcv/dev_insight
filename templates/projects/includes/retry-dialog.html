@@ -18,7 +18,7 @@
           <p>{{ job.error|default:"The pipeline stopped before recording a detail." }}</p>
         </div>
       </div>
-      <p id="retry-dialog-desc-{{ job.id }}" style="margin:0">A retry re-runs the pipeline for <strong>Revision {{ job.revision }}</strong> using the stored source, and records another attempt in the ingestion history.</p>
+      <p class="pv-dialog-note" id="retry-dialog-desc-{{ job.id }}">A retry re-runs the pipeline for <strong>Revision {{ job.revision }}</strong> using the stored source, and records another attempt in the ingestion history.</p>
       <ul class="pv-check-list">
         <li>{% include "includes/icon.html" with name="check" %}<span>Revision {{ job.revision }} is built again from the stored source</span></li>
         <li>{% include "includes/icon.html" with name="check" %}<span>{% if project.active_snapshot %}Revision {{ project.active_snapshot.revision }} keeps serving the workspace throughout{% else %}The workspace opens when analysis finishes{% endif %}</span></li>

@@ -11,7 +11,7 @@
   <div class="ds-dialog__body">
     <form class="pv-stack" id="reindex-form" method="post" action="{% url 'projects:reindex' project.pk %}">
       {% csrf_token %}
-      <p style="margin:0">Re-indexing rebuilds the digital twin, documentation and vector index from the same source.{% if project.active_snapshot %} The workspace keeps serving Revision {{ project.active_snapshot.revision }} while the new snapshot builds.{% endif %}</p>
+      <p class="pv-dialog-note">Re-indexing rebuilds the digital twin, documentation and vector index from the same source.{% if project.active_snapshot %} The workspace keeps serving Revision {{ project.active_snapshot.revision }} while the new snapshot builds.{% endif %}</p>
       <ul class="pv-check-list">
         <li>{% include "includes/icon.html" with name="check" %}<span>A fresh snapshot is built {% if project.active_snapshot %}alongside Revision {{ project.active_snapshot.revision }}{% else %}from the stored source{% endif %}</span></li>
         <li>{% include "includes/icon.html" with name="check" %}<span>The active snapshot switches only when the new one is ready</span></li>

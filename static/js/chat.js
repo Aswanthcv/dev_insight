@@ -412,6 +412,11 @@
       scroll.scrollTop = scroll.scrollHeight;
     }
 
+    function scrollToTop() {
+      if (!scroll) return;
+      scroll.scrollTop = 0;
+    }
+
     function setHistoryOpen(open) {
       if (!historyPanel || !historyToggle) return;
       historyPanel.hidden = !open;
@@ -463,7 +468,7 @@
       if (window.matchMedia && window.matchMedia('(max-width: 720px)').matches) {
         setHistoryOpen(false);
       }
-      scrollToBottom();
+      scrollToTop();
     }
 
     function startNewConversation() {
@@ -675,7 +680,7 @@
       setHistoryOpen(false);
     }
     resizeComposer();
-    scrollToBottom();
+    scrollToTop();
   }
 
   initChat();

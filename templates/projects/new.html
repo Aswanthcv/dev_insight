@@ -4,7 +4,6 @@
 {% block title %}Add project · DevInsight{% endblock %}
 
 {% block content %}
-{% include "includes/provider_banner.html" %}
 <div class="pv-page-head">
   <div class="pv-page-head__main">
     <p class="pv-eyebrow">Workspace · New project</p>
@@ -18,6 +17,8 @@
     </a>
   </div>
 </div>
+
+{% include "includes/provider_banner.html" %}
 
 <div class="pv-live-form-layout">
   <form method="post" enctype="multipart/form-data" class="ds-card pv-live-form" id="project-create-form" novalidate>

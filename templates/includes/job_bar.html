@@ -19,13 +19,13 @@
     {% endfor %}
   </div>
   <div id="job-error" {% if job.status != 'failed' %}hidden{% endif %}>
-    <div class="ds-callout ds-callout--danger pv-job-error" role="alert" style="margin-top:10px">
+    <div class="ds-callout ds-callout--danger pv-job-error pv-job-error--spaced" role="alert">
       {% include "includes/icon.html" with name="alert-triangle" %}
       <div>
         <p class="ds-callout__title">Ingestion failed</p>
         <p id="job-error-text">{{ job.error_summary|default:"No detail captured."|truncatechars:400 }}</p>
         {% if job.can_retry %}
-        <form method="post" action="{% url 'projects:job-retry' job.project_id job.pk %}" class="pv-retry-form" style="margin-top:10px">
+        <form method="post" action="{% url 'projects:job-retry' job.project_id job.pk %}" class="pv-retry-form pv-retry-form--spaced">
           {% csrf_token %}
           <button class="ds-btn ds-btn--secondary ds-btn--sm" type="submit">{% include "includes/icon.html" with name="refresh" %} Retry ingestion</button>
         </form>

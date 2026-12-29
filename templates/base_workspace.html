@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="{% static 'css/playful.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
-<body class="ds-body pv-body">
+<body class="ds-body pv-body {% block body_class %}{% endblock %}">
 <a class="ds-skip-link" href="#main-content">Skip to content</a>
 
 <div class="pv-app">

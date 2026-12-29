@@ -150,7 +150,7 @@
         <tbody>
           {% for record in cleanup_failures %}
           <tr>
-            <td class="pv-nowrap">{{ record.get_target_display }} <span class="pv-job-hint" style="margin:0">· {{ record.created_at|date:"M j, H:i" }}</span></td>
+            <td class="pv-nowrap">{{ record.get_target_display }} <span class="pv-job-hint pv-job-hint--inline">· {{ record.created_at|date:"M j, H:i" }}</span></td>
             <td class="ds-table__path pv-mono pv-small">{{ record.project_id }}</td>
             <td class="ds-table__num">{{ record.attempts }}</td>
             <td>{{ record.error }}</td>

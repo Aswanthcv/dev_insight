@@ -205,7 +205,10 @@
     function setDetailPageLink(entry) {
       if (!detailDialog) return;
       var link = one('[data-memory-detail-page]', detailDialog);
-      if (link) link.setAttribute('href', entry.detailUrl || '#');
+      if (!link) return;
+      var url = entry && entry.detailUrl ? entry.detailUrl : '';
+      link.setAttribute('href', url);
+      link.hidden = !url;
     }
 
     function openMemoryDetail(id) {

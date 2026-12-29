@@ -877,6 +877,15 @@ class LiveDigitalTwinParityTests(TestCase):
         self.assertContains(plain, 'data-explorer-pane="code"')
         self.assertContains(plain, 'data-explorer-pane="detail"')
         self.assertContains(plain, 'id="explorer-pane-label"')
+        for needle in (
+            'data-file-total="',
+            'data-icon-sprite',
+            'data-detail-toggle',
+            'id="explorer-pane-detail"',
+            'aria-expanded="true"',
+        ):
+            with self.subTest(needle=needle):
+                self.assertContains(plain, needle)
 
         selected = self.client.get(url, {"file": "billing/invoice.py", "line": 10})
         self.assertEqual(selected.status_code, 200)
@@ -893,6 +902,8 @@ class LiveDigitalTwinParityTests(TestCase):
             'data-symbol-link',
             'id="L10"',
             "class Invoice",
+            'data-code-top',
+            "pv-explorer-full",
         ):
             with self.subTest(needle=needle):
                 self.assertContains(selected, needle)
@@ -2087,6 +2098,7 @@ class LiveMemoryParityTests(TestCase):
             'data-memory-count',
             'data-memory-new',
             'id="memory-detail-drawer"',
+            'data-memory-detail-page hidden',
             'id="memory-form-dialog"',
             'data-memory-form',
             "How agents use memory",

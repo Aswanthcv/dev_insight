@@ -11,7 +11,7 @@
   <div class="ds-dialog__body">
     <form class="pv-stack" id="delete-form" method="post" action="{% url 'projects:delete' project.pk %}">
       {% csrf_token %}
-      <p id="delete-dialog-desc" style="margin:0">Deleting this project removes every snapshot, uploaded source file, generated document, chat session and memory entry. This action cannot be undone.</p>
+      <p class="pv-dialog-note" id="delete-dialog-desc">Deleting this project removes every snapshot, uploaded source file, generated document, chat session and memory entry. This action cannot be undone.</p>
       <div class="ds-field">
         <label class="ds-label" for="delete-confirm">Type <strong>{{ project.name }}</strong> to confirm</label>
         <input class="ds-input" id="delete-confirm" name="confirm" type="text" autocomplete="off" spellcheck="false" data-confirm-input data-confirm-value="{{ project.name }}" aria-describedby="delete-confirm-hint" required autofocus>
