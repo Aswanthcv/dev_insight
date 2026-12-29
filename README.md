@@ -59,6 +59,31 @@ products such as analytics dashboards, notifications, issue trackers, team
 collaboration, code editing/PR generation, CI/CD or deployment tooling.
 Described features should stay within the behaviour listed above.
 
+## Workspace UI and routes
+
+Every live page is rendered through the shared workspace shell
+(`templates/base_workspace.html`): project-aware sidebar, project switcher,
+breadcrumbs, active navigation, mobile drawer, command palette, toasts, native
+dialog/drawer primitives and job polling. It shares the responsive design
+system and vanilla-JS helpers with the sample-data `/demo/` preview. Auth pages
+use `base_auth.html`; the old `base.html` shell is retired. No frontend
+framework or Node build step is used.
+
+| Route | Page |
+|---|---|
+| `/` | Projects list (cards, status, running-job polling) |
+| `/new/` | Add project (ZIP, folder upload or public GitHub URL) |
+| `/projects/<project_id>/overview/` | Overview (ready / processing / failed / draft states) |
+| `/projects/<project_id>/explorer/` | Explorer (lazy tree, source viewer, symbols, explain file) |
+| `/projects/<project_id>/twin/` | Digital Twin tables and node inspector |
+| `/projects/<project_id>/architecture/` | Architecture graph, filters, node detail and relationship table |
+| `/projects/<project_id>/documentation/` | Documentation Centre (generate/regenerate, citations, download) |
+| `/projects/<project_id>/impact/` | Change Impact compose form and saved reports |
+| `/projects/<project_id>/chat/` | AI Chatbot sessions, citations and source drawer |
+| `/projects/<project_id>/memory/` | Organizational Memory (search, tags, status, dialogs, archive/restore) |
+| `/<project_id>/settings/` | Project settings (metadata, snapshots, re-index, retry, delete) |
+| `/demo/` | Sample-data-only UI preview (GET-only, no login, zero DB queries) |
+
 ---
 
 ## 1. Prerequisites
@@ -156,21 +181,28 @@ citations and language composition all have known ground truth.
 python manage.py check                     # system checks
 python manage.py makemigrations --check --dry-run   # no missing migrations
 python manage.py migrate                   # apply migrations
-python manage.py test                      # full test suite (117 tests)
+python manage.py test                      # full test suite (208 tests)
 python manage.py test tests.test_agents    # one module
 python manage.py load_demo                 # seed demo data
 python manage.py runserver                 # dev server
 celery -A config worker --loglevel=info    # production worker
 ```
 
-**Verification results (this workspace, 2026-12-18):**
+**Verification results (this workspace, 2026-12-29):**
 
 | Command | Result |
 |---|---|
 | `python manage.py check` | `System check identified no issues (0 silenced)` |
 | `python manage.py makemigrations --check --dry-run` | `No changes detected` |
-| `python manage.py migrate` | `No migrations to apply.` (9 app migrations applied) |
-| `python manage.py test` | `Ran 117 tests … OK` |
+| `python manage.py migrate --check` | Exited 0; no pending migrations (9 app migrations applied) |
+| `python manage.py test` | `Ran 208 tests … OK` |
+| `node --check static/js/*.js` | Clean for all 13 modules |
+| Template compilation | 52/52 templates compile in both DevInsight and the standalone export |
+
+Headless-Chrome/CDP browser sweeps additionally verified the live workspace at
+1440/768/360 (final parity 127/127, live acceptance 123/123) with no horizontal
+overflow, console exceptions or failed requests. See `PROGRESS.md` for the
+full chronological log and Phase 6 acceptance evidence.
 
 ## 5. Configuration guides
 
@@ -269,9 +301,10 @@ Production notes:
 2. **No local PostgreSQL/Redis** — verified flows run on SQLite + eager
    Celery; Compose provides the production services (documented, not executed
    in this environment).
-3. **No browser CI here** — pages were smoke-tested by serving the app and
-   exercising every section through the test client (117 tests); no Playwright
-   suite is included.
+3. **Browser smoke checks are not part of the automated test suite** — every
+   endpoint and flow is covered by the Django test client (208 tests), and the
+   UI was exercised with headless Chrome/CDP at 1440/768/360 during
+   development; no Playwright suite is bundled.
 4. **Private repositories are out of scope** (per MASTER_PROMPT); only public
    GitHub repositories are cloned, and only over HTTPS.
 5. **Tree-sitter covers JavaScript/TypeScript**; other languages are browsable
@@ -299,30 +332,38 @@ apps/
                  providers, 4 agents, orchestration, views
   memory/        organisational memory CRUD/search/archive
   dashboard/     overview metrics
-templates/       server-rendered Django templates (base + 8 sections)
-static/css/      tokens, base, components, pages (design system)
+templates/       server-rendered Django templates: workspace shell, 8 sections,
+                 auth pages and the /demo/ preview
+static/css/      design-system tokens/components + workspace shell and parity styles
 static/js/       vanilla JS modules (no framework, no build step)
-tests/           117 tests: ingestion, agents, pages, access, memory,
-                 projects, security, git, javascript
+tests/           208 tests: ingestion, agents, demo preview, pages, access,
+                 memory, projects, security, git, javascript, workspace views
 fixtures/demo_project/  known-good demo repository
 DevInsight/      reference specification documents
 ```
 
+**Standalone UI export:** the sibling `devinsight_ui/` project (when present)
+mirrors `templates/` and `static/` with its own minimal settings and
+`manage.py check`. Sync those two directories when changing UI files, keeping
+its export-only `templates/demo/projects.html` customization intact.
+
 ## 10. Test suite
 
-`python manage.py test` runs 117 tests (about 1–2.5 minutes depending on
+`python manage.py test` runs 208 tests (about 20–60 seconds depending on
 machine load):
 
 | Module | Tests | Covers |
 |---|---|---|
 | `tests/test_ingestion.py` | 26 | pipeline success, symbols/edges/evidence, deps, chunks, metrics, embeddings, re-index, traversal/symlink/empty/bad-zip rejection, GitHub URL rules |
 | `tests/test_agents.py` | 23 | all four agents, citations, insufficient evidence, cross-project isolation, cycles, chat |
+| `tests/test_demo.py` | 40 | `/demo/` hub, styleguide and all nine sections are sample-data-only, GET-only, no login and zero DB queries |
+| `tests/test_workspace_views.py` | 46 | live workspace shell/Overview/Settings states and actions; Explorer, Digital Twin, Architecture, Documentation, Change Impact, Chat and Memory parity; AJAX, CSRF, validation and ownership contracts |
 | `tests/test_pages.py` | 13 | every section renders for the owner, metrics, explorer/tree/graph APIs, login required |
 | `tests/test_access.py` | 8 | cross-owner 404s (never 403), file content, document download, snapshot-scoped search |
 | `tests/test_memory.py` | 10 | create/edit/search/tag/archive, escaping, cross-project 404 |
-| `tests/test_projects.py` | 14 | create from ZIP, traversal rejection, job status, re-index, retry, deletion of rows + storage, read-only source removal, tracked cleanup failures |
+| `tests/test_projects.py` | 17 | create from ZIP/folder, traversal rejection, job status, re-index, retry, deletion of rows + storage, read-only source removal, tracked cleanup failures |
 | `tests/test_security.py` | 16 | CSRF enforcement, HTML escaping, secret-file skipping, rate limits, error pages, auth flow |
-| `tests/test_git.py` | 5 | local clone mechanics, clone failure, honest network errors, failed re-index keeps the active snapshot |
+| `tests/test_git.py` | 7 | local clone mechanics, clone failure, honest network errors, public-only GitHub URL validation, failed re-index keeps the active snapshot |
 | `tests/test_javascript.py` | 2 | JS module call-graph sanity: no module calls a helper that only exists in another page's script |
 
 Test mode is detected in `settings.py` (`manage.py test`) and switches to

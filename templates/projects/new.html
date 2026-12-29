@@ -83,6 +83,7 @@
           <label class="ds-label" for="id_directory_files">Folder files</label>
           <input class="ds-input" type="file" name="directory_files" id="id_directory_files"
                  webkitdirectory directory multiple aria-describedby="directory-hint">
+          {{ form.directory_paths }}
           <p class="ds-hint" id="directory-hint">Your browser selects the folder; the server re-archives it with the same safety checks as a ZIP upload. Up to {{ max_files }} files.</p>
           {% for e in form.directory_files.errors %}<p class="pv-field-error">{{ e }}</p>{% endfor %}
         </div>
@@ -93,7 +94,7 @@
           <label class="ds-label" for="id_github_url">GitHub repository URL</label>
           <input class="ds-input pv-mono-input" type="url" name="github_url" id="id_github_url"
                  placeholder="https://github.com/owner/repo" value="{{ form.github_url.value|default:'' }}" aria-describedby="github-hint">
-          <p class="ds-hint" id="github-hint">Only <code>https://github.com/…</code> is accepted. Credentials are read from environment variables and never stored in the database.</p>
+          <p class="ds-hint" id="github-hint">Only public repositories at <code>https://github.com/owner/repo</code> are cloned. For a private repository, download a ZIP and upload it instead.</p>
           {% for e in form.github_url.errors %}<p class="pv-field-error">{{ e }}</p>{% endfor %}
         </div>
       </div>

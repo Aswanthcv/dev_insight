@@ -1,10 +1,12 @@
 """Project lifecycle: create, re-index, job polling, retry and deletion."""
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase
 from django.urls import reverse
 
@@ -32,6 +34,14 @@ class ProjectLifecycleTests(TestCase):
         self.client = Client()
         self.client.force_login(self.user)
 
+    def test_new_project_github_hint_is_public_only(self):
+        response = self.client.get(reverse("projects:new"))
+        self.assertContains(response, "Only public repositories at")
+        self.assertContains(response, "download a ZIP and upload it instead")
+        self.assertNotContains(
+            response, "Credentials are read from environment variables"
+        )
+
     def test_create_from_zip_via_view(self):
         response = self.client.post(
             reverse("projects:new"),
@@ -50,6 +60,67 @@ class ProjectLifecycleTests(TestCase):
         self.assertEqual(project.owner, self.user)
         self.assertEqual(project.status, Project.Status.READY)
         self.assertIsNotNone(project.active_snapshot)
+
+    def test_create_from_folder_upload_ingests_all_files_with_paths(self):
+        files = [
+            SimpleUploadedFile("sample/README.md", b"# Folder sample\n"),
+            SimpleUploadedFile("sample/src/__init__.py", b""),
+            SimpleUploadedFile("sample/src/app.py", b"def run():\n    return 1\n"),
+            SimpleUploadedFile(
+                "sample/src/util.py", b"from .app import run\n\ndef helper():\n    return run()\n"
+            ),
+        ]
+        response = self.client.post(
+            reverse("projects:new"),
+            {
+                "name": "folder-service",
+                "description": "uploaded folder",
+                "source_type": "directory",
+                "directory_files": files,
+                "directory_paths": json.dumps(
+                    ["README.md", "src/__init__.py", "src/app.py", "src/util.py"]
+                ),
+            },
+        )
+        project = Project.objects.get(name="folder-service")
+        self.assertRedirects(
+            response,
+            reverse("dashboard:overview", args=[project.pk]),
+        )
+        self.assertEqual(project.source_type, Project.SourceType.DIRECTORY)
+        snapshot = project.active_snapshot
+        self.assertIsNotNone(snapshot)
+        stored = set(
+            SourceFile.objects.filter(snapshot=snapshot).values_list(
+                "relative_path", flat=True
+            )
+        )
+        self.assertTrue(
+            {"README.md", "src/__init__.py", "src/app.py", "src/util.py"}.issubset(
+                stored
+            ),
+            stored,
+        )
+        self.assertNotIn("app.py", stored)
+
+    def test_create_from_folder_upload_rejects_unsafe_relative_path(self):
+        files = [SimpleUploadedFile("evil.py", b"print('nope')\n")]
+        staging_root = Path(settings.PRIVATE_ROOT) / "_staging"
+        before = set(staging_root.iterdir()) if staging_root.exists() else set()
+        response = self.client.post(
+            reverse("projects:new"),
+            {
+                "name": "evil-folder",
+                "source_type": "directory",
+                "directory_files": files,
+                "directory_paths": json.dumps(["../escape.py"]),
+            },
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(Project.objects.filter(name="evil-folder").exists())
+        self.assertContains(response, "Path traversal in archive")
+        after = set(staging_root.iterdir()) if staging_root.exists() else set()
+        self.assertEqual(after, before)
 
     def test_create_rejects_traversal_zip(self):
         import io

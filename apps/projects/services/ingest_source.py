@@ -169,11 +169,13 @@ def validate_zip_archive(project_id, uploaded_file) -> StagedInput:
     return StagedInput(source_type="zip", raw_zip=zip_path, warnings=warnings)
 
 
-def validate_directory_upload(project_id, uploaded_files) -> StagedInput:
+def validate_directory_upload(project_id, uploaded_files, relative_paths=None) -> StagedInput:
     """Stage files selected through a browser folder input.
 
-    The client sends each file with its ``webkitRelativePath`` as the
-    multipart filename; paths are re-validated server side.
+    Browsers expose the folder structure through ``webkitRelativePath``; the
+    client mirrors those paths into ``relative_paths`` in the same order as
+    the uploaded files because Django sanitises uploaded filenames to their
+    basename. Paths are re-validated server side before anything is written.
     """
     files = list(uploaded_files)
     if not files:
@@ -183,23 +185,45 @@ def validate_directory_upload(project_id, uploaded_files) -> StagedInput:
             f"Folder contains {len(files)} files; the limit is "
             f"{settings.INGEST_MAX_FILES}."
         )
+    if relative_paths is not None and len(relative_paths) != len(files):
+        raise IngestionValidationError(
+            "Folder upload metadata did not match the selected files."
+        )
     staging = staging_dir_for(project_id)
     root = staging / "src"
     root.mkdir(parents=True, exist_ok=True)
+    root_resolved = root.resolve()
     total = 0
     oversized = 0
-    for uploaded in files:
-        rel = (getattr(uploaded, "name", "") or "").replace("\\", "/")
+    seen_paths: set[str] = set()
+    for index, uploaded in enumerate(files):
+        raw_rel = (
+            relative_paths[index]
+            if relative_paths is not None
+            else (getattr(uploaded, "name", "") or "")
+        )
+        rel = str(raw_rel).replace("\\", "/").strip()
         _reject_unsafe_member(rel)
+        parts = [part for part in rel.split("/") if part not in ("", ".")]
+        if not parts:
+            raise IngestionValidationError(f"Unsafe path in upload: {raw_rel!r}")
+        normalized = "/".join(parts)
+        if normalized in seen_paths:
+            raise IngestionValidationError(
+                f"Folder upload contains duplicate path: {normalized!r}"
+            )
+        seen_paths.add(normalized)
         total += uploaded.size
         if total > settings.INGEST_MAX_ARCHIVE_BYTES:
             raise IngestionValidationError("Folder exceeds the expanded size limit.")
         if uploaded.size > settings.INGEST_MAX_FILE_BYTES:
             oversized += 1
             continue
-        target = (root / rel).resolve()
-        if not str(target).startswith(str(root.resolve())):
-            raise IngestionValidationError(f"Unsafe path in upload: {rel!r}")
+        target = (root / normalized).resolve()
+        try:
+            target.relative_to(root_resolved)
+        except ValueError:
+            raise IngestionValidationError(f"Unsafe path in upload: {raw_rel!r}")
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("wb") as handle:
             for chunk in uploaded.chunks():

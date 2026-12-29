@@ -46,15 +46,14 @@
 </section>
 {% else %}
 
-<form method="get" id="arch-filter" class="ds-card pv-arch-filter">
+<form method="get" id="arch-filter" class="ds-card pv-arch-filter" aria-label="Relationship type filters">
   <span class="pv-arch-filter__label">Edge types</span>
   <input type="hidden" name="types" id="id_types" value="{{ selected_types|join:',' }}">
   <div class="pv-arch-filter__types">
-    {% for t in edge_types %}
+    {% for item in edge_type_filters %}
     <label class="ds-check pv-edge-check">
-      <input type="checkbox" class="edge-type" value="{{ t }}"
-             {% if t in selected_types or not selected_types %}checked{% endif %}>
-      <span class="pv-mono">{{ t }}</span>
+      <input type="checkbox" class="edge-type" value="{{ item.value }}"{% if item.checked %} checked{% endif %}>
+      <span>{{ item.label }} <span class="pv-legend-count">{{ item.count }}</span></span>
     </label>
     {% endfor %}
   </div>
@@ -68,12 +67,46 @@
 
 <div class="pv-live-arch-layout">
   <div class="pv-stack">
-    <section class="ds-card pv-arch-card">
-      <div class="pv-arch-toolbar">
+    <section class="ds-card pv-arch-map-card" aria-label="Architecture map">
+      <div class="pv-arch-legend" aria-label="Legend">
+        <div class="pv-arch-legend__group">
+          <span class="pv-arch-legend__label">Nodes</span>
+          <ul class="pv-arch-legend__list">
+            {% for item in legend_kinds %}
+            <li>
+              <span class="pv-legend-swatch" style="background:{{ item.color }}" aria-hidden="true"></span>
+              {{ item.label }} <span class="pv-legend-count">{{ item.count }}</span>
+            </li>
+            {% empty %}
+            <li>No nodes in this snapshot.</li>
+            {% endfor %}
+          </ul>
+        </div>
+        <div class="pv-arch-legend__group">
+          <span class="pv-arch-legend__label">Links</span>
+          <ul class="pv-arch-legend__list">
+            {% for item in verification_legend %}
+            <li>
+              <span class="pv-legend-line pv-legend-line--{{ item.key }}" aria-hidden="true"></span>
+              {{ item.label }} <span class="pv-legend-count">{{ item.count }}</span>
+            </li>
+            {% empty %}
+            <li>No relationships in this snapshot.</li>
+            {% endfor %}
+          </ul>
+        </div>
+      </div>
+
+      <div class="pv-arch-toolbar" role="group" aria-label="Graph controls">
         <div class="ds-input-wrap pv-arch-search">
           <span class="ds-input-icon" aria-hidden="true">{% include "includes/icon.html" with name="search" %}</span>
           <label class="ds-visually-hidden" for="arch-q">Highlight node</label>
           <input class="ds-input ds-input--sm" type="search" id="arch-q" placeholder="Highlight node…" autocomplete="off">
+        </div>
+        <div class="pv-arch-zoom" role="group" aria-label="Zoom and view controls">
+          <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm ds-btn--icon" id="arch-zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+          <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm ds-btn--icon" id="arch-zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+          <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" id="arch-fit" title="Fit the whole map in view">Fit</button>
         </div>
         <span class="pv-arch-status" id="arch-status" aria-live="polite">Loading graph…</span>
         <button class="ds-btn ds-btn--secondary ds-btn--sm" type="button" id="arch-reset">
@@ -84,17 +117,29 @@
 
       <div class="graph-frame pv-arch-frame" id="arch-frame"
            data-graph-url="{% url 'digital_twin:api-graph' project.pk %}"
-           data-node-url="{% url 'digital_twin:api-node' project.pk %}">
-        <svg class="arch-canvas pv-arch-canvas" id="arch-canvas" role="img"
-             aria-label="Architecture relationship diagram"></svg>
-        <div class="graph-legend pv-arch-legend">
-          <span class="pv-arch-legend__title">Nodes</span>
-          <span class="graph-legend__item pv-legend-item"><span class="graph-legend__swatch pv-legend-swatch" style="background:#6b7280"></span>file</span>
-          <span class="graph-legend__item pv-legend-item"><span class="graph-legend__swatch pv-legend-swatch" style="background:#7c3aed"></span>symbol</span>
-          <span class="graph-legend__item pv-legend-item"><span class="graph-legend__swatch pv-legend-swatch" style="background:#2f5bd0"></span>package</span>
-          <span class="graph-legend__item pv-legend-item"><span class="graph-legend__swatch pv-legend-swatch" style="background:#0e7490"></span>route / external</span>
-          <span class="graph-legend__item pv-legend-item"><span class="graph-legend__swatch pv-legend-swatch" style="background:#b3261e"></span>unresolved</span>
-          <span class="pv-arch-legend__note">— verified · ┄ inferred/unresolved</span>
+           data-node-url="{% url 'digital_twin:api-node' project.pk %}"
+           tabindex="0" role="region" aria-label="Scrollable architecture diagram">
+        <svg class="arch-canvas pv-arch-canvas" id="arch-canvas" role="group"
+             aria-labelledby="arch-svg-title arch-svg-desc" preserveAspectRatio="xMidYMid meet">
+          <title id="arch-svg-title">Architecture map for {{ project.name }}</title>
+          <desc id="arch-svg-desc">Relationship diagram from rev{{ snapshot.revision }}. Use the node list and relationship table for an accessible text view.</desc>
+        </svg>
+      </div>
+      <p class="pv-arch-hint">
+        {% include "includes/icon.html" with name="info" %}
+        Drag to pan when zoomed; use the + and − buttons or Ctrl+scroll to zoom. Select a node to inspect its connections and evidence, or use the relationship table below.
+      </p>
+
+      <div class="pv-arch-mobile" id="arch-mobile">
+        <div class="pv-arch-mobile__head">
+          <h2 class="pv-pane-title">Nodes in this view</h2>
+          <span class="ds-badge ds-badge--outline">Small-screen reading mode</span>
+        </div>
+        <p class="pv-arch-mobile__hint">Graphs are hard to read on small screens. Use this list: tap a node to see its connections and evidence in Node detail.</p>
+        <div class="pv-arch-cards" id="arch-cards"></div>
+        <div class="pv-arch-cards-empty" id="arch-cards-empty" hidden>
+          {% include "includes/icon.html" with name="search" %}
+          <p>No nodes match that search.</p>
         </div>
       </div>
     </section>
@@ -110,6 +155,7 @@
       <div class="ds-card__body pv-card-body--flush">
         <div class="ds-table-wrap pv-table-flush" role="region" aria-label="Relationships" tabindex="0">
           <table class="ds-table pv-data-table">
+            <caption class="ds-visually-hidden">Relationships in rev{{ snapshot.revision }}</caption>
             <thead>
               <tr><th scope="col">Source</th><th scope="col">Type</th><th scope="col">Target</th><th scope="col">Verification</th><th scope="col">Evidence</th></tr>
             </thead>
@@ -117,7 +163,7 @@
               {% for row in table_rows %}
               <tr>
                 <td class="ds-table__path">{{ row.source.label }}</td>
-                <td><span class="ds-badge ds-badge--outline">{{ row.get_type_display }}</span></td>
+                <td><span class="pv-edge-type">{{ row.get_type_display }}</span></td>
                 <td class="ds-table__path">{{ row.target.label }}</td>
                 <td>
                   {% if row.verification == 'verified' %}<span class="ds-badge ds-badge--ok">verified</span>

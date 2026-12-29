@@ -2,7 +2,7 @@
 
 Status legend: **done** (implemented + tested) · **partial** · **not started**
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 
 ---
 
@@ -10,29 +10,37 @@ Last updated: 2026-12-28
 
 | Milestone | Status | Evidence |
 |---|---|---|
-| **M1** Django foundation, auth, models, navigation | **done** | `config/` settings (env-driven), 7 apps, all migrations applied, register/login/logout, sidebar/topbar design system (`static/css/*`, `templates/base.html`) |
+| **M1** Django foundation, auth, models, navigation | **done** | `config/` settings (env-driven), 7 apps, all migrations applied, register/login/logout, shared workspace shell `templates/base_workspace.html` + `base_auth.html` and design system (`static/css/*`) |
 | **M2** Ingestion pipeline (ZIP / folder / GitHub) | **done** | 8-stage pipeline `apps/ingestion/services/pipeline.py`, staging validation, AST + Tree-sitter parsers, manifests, git history, job stages/retry, atomic activation |
 | **M3** Digital Twin, Explorer, Overview, Architecture | **done** | persisted graph entities, NetworkX analysis layer, Explorer tree/viewer, Overview metrics, Digital Twin tables, layered SVG architecture view |
 | **M4** Chunking, embeddings, retrieval, citations | **done** | symbol-aware chunks, Sentence Transformers + hashing fallback, ChromaDB + local NumPy fallback, hybrid retrieval, citation validator |
 | **M5** Agents, orchestration, documentation, chat, impact | **done** | 4 agents, `run_agent` dispatcher, `AgentRun` audit rows, provider adapter (disabled/openai-compatible), persisted docs, chat sessions, impact reports |
 | **M6** Memory, re-index, deletion, hardening | **done** | memory CRUD/search/tag/archive, re-index reuse, deletion removes rows + storage + vectors with `CleanupRecord`, ownership/CSRF/rate limits |
-| **M7** Verification, accessibility, docs, deployment | **done** | 117 tests, README, `.env.example`, `.gitignore`, pinned `requirements.txt`, Dockerfile + Compose, demo command, this log |
-| **M8** UI-first redesign + live adoption (phase 5) | **done** | Sample-data preview of all 9 sections in `/demo/`, shared `static/css/workspace.css` + `static/js/workspace.js`, live Overview and Project settings on `templates/base_workspace.html` with real data, forms, dialogs and job polling; 174 tests pass |
+| **M7** Verification, accessibility, docs, deployment | **done** | 208 tests, README, `.env.example`, `.gitignore`, pinned `requirements.txt`, Dockerfile + Compose, demo command, this log |
+| **M8** UI-first redesign + live adoption (phase 5) | **done** | Sample-data preview of all 9 sections in `/demo/`, shared `static/css/workspace.css` + `static/js/workspace.js`, live parity for all eight workspace sections with real data, forms, dialogs, drawers and job polling; 208 tests pass |
+| **M9** Release hardening + live acceptance (phase 6) | **done** | README/IMPLEMENTATION_PLAN reconciled, real ZIP project driven end-to-end through all sections (HTTP 62/62, headless Chrome 123/123 at 1440/768/360), export synced, final gate 208 tests pass |
 
 ---
 
-## Verification results (actual, 2026-12-18)
+## Verification results (actual, 2026-12-29)
 
 | Command | Result |
 |---|---|
 | `python manage.py check` | `System check identified no issues (0 silenced).` |
 | `python manage.py makemigrations --check --dry-run` | `No changes detected` |
-| `python manage.py migrate` | 9 app migrations applied, then `No migrations to apply.` |
-| `python manage.py test` | **`Ran 117 tests … OK`** (54–142s depending on machine load) |
-| `python manage.py load_demo` | `Project 'billing-service' ingested (status=ready, job=succeeded)` |
-| `python manage.py runserver` (port 8010) | served login + all sections during the browser smoke pass |
-| Browser: live GitHub ingest (`https://github.com/pallets/itsdangerous`) | HTTPS clone, all 8 stages → `READY`: 46 files, 159 symbols, 208 embedded chunks, 234 nodes / 339 edges, 100 real commits (107.5s pipeline) |
-| Browser: delete of that GitHub project | redirected with success, no 500; source tree with read-only `.git` pack files, rows and vector collection all removed; Chroma left with only the demo collections |
+| `python manage.py migrate --check` | Exited 0; no pending migrations (9 app migrations applied) |
+| `python manage.py test` | **`Ran 208 tests … OK`** (20.4s in final gate) |
+| `node --check static/js/*.js` | Clean for all 13 modules |
+| Template compilation | 52/52 compile in DevInsight and standalone export |
+| Live acceptance (2026-12-29) | ZIP-ingested fixture project `ready` rev1: 12 files / 36 symbols / 64 edges / 41 chunks; docs generated, impact report ready, chat session with 5 citations + 5 sources persisted, memory entry created/archived/restored/filtered |
+| Browser: headless Chrome/CDP | final live-workspace sweep **127/127**, Memory parity **65/65**, real-project acceptance **123/123** across 1440/768/360; 0 overflow/console/network errors |
+| Export sync | `/home/aswanth/Downloads/OSMIUM/devinsight_ui` templates/static match except export-only `templates/demo/projects.html`; export `manage.py check` clean |
+
+Historical results (2026-12-18): `manage.py load_demo` ingested `billing-service`
+(status `ready`), and a live public GitHub ingest
+(`https://github.com/pallets/itsdangerous`) completed all 8 stages → 46 files,
+159 symbols, 208 chunks, 234 nodes / 339 edges, 100 commits; delete removed all
+rows, storage and vectors.
 
 ### Test suite breakdown
 
@@ -40,14 +48,16 @@ Last updated: 2026-12-28
 |---|---|---|
 | `tests/test_ingestion.py` | 26 | pass |
 | `tests/test_agents.py` | 23 | pass |
+| `tests/test_demo.py` | 40 | pass |
+| `tests/test_workspace_views.py` | 46 | pass |
 | `tests/test_pages.py` | 13 | pass |
 | `tests/test_security.py` | 16 | pass |
-| `tests/test_projects.py` | 14 | pass |
+| `tests/test_projects.py` | 17 | pass |
 | `tests/test_memory.py` | 10 | pass |
 | `tests/test_access.py` | 8 | pass |
-| `tests/test_git.py` | 5 | pass |
+| `tests/test_git.py` | 7 | pass |
 | `tests/test_javascript.py` | 2 | pass |
-| **Total** | **117** | **pass** |
+| **Total** | **208** | **pass** |
 
 ---
 
@@ -355,6 +365,310 @@ present; `python manage.py test` remains **174 tests OK** (no removal applied).
   `class="pv-pager` and the `Module pages` nav label. Full suite **177 tests
   OK**; seeded pages verified to contain zero pager markup.
 
+### Phase 1 — live workspace shell migration + functional pass (2026-12-28)
+- Migrated every live page to `base_workspace.html`: project list/new,
+  Overview, Explorer, Digital twin, Architecture, Documentation, Change impact,
+  Ask repository, Memory list/form/detail, auth, error pages and includes.
+  Added shared `static/js/live.js` helper (`DI.csrfToken`, `DI.projectId`,
+  `DI.api`, `DI.qs`, `DI.qsa`, `DI.toast`, `DI.confirmSubmit`, `DI.poll`),
+  shell `aria-current` markers, section breadcrumbs and live styling in
+  `workspace.css` / `playful.css`. Retired `templates/base.html` and
+  `static/{css/tokens,base,components,pages}.css`,
+  `static/js/{app,job,settings}.js`.
+- Fixed citation payloads: documentation/report citations are embedded as
+  JSON in `data-citations` instead of Python reprs, so interactive citations
+  parse in the browser. Added `test_documentation_and_report_citation_attributes_are_json`.
+- Fixed the Add project folder flow end to end: `directory_files` now accepts
+  all files from a browser folder picker (`MultipleFileField`), the client
+  mirrors `webkitRelativePath` into `directory_paths` (hidden JSON) so the
+  server preserves nested paths and rejects traversal, duplicates and unsafe
+  paths, and failed validation clears staged bytes. Tests cover folder
+  ingestion, unsafe-relative-path rejection and staging cleanup.
+- Browser QA passed for project creation via folder upload, job polling to
+  `Ready`, Explorer tree, Settings delete dialog and toast, plus auth/error
+  layout at 1440/390. Export `/home/aswanth/Downloads/OSMIUM/devinsight_ui`
+  synced (templates/static, preserving its demo-hub callout customization).
+- Verification: full suite **183 tests OK**; `manage.py check` clean;
+  `node --check` clean on all live JS; export `manage.py check` clean and
+  49/49 templates compile.
+
+### Live parity pass: Digital Twin, Architecture, Explorer (2026-12-28)
+- **Digital Twin**: added a snapshot summary strip (revision, entity counts,
+  parser coverage, created timestamp, parser version), live row counts on each
+  tab, and a native drawer inspector for every table row. Rows expose
+  `data-twin-inspect` / `data-twin-row` buttons (keyboard reachable); the
+  inspector renders badges, facts, evidence/signature sections and an Explorer
+  deep link from the JSON payload embedded via `json_script` in
+  `apps/digital_twin/presentation.py`, `views.py`, `templates/digital_twin/twin.html`
+  and `static/js/twin.js`.
+- **Architecture**: added a legend with node/link counts, edge-type filter
+  checkboxes with counts + Apply/Clear (at least one type required, with toast
+  validation), zoom in/out/fit/reset toolbar, updated SVG `<title>`/`<desc>`
+  per render, balanced multi-column layout, accessible node detail panel,
+  mobile node cards with empty state, and SVG pixel-zoom inside a scrollable
+  frame with drag panning and Ctrl+scroll zoom (refit on resize until the user
+  zooms). `api_graph` now returns all snapshot nodes (including isolated
+  package nodes) plus filtered edges, keeping query results with neighbours, so
+  legend counts match the rendered graph. Markup/JS in
+  `templates/digital_twin/architecture.html` and `static/js/architecture.js`.
+- **Explorer**: added a mobile Files / Code / Detail pane switcher, copy-path
+  button (Clipboard API with textarea fallback + toast), and symbol links that
+  jump/highlight their line range, scroll it into view, update Position and the
+  URL hash without a reload; server-rendered `id="L10"` / `class Invoice` and
+  all existing explain/citation hooks are preserved (`templates/digital_twin/explorer.html`,
+  `static/js/explorer.js`).
+- Added shared live CSS for Twin summary/drawer/table helpers, Architecture
+  legend/toolbar/zoom/mobile cards/edge tones, Explorer switcher/copy/flash and
+  reduced-motion rules in `static/css/workspace.css`; Twin tabs now shrink or
+  scroll inside their container on small screens.
+- Tests: added `LiveDigitalTwinParityTests` covering Twin summary/tab
+  counts/inspector payload, edge evidence sections, Architecture legend,
+  filters, SVG text, graph API node/filter/search shape, and Explorer pane /
+  copy / symbol hooks. Full suite **186 tests OK**; `manage.py check` clean;
+  `node --check` clean on every `static/js/*.js`; browser QA **41/41** at
+  1440/768/390 (inspector open/close/Escape, zoom/fit/reset, search, module
+  filter, mobile cards + empty state, edge filter query, copy-path clipboard +
+  toast, symbol jump, pane switching, no overflow/console/network errors).
+  Full live-page responsive sweep clean (expected closed off-canvas sidebar and
+  test-only settings path). Export `/home/aswanth/Downloads/OSMIUM/devinsight_ui`
+  synced (templates/static, preserving its `demo/projects.html` hub
+  customization); `manage.py check` clean and 49/49 templates compile in both.
+
+### GitHub project-input failure clarity (2026-12-28)
+- Corrected the Add project GitHub hint: it now states that only public
+  `https://github.com/owner/repo` repositories are cloned and that private
+  repositories should be downloaded as ZIP and uploaded instead. The previous
+  hint incorrectly implied credentials were read from environment variables.
+- Improved `clone_github()` failure handling: GitHub authentication/not-found
+  errors now surface an actionable message ("repository not found or private;
+  only public GitHub repositories can be cloned; make it public or upload a
+  ZIP/folder instead") instead of the raw Git stderr. Other clone errors remain
+  sanitised, with URLs replaced by `[url]`.
+- Tests cover the public-only hint, private/missing repository error mapping,
+  URL sanitisation, and destination cleanup. No private-repository credentials
+  or new sources were added; project scope is unchanged.
+- Verification: full suite **189 tests OK**; `manage.py check` clean; export
+  templates synced and its `manage.py check` clean.
+
+### Documentation Centre live parity (2026-12-28)
+- Replaced the single-document generate panel with the full live library:
+  grouped **Project / Files / Symbols / API / Other** documents, live
+  `Showing X of Y documents` count, search across titles, scopes, status,
+  Markdown and citations, no-match empty state with focused **Clear search**,
+  and server-rendered `?doc=<id>` fallback selection with URL updates on click.
+  Panels show scope, status, deterministic/revision badges, target, updated
+  time, citation count, real **Download .md** link, Explorer target deep link
+  and **Regenerate** action.
+- Added `render_document()` in `apps/intelligence/rendering.py` using
+  Python-Markdown's `toc` extension with document-prefixed heading ids, keeping
+  `render_markdown()` intact. Added `apps/intelligence/documentation_presentation.py`
+  for grouped view models, sanitised body/TOC, citation metadata, search text,
+  status/updated labels and Explorer links. Updated `apps/intelligence/views.py`
+  to merge existing document targets with snapshot file/symbol options.
+- Native `<dialog>` generation form posts real `action=generate|regenerate`,
+  `scope` and `target` fields through the existing CSRF-protected view and
+  validation/storage path. Dialog pre-fills scope/target on Regenerate and
+  disables inactive target selects. Preserved no-snapshot onboarding, empty
+  library and failed-document error states plus the initial
+  `id="doc-body" data-citations="..."` hook. Citation renderer now decorates
+  every document panel/map and wraps long citation labels without overflow.
+- Tests: added `LiveDocumentationParityTests` covering library hooks/search
+  data/grouping/counts, prefixed heading anchors + TOC, target/citation links,
+  `?doc=` selection, failed document state, real generate/regenerate POSTs and
+  validation, empty/no-snapshot states. Full suite **193 tests OK**;
+  `manage.py check` clean; `node --check` clean on every `static/js/*.js`;
+  browser QA **20/20** at 1440/768/360 (search/no-match/clear, panel switching,
+  URL fallback, generate + regenerate POSTs, download endpoint, citation maps,
+  TOC anchors, Escape close, no console/network/overflow issues). Export
+  `/home/aswanth/Downloads/OSMIUM/devinsight_ui` synced (templates/static,
+  preserving `demo/projects.html`); `manage.py check` clean and 49/49 templates
+  compile in both projects.
+
+### Change Impact live parity (2026-12-29)
+- Added `apps/intelligence/impact_presentation.py` to turn persisted
+  `ImpactReport.findings` JSON and snapshot metadata into the demo-parity
+  view model: target location/Explorer link, qualitative risk + reason,
+  direct and transitive cards with verification/risk badges, evidence path
+  steps, grouped affected files, suggested tests, uncertainty and explicit
+  analysis limits (`max_depth`, `truncated`, `cycles_detected`,
+  `edges_traversed`). Symbol qualified names stored as synthetic `file_path`
+  values in findings are resolved to real snapshot files/lines so Explorer
+  links and suggested-test rows point at actual source files.
+- Rebuilt `templates/intelligence/impact.html` with the live compose card
+  (`data-impact-root`, form, file/symbol segmented toggle, target/change/depth
+  fields, status live region, snapshot-populated datalists) and inline saved
+  report tabs/panels. Example buttons and report tabs come only from existing
+  reports on the active snapshot (no demo fixture IDs); `?report=<id>` selects
+  the active panel server-side. Empty-snapshot and no-snapshot onboarding
+  states are preserved.
+- Added the shared report card partial
+  `templates/intelligence/includes/impact_report_card.html` used by both the
+  inline impact panels and the standalone report page. The standalone
+  `templates/intelligence/impact_report.html` keeps the exact
+  `id="report-citations" data-citations="..."` hook, `#citation-map`, and
+  validated reference links.
+- Rewrote `static/js/impact.js` to handle kind toggling with matching
+  datalist/placeholder/hint, sample prefill, tab switching + URL updates,
+  client validation with live status, and real CSRF form submission to the
+  existing `change_impact` agent/POST workflow (redirecting to the new
+  report). Clicking a saved report tab pre-fills the compose form.
+- Appended adaptable demo-parity `pv-ci-*` styles and responsive/reduced-motion
+  rules to `static/css/workspace.css`.
+- Tests: added `LiveImpactParityTests` covering compose hooks, real snapshot
+  datalists, saved-report tabs/panels + `?report=` selection, resolved
+  file/line links, truthful risk/evidence/limits details, real POST report
+  creation + validation failures, empty/no-snapshot states, and cross-owner
+  404 isolation. Full suite **197 tests OK**; `manage.py check` clean;
+  `node --check` clean on every `static/js/*.js`; browser QA **29/29** at
+  1440/768/360 (tab switch/URL, sample prefill, kind toggle, client
+  validation, real report POST, citation hook/map, no overflow/clipping or
+  console errors). Export `/home/aswanth/Downloads/OSMIUM/devinsight_ui`
+  synced (templates/static, preserving `demo/projects.html`); `manage.py check`
+  clean and 50/50 templates compile in both projects.
+
+### AI Chatbot / Ask repository live parity (2026-12-29)
+- Added `apps/intelligence/chat_presentation.py` to build the live chat view
+  model from persisted `ChatSession`/`ChatMessage` rows: session summaries and
+  transcripts, status labels/notes (answered, insufficient evidence, error),
+  safe Markdown answers with inline `[chunk:id]` markers turned into
+  clickable citation buttons, enriched citations, and snapshot-derived example
+  questions. No demo fixture identifiers or scripted answers are used.
+- Added `SourceRegistry` for snapshot-scoped source previews: citation file
+  excerpts are read only from the active snapshot storage with path-traversal,
+  missing-file and binary guards; memory citations resolve to real project
+  memory entries with detail links. Unsafe or foreign paths produce no
+  excerpt or Explorer link.
+- Updated the live chat view to prefetch ordered session messages, render the
+  demo-parity view model server-side, support `?session=<id>` selection, and
+  return exact `user_message`/`message` payloads plus session summary and new
+  source-registry entries from the real AJAX `repository_qa` flow. Legacy
+  response fields (`meta` dict, `citations`, `content`, `status`, `html`) are
+  preserved; validation, CSRF and cross-owner 404 isolation are unchanged.
+- Rebuilt `templates/intelligence/chat.html` and added
+  `templates/intelligence/includes/chat_message.html` and
+  `source-drawer.html`: conversation history sidebar (progressive-enhancement
+  links, history toggle), session-scoped transcripts, live empty state with
+  real example questions, composer, `chat-data` JSON payload, and accessible
+  source drawer with code-line excerpts and Explorer/memory links. No-snapshot
+  onboarding and all existing live chat hooks/IDs are preserved.
+- Rewrote `static/js/chat.js` for session switching with URL updates, new
+  conversations, responsive history toggle (closed initially at <=980px and
+  after selection at <=720px), composer auto-resize, Enter/Shift+Enter,
+  optimistic user + typing states, real CSRF AJAX submission, citation/source
+  drawer handling (file excerpts and memory entries), and error states.
+  Appended adaptive demo-parity `pv-chat-*`/`pv-msg*`/`pv-cite`/
+  `pv-source-*`/drawer styles and responsive/reduced-motion rules to
+  `static/css/workspace.css`.
+- Tests: added `LiveChatParityTests` covering parity hooks/payload/session
+  transcripts/examples, inline and source-chip citations, snapshot-scoped
+  excerpts, memory citations, unsafe/escaped content, `?session=` selection,
+  empty/no-snapshot states, real AJAX POST persistence/citations/follow-up,
+  validation, and cross-owner isolation. Full suite **201 tests OK**;
+  `manage.py check` clean; `node --check` clean on every `static/js/*.js`;
+  browser QA **39/39** at 1440/768/360 (overflow, history toggle, session
+  switching, new conversation, example prefill, real AJAX send/citations,
+  reload persistence, source drawer file excerpt + Explorer link, insufficient
+  evidence callout, draft onboarding, no console/network errors). Export
+  `/home/aswanth/Downloads/OSMIUM/devinsight_ui` synced (templates/static,
+  preserving `demo/projects.html`); 52/52 templates compile in both projects.
+
+### Organizational Memory live parity (2026-12-29)
+- Added `apps/memory/presentation.py` to convert real `MemoryEntry` rows
+  into the demo-parity view model and JSON payload: entries with tags, author,
+  status/toggle labels, decision summary, retrieval note and detail/edit/archive
+  URLs, plus whole-project counts, tag counts, search text, revision label and
+  draft/ready state. No demo fixture IDs or content are used.
+- Updated `apps/memory/views.py` to return `?format=json` and CSRF-protected
+  AJAX JSON responses for create/edit/archive/restore (validation errors as 400
+  with field errors, ownership still 404), while preserving the existing
+  progressive-enhancement full-page forms/routes and server-rendered list.
+- Rebuilt `templates/memory/list.html` with the demo-parity layout: draft
+  onboarding (no snapshot and no entries), no-snapshot-with-entries notice,
+  snapshot metadata, search/status/tag filter toolbar with live counts, memory
+  cards (tags/author/status/edit/archive), empty-filter and empty-total states,
+  agent-notes aside, detail drawer, create/edit form dialog and embedded
+  `memory-data` JSON.
+- Added `static/js/memory.js`: live client filtering over the JSON endpoint with
+  URL updates, status/tag/clear controls, card rendering, detail drawer, create
+  and edit form validation/loading/error states, real CSRF AJAX
+  archive/restore, toasts and progressive-enhancement fallbacks.
+- Appended demo-parity `pv-memory-*` and drawer/form styles plus responsive and
+  reduced-motion rules to `static/css/workspace.css`. Fixed shared
+  `.pv-head-actions` flex wrapping so page-header actions never overflow at
+  360px (found by the final responsive sweep).
+- Tests: added `LiveMemoryParityTests` covering real entries/counts/tags and
+  `memory-data`, search/status/tag filters and invalid-filter fallback,
+  `?format=json`, CSRF-protected AJAX create/edit/archive/restore, validation
+  messages, draft onboarding, snapshot-ready empty state,
+  no-snapshot-with-entries state, escaping and cross-owner 404 isolation.
+  Full suite **208 tests OK**; `manage.py check` clean;
+  `makemigrations --check --dry-run` clean; `node --check` clean on every
+  `static/js/*.js`; browser QA **65/65** at 1440/768/360 (filters, counts,
+  detail drawer, edit handoff, client validation, real create/edit, archive and
+  restore, persistence, draft states, no overflow/console/network errors).
+  Export `/home/aswanth/Downloads/OSMIUM/devinsight_ui` synced (templates/static,
+  preserving `demo/projects.html`).
+
+### Phase 5 — final verification (2026-12-29)
+- Full suite: **`Ran 208 tests … OK`**, including untouched `/demo/` and
+  JavaScript call-resolution contracts, all live parity suites, CSRF,
+  ownership isolation, auth and ingestion tests. `manage.py check` clean;
+  `makemigrations --check --dry-run` reports `No changes detected`.
+- Static checks: `node --check` clean on every `static/js/*.js`; 52/52 templates
+  compile in both DevInsight and the standalone export.
+- Headless-Chrome final sweep: **127/127** checks at 1440/768/360 across the
+  live Projects list, Add project, Overview, Explorer, Digital twin,
+  Architecture, Documentation Centre, Change Impact, AI Chatbot, Organizational
+  Memory, Project settings, draft Overview and draft Memory — correct headings
+  and roots, no error states, no horizontal overflow, no runtime/console/network
+  errors, plus desktop interaction smoke for the Explorer tree, Twin inspector,
+  Architecture graph, Documentation search, Change Impact compose form, chat
+  composer and Memory cards.
+- Export `/home/aswanth/Downloads/OSMIUM/devinsight_ui` synced for `templates/`
+  and `static/`; the only remaining template difference is the export-specific
+  `templates/demo/projects.html`; export `manage.py check` clean, 52/52
+  templates compile and JS syntax is clean.
+- Scope and constraints preserved: feature scope unchanged (no new agents or
+  sections), `/demo/` files and tests untouched/green, public-only GitHub clone
+  plus ZIP/folder upload, CSRF/ownership isolation, and existing live test
+  hooks/contracts intact.
+
+### Phase 6 — release hardening & live acceptance (2026-12-29)
+- Reconciled documentation: `README.md` now lists current workspace routes,
+  shared shell, 208-test breakdown, `/demo/` preview, standalone export notes
+  and refreshed verification/limitations; `IMPLEMENTATION_PLAN.md` marks all
+  live sections migrated, retires the stale "un-migrated pages" note and adds
+  the final verification/acceptance record.
+- Live acceptance used a temporary QA database (`/tmp/opencode/phase6.sqlite3`)
+  and server on `127.0.0.1:8766`, isolated from project data:
+  - uploaded `fixtures/demo_project` as a ZIP through the real `/new/` form as
+    a fresh user; pipeline completed `ready` rev1 with 12 files, 36 symbols,
+    64 edges and 41 chunks;
+  - generated project documentation via POST (persisted `GeneratedDocument`,
+    `#doc-body` with citations, Markdown download);
+  - ran Change Impact for `billing.tax.apply_tax` via POST (`ImpactReport`
+    ready; report page exposes `#report-citations` and Explorer links);
+  - asked “How is an invoice total calculated?” via CSRF AJAX chat POST (5
+    citations, 5 sources, session persisted and re-rendered on reload);
+  - created, searched/JSON-filtered, archived and restored a real memory entry;
+  - HTTP acceptance sweep: **62/62** checks across all pages, APIs and
+    artifacts.
+  - Headless-Chrome CDP sweep on that real project across Projects, Add
+    project, Overview, Explorer, Digital Twin, Architecture, Documentation,
+    Change Impact compose + saved report, Chat session, Memory + drawer and
+    Settings at 1440/768/360: **123/123**, no horizontal overflow, console
+    errors or failed requests.
+- Export `/home/aswanth/Downloads/OSMIUM/devinsight_ui` re-verified/synced;
+  only export-specific `templates/demo/projects.html` differs; export
+  `manage.py check` clean and 52/52 templates compile.
+- Final verification gate re-run: `manage.py check` clean,
+  `makemigrations --check --dry-run` → `No changes detected`,
+  `migrate --check` clean, all 13 `static/js/*.js` pass `node --check`,
+  52/52 templates compile in both projects, and full suite reports
+  **`Ran 208 tests … OK`**.
+- Reviewed and committed the accumulated Phase 2–6 working-tree changes as a
+  single release commit (after validating no unrelated/out-of-scope files).
+
 ---
 
 ## Known issues / open items
@@ -370,18 +684,14 @@ present; `python manage.py test` remains **174 tests OK** (no removal applied).
   `EMBEDDING_PROVIDER=hashing`.
 - **Tree-sitter coverage is JS/TS only**; other languages are indexed with an
   explicit parser-limitation note on the snapshot.
-- Nothing is committed to git yet (workspace is not a git repository).
-
 ---
 
 ## Next steps (if work continues)
 
-1. Migrate the remaining live pages to `base_workspace.html` + `workspace.css/js`
-   (project list/new, Explorer, Digital Twin, Architecture, Documentation, Change
-   impact, Ask repository, Memory), then retire the old `base.html` assets.
-2. Optional: Playwright smoke suite for the 9 sections at 360/768/1440 widths.
-3. Optional: pytest + `pytest-django` wrapper (the Django runner is already the
+1. Optional: Playwright smoke suite for the 9 sections at 360/768/1440 widths.
+2. Optional: pytest + `pytest-django` wrapper (the Django runner is already the
    documented path).
-4. Optional: seed command variants (empty project, failed job) for demos of
+3. Optional: seed command variants (empty project, failed job) for demos of
    empty/error states.
-5. `git init` + first commit when the workspace should become a repository.
+4. Optional: verify GitHub ingestion with a live network clone and document
+   any provider-specific rate limits.

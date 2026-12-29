@@ -1,9 +1,36 @@
 """Forms for project creation and settings."""
 from __future__ import annotations
 
+import json
+
 from django import forms
 
 from .models import Project
+
+
+class MultipleFileInput(forms.ClearableFileInput):
+    """File input that allows selecting every file in a browser folder."""
+
+    allow_multiple_selected = True
+
+
+class MultipleFileField(forms.FileField):
+    """FileField that validates and returns a list of uploaded files.
+
+    Django's ``FileField`` cleans a single value, so a folder picker with the
+    ``multiple`` attribute would otherwise keep only the last selected file.
+    """
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("widget", MultipleFileInput())
+        super().__init__(*args, **kwargs)
+
+    def clean(self, data, initial=None):
+        if not data:
+            return []
+        single_file_clean = super().clean
+        items = data if isinstance(data, (list, tuple)) else [data]
+        return [single_file_clean(item, initial) for item in items]
 
 
 class ProjectCreateForm(forms.Form):
@@ -33,10 +60,11 @@ class ProjectCreateForm(forms.Form):
         label="ZIP archive",
         help_text=f"Maximum {50} MB compressed.",
     )
-    directory_files = forms.FileField(
+    directory_files = MultipleFileField(
         required=False,
+        allow_empty_file=True,
         label="Folder files",
-        widget=forms.ClearableFileInput(
+        widget=MultipleFileInput(
             attrs={
                 "webkitdirectory": "",
                 "directory": "",
@@ -44,6 +72,11 @@ class ProjectCreateForm(forms.Form):
             }
         ),
         help_text="Select a project folder in your browser (files are re-archived server side).",
+    )
+    directory_paths = forms.CharField(
+        required=False,
+        widget=forms.HiddenInput,
+        label="Folder relative paths",
     )
     github_url = forms.URLField(
         required=False,
@@ -68,10 +101,30 @@ class ProjectCreateForm(forms.Form):
 
         if source_type == Project.SourceType.ZIP and not archive:
             self.add_error("archive", "Choose a ZIP archive to upload.")
-        if source_type == Project.SourceType.DIRECTORY and not directory_files:
-            self.add_error(
-                "directory_files", "Choose a folder containing your project files."
-            )
+        if source_type == Project.SourceType.DIRECTORY:
+            if not directory_files:
+                self.add_error(
+                    "directory_files", "Choose a folder containing your project files."
+                )
+            else:
+                raw_paths = (cleaned.get("directory_paths") or "").strip()
+                if raw_paths:
+                    try:
+                        paths = json.loads(raw_paths)
+                    except (TypeError, ValueError):
+                        paths = None
+                    if (
+                        not isinstance(paths, list)
+                        or len(paths) != len(directory_files)
+                        or not all(isinstance(p, str) and p.strip() for p in paths)
+                    ):
+                        self.add_error(
+                            "directory_files",
+                            "Folder upload metadata did not match the selected files. "
+                            "Choose the folder again.",
+                        )
+                    else:
+                        cleaned["directory_paths"] = paths
         if source_type == Project.SourceType.GITHUB:
             if not github_url:
                 self.add_error("github_url", "Enter a public GitHub repository URL.")

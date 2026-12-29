@@ -83,6 +83,34 @@ def move_directory(staged_root: Path, dest: Path,
     return count
 
 
+_GITHUB_UNREACHABLE_MARKERS = (
+    "authentication failed",
+    "could not read username",
+    "could not read password",
+    "repository not found",
+    "not found",
+    "invalid username or token",
+    "terminal prompts disabled",
+    "permission denied",
+)
+
+
+def _clone_failure_detail(url: str, stderr: str) -> str:
+    """Return a sanitised, actionable clone error for the user."""
+    lines = (stderr or "").strip().splitlines()
+    detail = lines[-1] if lines else "unknown error"
+    lowered = detail.lower()
+    if url.lower().startswith("https://github.com/") and any(
+        marker in lowered for marker in _GITHUB_UNREACHABLE_MARKERS
+    ):
+        return (
+            "GitHub repository not found or private. Only public GitHub "
+            "repositories can be cloned; make the repository public or "
+            "upload a ZIP/folder instead."
+        )
+    return re.sub(r"https?://\S+", "[url]", detail)[:300]
+
+
 def clone_github(url: str, dest: Path,
                  progress: ProgressFn | None = None) -> dict:
     """Shallow-clone a validated public GitHub repository.
@@ -136,9 +164,7 @@ def clone_github(url: str, dest: Path,
 
     if result.returncode != 0:
         shutil.rmtree(dest, ignore_errors=True)
-        stderr = (result.stderr or "").strip().splitlines()
-        detail = stderr[-1] if stderr else "unknown error"
-        detail = re.sub(r"https?://\S+", "[url]", detail)[:300]
+        detail = _clone_failure_detail(url, result.stderr or "")
         raise IngestionValidationError(f"Clone failed: {detail}")
 
     if progress:

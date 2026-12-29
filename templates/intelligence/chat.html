@@ -12,15 +12,15 @@
   </div>
   <div class="pv-head-actions">
     {% if snapshot %}
-    <span class="ds-badge ds-badge--outline">{% include "includes/icon.html" with name="layers" %} rev{{ snapshot.revision }}</span>
-    {% if provider %}
-    <span class="ds-badge ds-badge--{% if provider.configured %}accent{% else %}warn{% endif %}">{{ provider.name }}</span>
-    {% endif %}
-    {% endif %}
     <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'digital_twin:explorer' project.pk %}">
       {% include "includes/icon.html" with name="folder-tree" %}
       Explorer
     </a>
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'intelligence:documentation' project.pk %}">
+      {% include "includes/icon.html" with name="file-text" %}
+      Documentation
+    </a>
+    {% endif %}
   </div>
 </div>
 
@@ -49,113 +49,103 @@
 </section>
 {% else %}
 
-<div class="pv-live-chat-layout" style="margin-top:20px">
-  <aside class="ds-card pv-chat-sessions" aria-labelledby="chat-sessions-title">
-    <div class="pv-chat-sessions__head">
-      <h2 class="ds-card__title" id="chat-sessions-title">Sessions</h2>
-      <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'intelligence:chat' project.pk %}">
-        {% include "includes/icon.html" with name="plus" %}
-        New
-      </a>
+<div class="pv-explorer-meta" aria-label="Ask repository summary">
+  <span class="ds-badge ds-badge--outline">{% include "includes/icon.html" with name="layers" %}rev{{ snapshot.revision }}</span>
+  <span class="pv-explorer-meta__item"><strong data-chat-session-total>{{ chat.session_total }}</strong> <span data-chat-session-total-label>conversation{{ chat.session_total|pluralize }}</span></span>
+  <span class="pv-explorer-meta__item pv-explorer-meta__note">Citations open the source lines used for each answer.</span>
+</div>
+
+<div class="pv-chat-layout" data-chat>
+  <aside class="ds-card pv-chat-history" data-chat-history aria-label="Conversation history">
+    <div class="pv-chat-history__head">
+      <div>
+        <h2 class="ds-card__title">Conversations</h2>
+        <p class="pv-chat-history__count" data-chat-history-count>{{ chat.session_total }} conversation{{ chat.session_total|pluralize }}</p>
+      </div>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm pv-chat-history__toggle" data-chat-history-toggle aria-expanded="true" aria-controls="chat-history-panel">
+        {% include "includes/icon.html" with name="chevron-down" %}
+        <span data-chat-history-toggle-label>Hide</span>
+      </button>
     </div>
-    <nav class="pv-chat-sessions__list" aria-label="Conversations">
-      {% for s in sessions %}
-      <a class="pv-chat-session{% if active_session and s.pk == active_session.pk %} is-active{% endif %}"
-         href="?session={{ s.pk }}"{% if active_session and s.pk == active_session.pk %} aria-current="page"{% endif %}>
-        <span class="pv-chat-session__title">{{ s.title|default:"Untitled" }}</span>
-        <span class="pv-chat-session__meta">{{ s.updated_at|date:"m-d H:i" }} · {{ s.messages.count }} msg</span>
+    <div class="pv-chat-history__panel" id="chat-history-panel" data-chat-history-panel>
+      <a class="ds-btn ds-btn--secondary ds-btn--block pv-chat-new" href="{% url 'intelligence:chat' project.pk %}" data-chat-new>
+        {% include "includes/icon.html" with name="plus" %}
+        New conversation
       </a>
-      {% empty %}
-      <p class="pv-muted pv-small pv-chat-sessions__empty">No conversations yet.</p>
-      {% endfor %}
-    </nav>
+      <div class="pv-chat-history__list" data-chat-history-list>
+        {% for s in chat.sessions %}
+        <a class="pv-chat-session{% if s.is_active %} is-active{% endif %}" href="?session={{ s.id }}" data-chat-session="{{ s.id }}" data-chat-title="{{ s.title }}" data-chat-meta="{{ s.meta }}"{% if s.is_active %} aria-current="true"{% endif %}>
+          <span class="pv-chat-session__title">{{ s.title }}</span>
+          <span class="pv-chat-session__meta">{{ s.meta }}</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
   </aside>
 
-  <section class="ds-card pv-chat-panel" aria-label="Conversation">
-    <div class="pv-chat-panel__head">
-      <div>
-        <h2 class="ds-card__title">{% if active_session %}{{ active_session.title|default:"Conversation" }}{% else %}New conversation{% endif %}</h2>
-        <p class="ds-card__subtitle">Scoped to snapshot {% if snapshot %}rev{{ snapshot.revision }}{% endif %}</p>
+  <section class="ds-card pv-chat-main" aria-labelledby="chat-current-title">
+    <header class="pv-chat-main__head">
+      <div class="pv-chat-main__head-text">
+        <h2 class="pv-chat-main__title" id="chat-current-title" data-chat-current-title>{% if chat.default_session %}{{ chat.default_session.title }}{% else %}New conversation{% endif %}</h2>
+        <p class="pv-chat-main__meta" data-chat-current-meta>{% if chat.default_session %}{{ chat.default_session.meta }} · {% else %}No messages yet · {% endif %}{{ chat.snapshot_label }}</p>
       </div>
-      <span class="ds-badge ds-badge--outline pv-mono" id="chat-model">{{ provider.model|default:provider.name }}</span>
-    </div>
-
-    <div class="pv-chat-scroll chat-scroll" id="chat-scroll" tabindex="0">
-      {% for m in chat_messages %}
-      <div class="msg msg--{{ m.role }}">
-        <span class="msg__avatar" aria-hidden="true">{% if m.role == 'user' %}YOU{% else %}AI{% endif %}</span>
-        <div class="msg__body">
-          <div class="msg__who">{% if m.role == 'user' %}You{% else %}DevInsight{% endif %}</div>
-          {% if m.role == 'user' %}
-          <div class="msg__content">{{ m.content }}</div>
-          {% else %}
-          <div class="msg__content markdown">{{ m.html|safe }}</div>
-          {% if m.citations %}
-          <div class="msg__sources">
-            {% for c in m.citations %}
-            <span class="msg__source">
-              [{{ forloop.counter }}]
-              {% if c.url %}
-              <a href="{{ c.url }}" target="_blank" rel="noopener">
-                {{ c.symbol|default:c.file_path|default:"source" }}
-                {% if c.start_line %}:{{ c.start_line }}{% if c.end_line %}–{{ c.end_line }}{% endif %}{% endif %}
-              </a>
-              {% else %}
-              {{ c.symbol|default:c.file_path|default:"source" }}
-              {% if c.start_line %}:{{ c.start_line }}{% endif %}
-              {% endif %}
-            </span>
-            {% endfor %}
-          </div>
-          {% endif %}
-          {% if m.status == 'insufficient_evidence' %}
-          <div class="ds-callout ds-callout--warn" role="note" style="margin-top:8px">
-            {% include "includes/icon.html" with name="alert-triangle" %}
-            <div><p>Insufficient evidence in this snapshot — the answer is deliberately limited.</p></div>
-          </div>
-          {% elif m.status == 'error' %}
-          <div class="ds-callout ds-callout--danger" role="alert" style="margin-top:8px">
-            {% include "includes/icon.html" with name="alert-triangle" %}
-            <div><p>The agent could not complete this answer.</p></div>
-          </div>
-          {% endif %}
-          <div class="msg__meta">
-            {{ m.created_at }}
-            {% if m.meta.provider %} · {{ m.meta.provider }}{% endif %}
-            {% if m.meta.run_id %} · run {{ m.meta.run_id|truncatechars:9 }}{% endif %}
-          </div>
-          {% endif %}
-        </div>
-      </div>
-      {% empty %}
-      <div class="empty ds-empty pv-chat-empty">
+      <span class="ds-badge ds-badge--outline pv-chat-main__badge">
         {% include "includes/icon.html" with name="message-square" %}
-        <h3 class="ds-empty__title">Ask about this repository</h3>
-        <p class="ds-empty__text">Try “where is invoice total calculated?”, “which files import the billing module?” or “what would break if I changed X?”. The agent retrieves real code before answering.</p>
+        Grounded in {{ chat.snapshot_label }}
+      </span>
+      <span class="ds-badge ds-badge--outline pv-mono pv-chat-main__badge" id="chat-model">{{ provider.model|default:provider.name }}</span>
+    </header>
+
+    <div class="pv-chat-scroll" id="chat-scroll" data-chat-scroll tabindex="0">
+      <div class="pv-chat-empty" data-chat-empty{% if chat.default_session and chat.active_messages %} hidden{% endif %}>
+        <img class="pv-chat-empty__art" src="{% static 'img/illustration-ai.svg' %}" alt="" width="480" height="360" aria-hidden="true">
+        <div class="pv-chat-empty__intro">
+          <span class="pv-icon-tile" aria-hidden="true">{% include "includes/icon.html" with name="message-square" %}</span>
+          <h3 class="pv-chat-empty__title" id="chat-empty-title">{% if chat.sessions %}New conversation{% else %}Ask about this repository{% endif %}</h3>
+          <p class="pv-chat-empty__text">Ask about behaviour, a file or a symbol. Answers come only from {{ chat.snapshot_label }} and cite the source lines they rely on; if the evidence is missing, the answer says so.</p>
+        </div>
+        {% if chat.examples %}
+        <div class="pv-chat-examples" aria-label="Example questions">
+          {% for ex in chat.examples %}
+          <button type="button" class="pv-chat-example" data-chat-example="{{ ex.question }}">
+            <span class="pv-chat-example__q">{{ ex.question }}</span>
+            <span class="pv-chat-example__why">{{ ex.why }}</span>
+            <span class="pv-chat-example__cta">Use this question {% include "includes/icon.html" with name="arrow-right" %}</span>
+          </button>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      {% for s in chat.sessions %}
+      <div class="pv-chat-transcript" data-chat-transcript="{{ s.id }}"{% if not s.is_active %} hidden{% endif %}>
+        {% for message in s.messages %}
+        {% include "intelligence/includes/chat_message.html" with message=message %}
+        {% endfor %}
       </div>
       {% endfor %}
     </div>
 
-    <form class="pv-chat-composer chat-composer" id="chat-form"
-          data-url="{% url 'intelligence:chat' project.pk %}"
-          {% if active_session %}data-session="{{ active_session.pk }}"{% endif %}>
+    <form class="pv-chat-composer" id="chat-form" data-chat-form data-url="{% url 'intelligence:chat' project.pk %}"{% if chat.default_session_id %} data-session="{{ chat.default_session_id }}"{% endif %} novalidate>
       {% csrf_token %}
       <div class="pv-chat-composer__row">
         <label class="ds-visually-hidden" for="id_question">Your question</label>
-        <textarea class="ds-textarea pv-chat-composer__input" id="id_question" name="question" rows="2" required
-                  placeholder="Ask a question about this repository…"></textarea>
-        <button class="ds-btn ds-btn--primary pv-chat-send" type="submit" id="chat-send">
+        <textarea class="ds-textarea pv-chat-composer__input" id="id_question" name="question" rows="2" placeholder="Ask a question about this repository…" data-chat-input></textarea>
+        <button class="ds-btn ds-btn--primary pv-chat-send" type="submit" id="chat-send" data-chat-send>
           {% include "includes/icon.html" with name="arrow-right" %}
-          Send
+          <span data-chat-send-label>Send</span>
         </button>
       </div>
-      <div class="pv-chat-composer__foot">
-        <span id="chat-hint">Answers are scoped to snapshot {% if snapshot %}rev{{ snapshot.revision }}{% endif %}.</span>
+      <div class="pv-chat-composer__hint">
+        <span id="chat-hint">Answers are scoped to snapshot rev{{ snapshot.revision }} and cite the source lines they rely on.</span>
         <span>Enter to send · Shift+Enter for a new line</span>
       </div>
     </form>
   </section>
 </div>
+
+{{ chat.payload|json_script:"chat-data" }}
+{% include "intelligence/includes/source-drawer.html" %}
 {% endif %}
 {% endblock %}
 

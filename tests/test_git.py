@@ -75,6 +75,65 @@ class CloneTests(TestCase):
         with self.assertRaises(ingest_source.IngestionValidationError):
             ingest_source.validate_github_url("https://example.com/owner/repo")
 
+    def test_github_private_or_missing_repo_error_is_actionable(self):
+        parent = Path(tempfile.mkdtemp(prefix="di-clone-auth-"))
+        dest = parent / "snapshot"
+        failure = mock.Mock(
+            returncode=128,
+            stdout="",
+            stderr=(
+                "fatal: Authentication failed for "
+                "'https://github.com/Aswanthcv/vehicle_damage_detection'"
+            ),
+        )
+        try:
+            with mock.patch(
+                "apps.ingestion.services.prepare_input.subprocess.run",
+                return_value=failure,
+            ):
+                with self.assertRaises(
+                    ingest_source.IngestionValidationError
+                ) as ctx:
+                    clone_github(
+                        "https://github.com/Aswanthcv/vehicle_damage_detection",
+                        dest,
+                    )
+            message = str(ctx.exception)
+            self.assertIn("Clone failed", message)
+            self.assertIn("not found or private", message)
+            self.assertIn("ZIP/folder", message)
+            self.assertNotIn("vehicle_damage_detection", message)
+            self.assertFalse(dest.exists())
+        finally:
+            shutil.rmtree(parent, ignore_errors=True)
+
+    def test_github_clone_error_sanitizes_generic_urls(self):
+        parent = Path(tempfile.mkdtemp(prefix="di-clone-net-"))
+        dest = parent / "snapshot"
+        failure = mock.Mock(
+            returncode=128,
+            stdout="",
+            stderr=(
+                "fatal: unable to access "
+                "'https://github.com/owner/repo/': Could not resolve host"
+            ),
+        )
+        try:
+            with mock.patch(
+                "apps.ingestion.services.prepare_input.subprocess.run",
+                return_value=failure,
+            ):
+                with self.assertRaises(
+                    ingest_source.IngestionValidationError
+                ) as ctx:
+                    clone_github("https://github.com/owner/repo", dest)
+            message = str(ctx.exception)
+            self.assertIn("Clone failed", message)
+            self.assertNotIn("github.com", message)
+            self.assertIn("[url]", message)
+        finally:
+            shutil.rmtree(parent, ignore_errors=True)
+
 
 class FailedReindexTests(TestCase):
     """A failed re-index must never destroy the working snapshot."""

@@ -8,17 +8,19 @@
   <div class="pv-page-head__main">
     <p class="pv-eyebrow">Intelligence · {{ project.name }}</p>
     <h1 class="pv-title">Change Impact</h1>
-    <p class="pv-lede">Reverse graph traversal from the component you want to change. The report lists direct and transitive dependents with the evidence path that reached each one.</p>
+    <p class="pv-lede">See what might be affected before you change a file or function — then review the first places to check.</p>
   </div>
   <div class="pv-head-actions">
     {% if snapshot %}
-    <span class="ds-badge ds-badge--outline">{% include "includes/icon.html" with name="layers" %} rev{{ snapshot.revision }}</span>
-    <span class="ds-badge ds-badge--neutral">{{ reports|length }} report{{ reports|length|pluralize }}</span>
-    {% endif %}
     <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'digital_twin:explorer' project.pk %}">
       {% include "includes/icon.html" with name="folder-tree" %}
       Explorer
     </a>
+    <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'intelligence:documentation' project.pk %}">
+      {% include "includes/icon.html" with name="file-text" %}
+      Documentation
+    </a>
+    {% endif %}
   </div>
 </div>
 
@@ -47,125 +49,151 @@
 </section>
 {% else %}
 
-<div class="pv-live-impact-layout" style="margin-top:20px">
-  <section class="ds-card" aria-labelledby="impact-form-title">
-    <div class="ds-card__header">
+<div class="pv-ci-meta" aria-label="Change impact summary">
+  <span class="ds-badge ds-badge--outline">{% include "includes/icon.html" with name="layers" %}rev{{ snapshot.revision }}</span>
+  <span class="pv-ci-meta__count"><strong>{{ report_total }}</strong> report{{ report_total|pluralize }}</span>
+</div>
+
+<div class="pv-ci" data-impact-root>
+  <section class="ds-card pv-ci-compose" aria-labelledby="impact-form-title">
+    <header class="pv-ci-compose__head">
+      <span class="pv-ci-compose__icon" aria-hidden="true">{% include "includes/icon.html" with name="sparkles" %}</span>
       <div>
-        <h2 class="ds-card__title" id="impact-form-title">Analyse a change</h2>
-        <p class="ds-card__subtitle">Pick a file or symbol, describe the change, and trace what depends on it.</p>
+        <p class="pv-ci-kicker">Try a change</p>
+        <h2 class="pv-ci-compose__title" id="impact-form-title">What do you want to change?</h2>
+        <p class="pv-ci-compose__sub">Pick a file or a function, describe what you have in mind, and we’ll show you what to check first.</p>
       </div>
-    </div>
-    <div class="ds-card__body">
-      <form method="post" id="impact-form" class="pv-form-stack"
-            data-search-url="{% url 'digital_twin:api-search' project.pk %}">
+    </header>
+
+    <div class="pv-ci-compose__body">
+      <form method="post" class="pv-ci-form" id="impact-form" data-impact-form novalidate>
         {% csrf_token %}
-
-        <div class="ds-field">
-          <span class="ds-label" id="impact-kind-label">Target kind</span>
-          <div class="ds-segmented" id="impact-kind-group" role="group" aria-labelledby="impact-kind-label">
-            <button type="button" data-kind="file" class="ds-segmented__btn is-active" aria-pressed="true">
-              {% include "includes/icon.html" with name="file-code" %} File
-            </button>
-            <button type="button" data-kind="symbol" class="ds-segmented__btn" aria-pressed="false">
-              {% include "includes/icon.html" with name="git-branch" %} Symbol
-            </button>
+        <div class="pv-ci-form__grid">
+          <div class="pv-ci-field">
+            <div class="pv-ci-field__top">
+              <span class="pv-ci-step" aria-hidden="true">1</span>
+              <span class="ds-label" id="impact-kind-label">What are you changing?</span>
+            </div>
+            <div class="ds-segmented pv-ci-kind" id="impact-kind-group" role="group" aria-labelledby="impact-kind-label">
+              <button type="button" class="ds-segmented__btn{% if default_kind == 'file' %} is-active{% endif %}" data-impact-kind="file" data-kind="file" aria-pressed="{% if default_kind == 'file' %}true{% else %}false{% endif %}">
+                {% include "includes/icon.html" with name="file-code" %}
+                File
+              </button>
+              <button type="button" class="ds-segmented__btn{% if default_kind == 'symbol' %} is-active{% endif %}" data-impact-kind="symbol" data-kind="symbol" aria-pressed="{% if default_kind == 'symbol' %}true{% else %}false{% endif %}">
+                {% include "includes/icon.html" with name="git-branch" %}
+                Symbol
+              </button>
+            </div>
+            <input type="hidden" name="target_kind" id="id_target_kind" value="{{ default_kind }}">
+            <label class="pv-ci-sublabel" for="id_target_key">File path or function name</label>
+            <input class="ds-input pv-mono-input" id="id_target_key" name="target_key" type="text"
+                   list="{% if default_kind == 'symbol' %}impact-symbol-options{% else %}impact-file-options{% endif %}"
+                   placeholder="{% if default_kind == 'symbol' %}e.g. billing.tax.apply_tax{% else %}Start typing a file path{% endif %}"
+                   autocomplete="off" spellcheck="false" required aria-describedby="target-hint" data-impact-target>
+            <p class="ds-hint" id="target-hint" data-impact-target-hint>{% if default_kind == 'symbol' %}Enter a qualified symbol name, e.g. billing.tax.apply_tax. Pick File above to target a whole file.{% else %}File path, e.g. billing/tax.py. Pick Symbol above to target one function or class.{% endif %}</p>
+            <datalist id="impact-file-options">
+              {% for path in file_targets %}<option value="{{ path }}"></option>{% endfor %}
+            </datalist>
+            <datalist id="impact-symbol-options">
+              {% for name in symbol_targets %}<option value="{{ name }}"></option>{% endfor %}
+            </datalist>
           </div>
-          <input type="hidden" name="target_kind" id="id_target_kind" value="file">
+
+          <div class="pv-ci-field">
+            <div class="pv-ci-field__top">
+              <span class="pv-ci-step" aria-hidden="true">2</span>
+              <label class="ds-label" for="id_proposed_change">What do you plan to change?</label>
+            </div>
+            <textarea class="ds-textarea pv-ci-textarea" id="id_proposed_change" name="proposed_change" rows="4" required
+                      placeholder="e.g. return Decimal from calculate_total() in every branch"
+                      aria-describedby="change-hint" data-impact-change></textarea>
+            <p class="ds-hint" id="change-hint">A sentence is enough — at least 10 characters. This gives the report context.</p>
+          </div>
         </div>
 
-        <div class="ds-field pv-target-field">
-          <label class="ds-label" for="id_target_key">Component to change</label>
-          <input class="ds-input pv-mono-input" type="text" name="target_key" id="id_target_key"
-                 autocomplete="off" required placeholder="src/billing/invoice.py" aria-describedby="target-hint">
-          <span class="ds-hint" id="target-hint">Start typing a file path.</span>
-          <div class="module-list pv-suggestions" id="target-suggestions" hidden></div>
+        <div class="pv-ci-form__controls">
+          <div class="pv-ci-field pv-ci-field--depth">
+            <div class="pv-ci-field__top">
+              <span class="pv-ci-step" aria-hidden="true">3</span>
+              <label class="ds-label" for="id_depth">How far should we look?</label>
+            </div>
+            <select class="ds-select" name="depth" id="id_depth" data-impact-depth>
+              <option value="1"{% if report_view.depth == 1 %} selected{% endif %}>Direct connections only</option>
+              <option value="2"{% if report_view.depth == 2 %} selected{% endif %}>Two levels deep</option>
+              <option value="3"{% if not report_view or report_view.depth == 3 or report_view.depth > 3 %} selected{% endif %}>Three levels deep</option>
+            </select>
+            <p class="ds-hint">More levels catch ripple effects. Three is a good default.</p>
+          </div>
+          <div class="pv-ci-form__run">
+            <button type="submit" class="ds-btn ds-btn--primary pv-ci-submit" data-impact-run>
+              {% include "includes/icon.html" with name="play" %}
+              Check impact
+            </button>
+            <p class="pv-ci-form__run-note">Reports trace dependents through the repository graph.</p>
+          </div>
         </div>
 
-        <div class="ds-field">
-          <label class="ds-label" for="id_proposed_change">Proposed change</label>
-          <textarea class="ds-textarea" name="proposed_change" id="id_proposed_change" rows="4" required
-                    placeholder="e.g. change Invoice.total to return Decimal instead of float" aria-describedby="change-hint"></textarea>
-          <span class="ds-hint" id="change-hint">At least 10 characters. Describe what you intend to modify.</span>
-        </div>
+        <p class="pv-impact-status" data-impact-status role="status" aria-live="polite"></p>
 
-        <div class="ds-field">
-          <label class="ds-label" for="id_depth">Traversal depth</label>
-          <select class="ds-select" name="depth" id="id_depth">
-            <option value="">Server default</option>
-            <option value="1">1 — direct dependents only</option>
-            <option value="2">2 — two hops</option>
-            <option value="3">3 — three hops</option>
-          </select>
+        {% if samples %}
+        <div class="pv-ci-examples">
+          <span class="pv-ci-examples__label">Or try one of these examples</span>
+          <div class="pv-ci-examples__list">
+            {% for s in samples|slice:":3" %}
+            <button type="button" class="pv-ci-example" data-impact-sample="{{ s.reportId }}" data-sample-kind="{{ s.kind }}" data-sample-value="{{ s.value }}" data-sample-change="{{ s.proposedChange }}" data-sample-depth="{{ s.depth }}">
+              <span class="ds-badge ds-badge--outline">{{ s.kindLabel }}</span>
+              <span class="pv-ci-example__text">{{ s.title }}</span>
+              {% include "includes/icon.html" with name="arrow-right" class="pv-ci-example__arrow" %}
+            </button>
+            {% endfor %}
+          </div>
         </div>
-
-        <button class="ds-btn ds-btn--primary ds-btn--block" type="submit">
-          {% include "includes/icon.html" with name="play" %}
-          Run impact analysis
-        </button>
+        {% endif %}
       </form>
-    </div>
-    <div class="ds-card__footer">
-      Traversal is bounded and cycle-aware; the report states explicitly when it was truncated or when it crossed inferred or unresolved edges.
     </div>
   </section>
 
-  <div class="pv-stack">
-    <section class="ds-card" aria-labelledby="recent-reports-title">
-      <div class="ds-card__header">
-        <div>
-          <h2 class="ds-card__title" id="recent-reports-title">Recent reports</h2>
-          <p class="ds-card__subtitle">Open a report to read its full evidence paths.</p>
-        </div>
-        <span class="ds-badge ds-badge--neutral">{{ reports|length }}</span>
+  <section class="pv-ci-results" aria-labelledby="impact-results-title">
+    <div class="pv-ci-results__head">
+      <div>
+        <p class="pv-ci-kicker">Results</p>
+        <h2 class="pv-ci-results__title" id="impact-results-title">Reports</h2>
+        <p class="pv-ci-results__sub">Switch reports to see how a different change plays out.</p>
       </div>
-      <div class="ds-card__body pv-card-body--flush">
-        <div class="ds-table-wrap pv-table-flush" role="region" aria-label="Recent impact reports" tabindex="0">
-          <table class="ds-table pv-data-table">
-            <thead>
-              <tr><th scope="col">Target</th><th scope="col">Change</th><th scope="col">Risk</th><th scope="col">When</th></tr>
-            </thead>
-            <tbody>
-              {% for r in reports %}
-              <tr>
-                <td>
-                  <a class="ds-table__path" href="{% url 'intelligence:impact_report' project.pk r.pk %}">{{ r.target_label|default:r.target_key }}</a>
-                  <div class="pv-muted pv-mono pv-small">{{ r.target_kind }}</div>
-                </td>
-                <td class="pv-small">{{ r.proposed_change|truncatechars:80 }}</td>
-                <td>
-                  {% with risk=r.findings.risk %}
-                    {% if risk == 'high' %}<span class="ds-badge ds-badge--danger">high</span>
-                    {% elif risk == 'medium' %}<span class="ds-badge ds-badge--warn">medium</span>
-                    {% elif risk == 'low' %}<span class="ds-badge ds-badge--ok">low</span>
-                    {% else %}<span class="ds-badge ds-badge--outline">{{ risk|default:"—" }}</span>{% endif %}
-                  {% endwith %}
-                </td>
-                <td class="pv-muted pv-small pv-nowrap">{{ r.created_at|date:"m-d H:i" }}</td>
-              </tr>
-              {% empty %}
-              <tr><td class="pv-table-empty" colspan="4">No impact analyses yet.</td></tr>
-              {% endfor %}
-            </tbody>
-          </table>
-        </div>
+      {% if impact_reports %}
+      <div class="pv-ci-tabs" role="group" aria-label="Impact reports">
+        {% for r in impact_reports %}
+        <button type="button" class="pv-ci-tab{% if r.is_active %} is-active{% endif %}" data-impact-report-tab="{{ r.id }}" aria-pressed="{% if r.is_active %}true{% else %}false{% endif %}">
+          <span class="pv-ci-tab__main">
+            <span class="pv-ci-tab__title">{{ r.title }}</span>
+            <span class="pv-ci-tab__meta">{{ r.target.kind_label }} · {{ r.target.key }}</span>
+          </span>
+          <span class="ds-badge ds-badge--{{ r.riskClass }}">{{ r.riskLabel }}</span>
+        </button>
+        {% endfor %}
       </div>
-    </section>
+      {% endif %}
+    </div>
 
-    <section class="ds-card" aria-labelledby="how-read-title">
-      <div class="ds-card__header">
-        <h2 class="ds-card__title" id="how-read-title">How to read a report</h2>
+    <div class="pv-ci-report-area" data-impact-report-area>
+      {% for r in impact_reports %}
+      <article class="ds-card pv-ci-report" data-impact-report-panel="{{ r.id }}" aria-labelledby="report-title-{{ r.id }}"{% if not r.is_active %} hidden{% endif %}>
+        {% include "intelligence/includes/impact_report_card.html" with r=r %}
+      </article>
+      {% empty %}
+      <div class="ds-card">
+        <div class="ds-empty">
+          {% include "includes/icon.html" with name="git-branch" %}
+          <h3 class="ds-empty__title">No impact analyses yet</h3>
+          <p class="ds-empty__text">Pick a file or symbol above, describe the change you have in mind, and run the analysis. Reports stay attached to this snapshot.</p>
+        </div>
       </div>
-      <div class="ds-card__body pv-small pv-muted">
-        <ul class="pv-help-list">
-          <li><strong>Direct</strong> — components with an edge pointing at your target.</li>
-          <li><strong>Transitive</strong> — components reached through further hops.</li>
-          <li><strong>Evidence path</strong> — the exact edges traversed, each with file and line.</li>
-          <li><strong>Uncertainty</strong> — anything the analysis could not statically verify.</li>
-        </ul>
-      </div>
-    </section>
-  </div>
+      {% endfor %}
+    </div>
+  </section>
 </div>
+
+{{ impact_payload|json_script:"impact-data" }}
 {% endif %}
 {% endblock %}
 

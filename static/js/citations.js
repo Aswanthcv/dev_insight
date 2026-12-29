@@ -37,8 +37,15 @@
     label: labelFor
   };
 
+  function currentProject() {
+    var host = document.getElementById('citation-map');
+    if (host && host.dataset.project) return host.dataset.project;
+    var match = window.location.pathname.match(/\/projects\/([0-9a-f-]{36})\//);
+    return match ? match[1] : '';
+  }
+
   /* ---- inline markers inside a rendered markdown container ---- */
-  function decorate(container, citations) {
+  function decorate(container, citations, projectId) {
     if (!container) return;
     var index = {};
     citations.forEach(function (item, i) {
@@ -52,7 +59,8 @@
     while (walker.nextNode()) nodes.push(walker.currentNode);
 
     nodes.forEach(function (node) {
-      if (!pattern.test(node.nodeValue)) { pattern.lastIndex = 0; return; }
+      pattern.lastIndex = 0;
+      if (!pattern.test(node.nodeValue)) return;
       pattern.lastIndex = 0;
       var frag = document.createDocumentFragment();
       var last = 0;
@@ -70,7 +78,8 @@
           ? labelFor(citations[n - 1], n)
           : 'Citation could not be validated against this snapshot';
         if (n) {
-          var href = explorerUrl(currentProject(), citations[n - 1]);
+          var project = projectId || currentProject();
+          var href = explorerUrl(project, citations[n - 1]);
           if (href) { chip.setAttribute('href', href); chip.setAttribute('target', '_blank'); }
         } else {
           chip.setAttribute('role', 'img');
@@ -85,15 +94,8 @@
     });
   }
 
-  function currentProject() {
-    var host = document.getElementById('citation-map');
-    if (host && host.dataset.project) return host.dataset.project;
-    var match = window.location.pathname.match(/\/projects\/([0-9a-f-]{36})\//);
-    return match ? match[1] : '';
-  }
-
   /* ---- citation map list ---- */
-  function renderMap(host, citations) {
+  function renderMap(host, citations, projectId) {
     if (!host) return;
     host.innerHTML = '';
     if (!citations.length) {
@@ -103,6 +105,7 @@
       host.appendChild(empty);
       return;
     }
+    var project = projectId || currentProject();
     citations.forEach(function (item, i) {
       var row = document.createElement('div');
       row.className = 'citation-map__row';
@@ -114,7 +117,7 @@
       var body = document.createElement('div');
       body.className = 'grow';
 
-      var href = explorerUrl(currentProject(), item);
+      var href = explorerUrl(project, item);
       var link = document.createElement(href ? 'a' : 'span');
       link.className = 'mono small';
       link.textContent = labelFor(item, i);
@@ -140,10 +143,28 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
-    var body = document.getElementById('doc-body');
-    var map = document.getElementById('citation-map');
-    var citations = parseCitations(body ? body.getAttribute('data-citations') : null);
-    decorate(body, citations);
-    renderMap(map, citations);
+    var docBodies = document.querySelectorAll('[data-doc-body]');
+    if (docBodies.length) {
+      Array.prototype.forEach.call(docBodies, function (body) {
+        var citations = parseCitations(body.getAttribute('data-citations'));
+        decorate(body, citations, body.getAttribute('data-project'));
+      });
+      var maps = document.querySelectorAll('[data-citation-map]');
+      Array.prototype.forEach.call(maps, function (map) {
+        var panel = map.closest ? map.closest('[data-doc-panel]') : null;
+        var body = panel ? panel.querySelector('[data-doc-body]') : null;
+        var citations = parseCitations(body ? body.getAttribute('data-citations') : null);
+        renderMap(map, citations, map.getAttribute('data-project'));
+      });
+      return;
+    }
+
+    var legacyBody = document.getElementById('doc-body');
+    var legacyMap = document.getElementById('citation-map');
+    var legacyCitations = parseCitations(
+      legacyBody ? legacyBody.getAttribute('data-citations') : null
+    );
+    decorate(legacyBody, legacyCitations);
+    renderMap(legacyMap, legacyCitations);
   });
 })();

@@ -11,14 +11,16 @@
     <p class="pv-lede">Generated from the active snapshot only. Every statement carries a citation back to a real file and line range — nothing here is invented.</p>
   </div>
   <div class="pv-head-actions">
-    {% if snapshot %}
-    <span class="ds-badge ds-badge--outline">{% include "includes/icon.html" with name="layers" %} rev{{ snapshot.revision }}</span>
-    <span class="ds-badge ds-badge--neutral">{{ documents|length }} document{{ documents|length|pluralize }}</span>
-    {% endif %}
     <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'digital_twin:explorer' project.pk %}">
       {% include "includes/icon.html" with name="folder-tree" %}
       Explorer
     </a>
+    {% if snapshot %}
+    <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-dialog-open="doc-generate-dialog" data-doc-generate-new>
+      {% include "includes/icon.html" with name="plus" %}
+      Generate document
+    </button>
+    {% endif %}
   </div>
 </div>
 
@@ -47,169 +49,226 @@
 </section>
 {% else %}
 
-<div class="pv-live-doc-layout">
+<div class="pv-explorer-meta" aria-label="Documentation summary">
+  <span class="ds-badge ds-badge--outline">{% include "includes/icon.html" with name="layers" %} rev{{ snapshot.revision }}</span>
+  <span class="pv-explorer-meta__item"><strong>{{ doc_total }}</strong> generated document{{ doc_total|pluralize }}</span>
+  <span class="pv-explorer-meta__item"><strong>{{ citation_total }}</strong> validated citation{{ citation_total|pluralize }}</span>
+  <span class="pv-explorer-meta__item pv-explorer-meta__note">Every claim links to a line range in this snapshot.</span>
+</div>
 
-  <aside class="ds-card pv-live-toc" aria-labelledby="doc-toc-title">
-    <div class="pv-live-toc__head">
-      <h2 class="ds-card__title" id="doc-toc-title">Documents</h2>
-      <span class="ds-badge ds-badge--outline">{{ documents|length }}</span>
+<div class="pv-doc-layout" data-doc-root>
+  <aside class="ds-card pv-doc-library" aria-labelledby="doc-library-title">
+    <div class="pv-doc-library__head">
+      <h2 class="ds-card__title" id="doc-library-title">Library</h2>
+      <p class="pv-doc-library__count" data-doc-count aria-live="polite">Showing {{ doc_total }} of {{ doc_total }} document{{ doc_total|pluralize }}</p>
     </div>
-    <nav class="pv-live-toc__list" aria-label="Generated documents">
-      {% for doc in documents %}
-      <a class="pv-live-toc__item{% if active_doc and doc.pk == active_doc.pk %} is-active{% endif %}"
-         href="?doc={{ doc.pk }}"{% if active_doc and doc.pk == active_doc.pk %} aria-current="page"{% endif %}>
-        <span class="pv-live-toc__title">{{ doc.title }}</span>
-        <span class="pv-live-toc__meta">{{ doc.get_scope_display }}</span>
-      </a>
-      {% empty %}
-      <p class="pv-muted pv-small">Nothing generated yet.</p>
+    <div class="pv-doc-library__search">
+      <div class="ds-input-wrap">
+        <span class="ds-input-icon" aria-hidden="true">{% include "includes/icon.html" with name="search" %}</span>
+        <input class="ds-input ds-input--sm" id="doc-search" type="search" placeholder="Search documents" autocomplete="off" spellcheck="false" aria-label="Search documents and citations" data-doc-search>
+      </div>
+    </div>
+    <div class="pv-doc-library__groups">
+      {% for group in doc_groups %}
+      <div class="pv-doc-group" data-doc-group="{{ group.key }}">
+        <p class="pv-doc-group__title">{{ group.label }} <span>{{ group.docs|length }}</span></p>
+        {% for doc in group.docs %}
+        <a class="pv-doc-item{% if doc.is_active %} is-active{% endif %}"
+           href="?doc={{ doc.id }}"
+           data-doc-select="{{ doc.id }}"
+           data-doc-search="{{ doc.search }}"{% if doc.is_active %} aria-current="true"{% endif %}>
+          <span class="pv-doc-item__title">{{ doc.title }}</span>
+          <span class="pv-doc-item__meta">{{ doc.scope_badge }} · {{ doc.citation_count }} citation{{ doc.citation_count|pluralize }}</span>
+        </a>
+        {% endfor %}
+      </div>
       {% endfor %}
-    </nav>
-    <div class="pv-live-toc__actions">
-      {% if active_doc %}
-      <a class="ds-btn ds-btn--secondary ds-btn--sm ds-btn--block" href="{% url 'intelligence:documentation-download' project.pk active_doc.pk %}">
-        {% include "includes/icon.html" with name="download" %}
-        Download .md
-      </a>
-      {% endif %}
-      <a class="ds-btn ds-btn--ghost ds-btn--sm ds-btn--block" href="#generate-panel">
-        {% include "includes/icon.html" with name="plus" %}
-        Generate new
-      </a>
+      <div class="pv-doc-library__empty" data-doc-empty hidden>
+        {% include "includes/icon.html" with name="search" %}
+        <p>No documents match that search.</p>
+        <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-doc-search-clear>Clear search</button>
+      </div>
     </div>
   </aside>
 
-  <div class="pv-stack">
-    <section class="ds-card" id="generate-panel" aria-labelledby="generate-title">
-      <div class="ds-card__header">
-        <div>
-          <h2 class="ds-card__title" id="generate-title">Generate documentation</h2>
-          <p class="ds-card__subtitle">Choose a scope. Retrieval stays inside this project and snapshot.</p>
-        </div>
-      </div>
-      <div class="ds-card__body">
-        <form method="post" class="pv-doc-form" id="doc-generate-form">
-          {% csrf_token %}
-          <input type="hidden" name="action" value="generate">
-          <fieldset class="pv-doc-scope">
-            <legend class="ds-label">Scope</legend>
-            <div class="pv-doc-scope__options">
-              <label class="ds-check ds-check--card pv-doc-scope__option">
-                <input type="radio" name="scope" value="project" checked>
-                <span><strong>Whole project overview</strong><span class="ds-hint">How the main parts fit together.</span></span>
-              </label>
-              <label class="ds-check ds-check--card pv-doc-scope__option">
-                <input type="radio" name="scope" value="file">
-                <span><strong>Single file</strong><span class="ds-hint">One source file and its symbols.</span></span>
-              </label>
-              <label class="ds-check ds-check--card pv-doc-scope__option">
-                <input type="radio" name="scope" value="symbol">
-                <span><strong>Single symbol</strong><span class="ds-hint">One class, function or route.</span></span>
-              </label>
+  <div class="pv-doc-stage">
+    {% for doc in docs %}
+    <div class="pv-doc-panel" data-doc-panel="{{ doc.id }}" data-doc-title="{{ doc.title }}"{% if not doc.is_active %} hidden{% endif %}>
+      <article class="ds-card pv-doc-article" aria-labelledby="doc-title-{{ doc.id }}">
+        <header class="pv-doc-head">
+          <div class="pv-doc-head__main">
+            <div class="pv-doc-head__badges">
+              <span class="ds-badge ds-badge--outline">{{ doc.scope_badge }}</span>
+              <span class="ds-badge ds-badge--{{ doc.status_class }}">{{ doc.status_label }}</span>
+              {% if doc.deterministic %}<span class="ds-badge ds-badge--neutral">Deterministic</span>{% endif %}
+              <span class="ds-badge ds-badge--neutral">rev{{ snapshot.revision }}</span>
             </div>
-          </fieldset>
-
-          <div class="pv-doc-targets">
-            <div class="ds-field" data-scope-target="file" hidden>
-              <label class="ds-label" for="id_file_target">File</label>
-              <select class="ds-select" id="id_file_target" name="target" disabled>
-                {% for path in file_targets %}<option value="{{ path }}">{{ path }}</option>{% endfor %}
-              </select>
-            </div>
-
-            <div class="ds-field" data-scope-target="symbol" hidden>
-              <label class="ds-label" for="id_symbol_target">Symbol</label>
-              <select class="ds-select" id="id_symbol_target" name="target" disabled>
-                {% for qn in symbol_targets %}<option value="{{ qn }}">{{ qn }}</option>{% endfor %}
-              </select>
-            </div>
+            <h2 class="pv-doc-head__title" id="doc-title-{{ doc.id }}">{{ doc.title }}</h2>
+            <p class="pv-doc-head__meta">{{ doc.target_label }} · Updated {{ doc.updated_label }} · {{ doc.citation_count }} citation{{ doc.citation_count|pluralize }}</p>
           </div>
-
-          <div class="pv-doc-form__foot">
-            <button class="ds-btn ds-btn--primary" type="submit">
-              {% include "includes/icon.html" with name="sparkles" %}
-              Generate
+          <div class="pv-doc-actions">
+            <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'intelligence:documentation-download' project.pk doc.id %}" download>
+              {% include "includes/icon.html" with name="download" %}
+              Download .md
+            </a>
+            <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm"
+                    data-dialog-open="doc-generate-dialog"
+                    data-doc-regenerate="{{ doc.id }}"
+                    data-doc-title="{{ doc.title }}"
+                    data-doc-scope="{{ doc.scope_kind }}"
+                    data-doc-target="{{ doc.target }}">
+              {% include "includes/icon.html" with name="refresh" %}
+              Regenerate
             </button>
-            <span class="pv-form-note">Retrieval is scoped to this snapshot and project — other workspaces are never searched.</span>
           </div>
-        </form>
-      </div>
-    </section>
+        </header>
 
-    {% if active_doc %}
-    <article class="ds-card" aria-labelledby="active-doc-title">
-      <div class="ds-card__header pv-doc-head">
-        <div class="pv-doc-head__main">
-          <div class="pv-chip-row">
-            <span class="ds-badge ds-badge--outline">{{ active_doc.get_scope_display }}</span>
-            {% if active_doc.status == 'ready' %}<span class="ds-badge ds-badge--ok">ready</span>
-            {% elif active_doc.status == 'failed' %}<span class="ds-badge ds-badge--danger">failed</span>
-            {% else %}<span class="ds-badge ds-badge--accent">{{ active_doc.get_status_display }}</span>{% endif %}
-            {% if active_doc.deterministic %}<span class="ds-badge ds-badge--neutral">deterministic</span>{% endif %}
+        <div class="pv-doc-body">
+          {% if doc.error_summary %}
+          <div class="ds-callout ds-callout--danger" role="alert" style="margin-bottom:16px">
+            {% include "includes/icon.html" with name="alert-triangle" %}
+            <div><p>{{ doc.error_summary }}</p></div>
           </div>
-          <h2 class="ds-card__title pv-doc-title" id="active-doc-title">{{ active_doc.title }}</h2>
-          <p class="ds-card__subtitle">Updated {{ active_doc.updated_at|date:"Y-m-d H:i" }} · {{ active_doc.citations|length }} citation{{ active_doc.citations|length|pluralize }}</p>
-        </div>
-        <form method="post" id="doc-regenerate-form" class="pv-inline-form">
-          {% csrf_token %}
-          <input type="hidden" name="action" value="regenerate">
-          <input type="hidden" name="scope" value="{{ active_doc.scope }}">
-          <input type="hidden" name="target" value="{{ active_doc.scope_label }}">
-          <button class="ds-btn ds-btn--secondary ds-btn--sm" type="submit">
-            {% include "includes/icon.html" with name="refresh" %}
-            Regenerate
-          </button>
-        </form>
-      </div>
-      <div class="ds-card__body">
-        {% if active_doc.error_summary %}
-        <div class="ds-callout ds-callout--danger" role="alert" style="margin-bottom:16px">
-          {% include "includes/icon.html" with name="alert-triangle" %}
-          <div><p>{{ active_doc.error_summary }}</p></div>
-        </div>
-        {% endif %}
+          {% endif %}
 
-        <div class="markdown pv-markdown" id="doc-body" data-citations="{{ active_citations_json }}">
-          {{ active_html|safe }}
-        </div>
-      </div>
-      <div class="ds-card__footer pv-doc-foot">
-        <span>Citations are validated against this snapshot before storage.</span>
-        <span class="pv-mono">{{ active_doc.citations|length }} citation(s)</span>
-      </div>
-    </article>
+          {% if doc.target_href %}
+          <p class="pv-doc-target-link">
+            <a class="ds-link" href="{{ doc.target_href }}">Open target in Explorer {% include "includes/icon.html" with name="arrow-right" %}</a>
+          </p>
+          {% endif %}
 
-    <section class="ds-card" aria-labelledby="citation-map-title">
-      <div class="ds-card__header">
-        <div>
-          <h2 class="ds-card__title" id="citation-map-title">Citation map</h2>
-          <p class="ds-card__subtitle">Each claim maps to a real file and line range in this snapshot.</p>
+          {% if doc.html %}
+          <div class="markdown pv-markdown"{% if doc.is_active %} id="doc-body"{% endif %} data-citations="{{ doc.citations_json }}" data-doc-body data-project="{{ project.pk }}">{{ doc.html|safe }}</div>
+          {% elif doc.status == 'failed' %}
+          <p class="pv-doc-empty">No markdown was produced for this document. Check the error above, then regenerate.</p>
+          {% else %}
+          <p class="pv-doc-empty">This document has no content yet.</p>
+          {% endif %}
         </div>
-      </div>
-      <div class="ds-card__body">
-        <div class="citation-map pv-citation-map" id="citation-map" data-project="{{ project.pk }}"></div>
-      </div>
-    </section>
+      </article>
 
-    {% elif documents %}
-    <div class="ds-card">
-      <div class="ds-empty">
-        {% include "includes/icon.html" with name="file-text" %}
-        <h3 class="ds-empty__title">Select a document</h3>
-        <p class="ds-empty__text">Pick one from the list on the left.</p>
-      </div>
+      <aside class="pv-doc-aside pv-flow" aria-label="Document details">
+        <section class="ds-card">
+          <div class="ds-card__header">
+            <h3 class="ds-card__title">On this page</h3>
+          </div>
+          <div class="ds-card__body pv-doc-aside__body">
+            {% if doc.toc %}
+            <nav aria-label="Sections in {{ doc.title }}">
+              <ul class="pv-doc-toc">
+                {% for heading in doc.toc %}
+                <li class="pv-doc-toc__item--{{ heading.level }}"><a href="#{{ heading.id }}">{{ heading.name }}</a></li>
+                {% endfor %}
+              </ul>
+            </nav>
+            {% else %}
+            <p class="pv-doc-cites__hint">This document has no section headings.</p>
+            {% endif %}
+          </div>
+        </section>
+
+        <section class="ds-card">
+          <div class="ds-card__header">
+            <h3 class="ds-card__title">Citation map</h3>
+            <span class="ds-badge ds-badge--outline">{{ doc.citation_count }}</span>
+          </div>
+          <div class="ds-card__body pv-doc-aside__body">
+            <p class="pv-doc-cites__hint">Every claim maps to a line range in this snapshot. Select a citation to open its source in Explorer.</p>
+            <div class="citation-map pv-citation-map"{% if doc.is_active %} id="citation-map"{% endif %} data-citation-map data-project="{{ project.pk }}"></div>
+          </div>
+        </section>
+      </aside>
     </div>
-    {% else %}
+    {% empty %}
     <div class="ds-card">
       <div class="ds-empty">
         {% include "includes/icon.html" with name="file-text" %}
         <h3 class="ds-empty__title">No documentation yet</h3>
         <p class="ds-empty__text">Generate a project overview, or scope the agent to a single file or symbol. The agent retrieves real code from this snapshot and cites it inline.</p>
+        <button type="button" class="ds-btn ds-btn--primary ds-btn--sm" data-dialog-open="doc-generate-dialog" data-doc-generate-new>
+          {% include "includes/icon.html" with name="plus" %}
+          Generate document
+        </button>
       </div>
     </div>
-    {% endif %}
+    {% endfor %}
   </div>
 </div>
+
+<dialog class="ds-dialog" id="doc-generate-dialog" aria-labelledby="doc-generate-title" data-doc-revision="rev{{ snapshot.revision }}">
+  <form method="post" action="{% url 'intelligence:documentation' project.pk %}" id="doc-generate-form" class="pv-dialog-form" data-doc-generate-form>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="generate" data-doc-action>
+    <div class="ds-dialog__head">
+      <div>
+        <h2 class="ds-dialog__title" id="doc-generate-title" data-doc-dialog-title>Generate documentation</h2>
+        <p class="ds-dialog__sub" data-doc-dialog-sub>Choose what to document. Generation reads only this snapshot and every claim cites its source.</p>
+      </div>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm" data-dialog-close aria-label="Close dialog">
+        {% include "includes/icon.html" with name="x" %}
+      </button>
+    </div>
+    <div class="ds-dialog__body">
+      <div class="pv-form-stack">
+        <fieldset class="pv-doc-fieldset">
+          <legend class="ds-label">Scope</legend>
+          <div class="pv-doc-scope-options">
+            <label class="ds-check ds-check--card pv-doc-scope">
+              <input type="radio" name="scope" value="project" checked data-doc-scope-input>
+              <span class="pv-doc-scope__text">
+                <strong>Whole project overview</strong>
+                <span class="ds-hint">How the main parts fit together, with citations.</span>
+              </span>
+            </label>
+            <label class="ds-check ds-check--card pv-doc-scope">
+              <input type="radio" name="scope" value="file" data-doc-scope-input>
+              <span class="pv-doc-scope__text">
+                <strong>Single file</strong>
+                <span class="ds-hint">One source file and the symbols it defines.</span>
+              </span>
+            </label>
+            <label class="ds-check ds-check--card pv-doc-scope">
+              <input type="radio" name="scope" value="symbol" data-doc-scope-input>
+              <span class="pv-doc-scope__text">
+                <strong>Single symbol</strong>
+                <span class="ds-hint">One class, function or route.</span>
+              </span>
+            </label>
+            {% if has_api_documents %}
+            <label class="ds-check ds-check--card pv-doc-scope">
+              <input type="radio" name="scope" value="api" data-doc-scope-input>
+              <span class="pv-doc-scope__text">
+                <strong>API reference</strong>
+                <span class="ds-hint">Static routes and endpoints detected in this snapshot.</span>
+              </span>
+            </label>
+            {% endif %}
+          </div>
+        </fieldset>
+
+        <div class="ds-field" data-scope-target="file" data-doc-target-field="file" hidden>
+          <label class="ds-label" for="doc-target-file">File</label>
+          <select class="ds-select" id="doc-target-file" name="target" data-doc-target="file" disabled>
+            {% for path in file_targets %}<option value="{{ path }}">{{ path }}</option>{% endfor %}
+          </select>
+          <p class="ds-hint">The agent reads this file and the symbols it touches.</p>
+        </div>
+
+        <div class="ds-field" data-scope-target="symbol" data-doc-target-field="symbol" hidden>
+          <label class="ds-label" for="doc-target-symbol">Symbol</label>
+          <select class="ds-select" id="doc-target-symbol" name="target" data-doc-target="symbol" disabled>
+            {% for qn in symbol_targets %}<option value="{{ qn }}">{{ qn }}</option>{% endfor %}
+          </select>
+          <p class="ds-hint">Symbols include their qualified name so similarly named helpers stay distinct.</p>
+        </div>
+      </div>
+    </div>
+    <div class="ds-dialog__foot">
+      <button type="button" class="ds-btn ds-btn--secondary" data-dialog-close>Cancel</button>
+      <button type="submit" class="ds-btn ds-btn--primary" data-doc-generate-submit>Generate document</button>
+    </div>
+  </form>
+</dialog>
 {% endif %}
 {% endblock %}
 

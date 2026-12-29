@@ -163,7 +163,7 @@
   }
 
   function cssEscape(value) {
-    return value.replace(/["\\]/g, '\\$&');
+    return String(value).split('\\').join('\\\\').split('"').join('\\"');
   }
 
   /* ---- explain this file (POST to the code-understanding agent) ---- */
@@ -224,5 +224,150 @@
     var d = document.createElement('div');
     d.textContent = text == null ? '' : String(text);
     return d.innerHTML;
+  }
+
+  /* ---- mobile pane switcher, copy path, symbol line jump ---- */
+  var explorerRoot = document.querySelector('[data-live-explorer]');
+  var paneButtons = Array.prototype.slice.call(
+    document.querySelectorAll('[data-explorer-pane]')
+  );
+
+  function setPane(pane) {
+    if (!explorerRoot) return;
+    explorerRoot.setAttribute('data-mobile-pane', pane);
+    paneButtons.forEach(function (btn) {
+      btn.setAttribute(
+        'aria-pressed',
+        btn.getAttribute('data-explorer-pane') === pane ? 'true' : 'false'
+      );
+    });
+  }
+
+  paneButtons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      setPane(btn.getAttribute('data-explorer-pane'));
+    });
+  });
+
+  var copyBtn = document.getElementById('copy-path-btn');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      var text = copyBtn.getAttribute('data-copy-path') || '';
+      if (!text) return;
+      function copied() {
+        DI.toast('File path copied to clipboard.', 'ok');
+      }
+      function failed() {
+        DI.toast('Could not copy automatically. Select the path and copy it manually.', 'danger');
+      }
+      function legacyCopy() {
+        var area = document.createElement('textarea');
+        area.value = text;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.top = '-1000px';
+        area.style.opacity = '0';
+        document.body.appendChild(area);
+        area.select();
+        var ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (err) {
+          ok = false;
+        }
+        document.body.removeChild(area);
+        if (ok) copied();
+        else failed();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(copied, legacyCopy);
+      } else {
+        legacyCopy();
+      }
+    });
+  }
+
+  var codeView = document.getElementById('code-view');
+  var positionEl = document.getElementById('code-position');
+  var symbolLinks = Array.prototype.slice.call(
+    document.querySelectorAll('[data-symbol-link]')
+  );
+
+  function scrollLineIntoView(target) {
+    if (!codeView || !target) return;
+    var boxRect = codeView.getBoundingClientRect();
+    var lineRect = target.getBoundingClientRect();
+    var top = codeView.scrollTop + (lineRect.top - boxRect.top) -
+      (codeView.clientHeight / 2) + (lineRect.height / 2);
+    codeView.scrollTop = top < 0 ? 0 : top;
+  }
+
+  function jumpToRange(start, end, sourceLink) {
+    if (!codeView) return;
+    var lines = Array.prototype.slice.call(
+      codeView.querySelectorAll('.pv-code-line')
+    );
+    var target = null;
+    lines.forEach(function (lineEl) {
+      var number = parseInt(lineEl.getAttribute('data-line'), 10);
+      var inRange = number >= start && number <= end;
+      lineEl.classList.remove('is-flash');
+      lineEl.classList.toggle('is-target', inRange);
+      if (inRange && number === start) target = lineEl;
+      if (!target && inRange) target = lineEl;
+    });
+    if (target) {
+      // Restart the highlight animation for the new range.
+      void codeView.offsetWidth;
+      lines.forEach(function (lineEl) {
+        if (lineEl.classList.contains('is-target')) lineEl.classList.add('is-flash');
+      });
+      scrollLineIntoView(target);
+    }
+    if (positionEl) {
+      positionEl.textContent = start === end
+        ? 'line ' + start
+        : 'lines ' + start + '–' + end;
+    }
+    symbolLinks.forEach(function (link) {
+      var active = link === sourceLink;
+      link.classList.toggle('is-active', active);
+      if (active) link.setAttribute('aria-current', 'true');
+      else link.removeAttribute('aria-current');
+    });
+  }
+
+  symbolLinks.forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      if (!codeView) return;
+      var start = parseInt(link.getAttribute('data-start'), 10);
+      var end = parseInt(link.getAttribute('data-end'), 10) || start;
+      if (isNaN(start)) return;
+      event.preventDefault();
+      jumpToRange(start, end, link);
+      if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) {
+        setPane('code');
+        var pane = codeView.closest('.pv-live-pane');
+        if (pane && pane.scrollIntoView) pane.scrollIntoView({ block: 'start' });
+      }
+      var path = codeView.getAttribute('data-file-path');
+      if (path && window.history && history.replaceState) {
+        try {
+          var params = new URLSearchParams(window.location.search);
+          params.set('file', path);
+          params.set('line', String(start));
+          history.replaceState(
+            null, '', window.location.pathname + '?' + params.toString() + '#L' + start
+          );
+        } catch (err) {
+          /* history can be unavailable in embedded views */
+        }
+      }
+    });
+  });
+
+  if (codeView) {
+    var initialTarget = codeView.querySelector('.pv-code-line.is-target');
+    if (initialTarget) scrollLineIntoView(initialTarget);
   }
 })();

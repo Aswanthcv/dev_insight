@@ -13,6 +13,7 @@ from ..models import IngestionJob, Project, Snapshot
 from .fsutil import rmtree_force
 from .ingest_source import (
     IngestionValidationError,
+    clear_staging,
     validate_directory_upload,
     validate_github_url,
     validate_zip_archive,
@@ -36,16 +37,20 @@ def create_project(user, cleaned: dict) -> tuple[Project, IngestionJob]:
     source_url = ""
     warnings: list[str] = []
 
-    if source_type == Project.SourceType.ZIP:
-        staged = validate_zip_archive(project_id, cleaned["archive"])
-        warnings = staged.warnings
-    elif source_type == Project.SourceType.DIRECTORY:
-        staged = validate_directory_upload(project_id, cleaned["directory_files"])
-        warnings = staged.warnings
-    else:
-        source_url = validate_github_url(cleaned.get("github_url", ""))
-
     try:
+        if source_type == Project.SourceType.ZIP:
+            staged = validate_zip_archive(project_id, cleaned["archive"])
+            warnings = staged.warnings
+        elif source_type == Project.SourceType.DIRECTORY:
+            staged = validate_directory_upload(
+                project_id,
+                cleaned["directory_files"],
+                cleaned.get("directory_paths"),
+            )
+            warnings = staged.warnings
+        else:
+            source_url = validate_github_url(cleaned.get("github_url", ""))
+
         with transaction.atomic():
             project = Project.objects.create(
                 id=project_id,
@@ -70,9 +75,8 @@ def create_project(user, cleaned: dict) -> tuple[Project, IngestionJob]:
                 message=("Input validated. " + " ".join(warnings)).strip(),
             )
     except Exception:
-        # Staged bytes must not outlive a failed creation.
-        from .ingest_source import clear_staging
-
+        # Staged bytes must not outlive a failed creation (including rejected
+        # archives or folder paths caught during validation).
         clear_staging(project_id)
         raise
 

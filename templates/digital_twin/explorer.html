@@ -46,9 +46,28 @@
 </section>
 {% else %}
 
-<div class="pv-live-explorer">
+<div class="pv-explorer-shell" data-live-explorer data-mobile-pane="{% if file %}code{% else %}files{% endif %}">
+  <div class="pv-explorer-switch">
+    <span class="pv-explorer-switch__label" id="explorer-pane-label">Show</span>
+    <div class="ds-segmented" role="group" aria-labelledby="explorer-pane-label">
+      <button type="button" class="ds-segmented__btn" data-explorer-pane="files" aria-pressed="{% if file %}false{% else %}true{% endif %}">
+        {% include "includes/icon.html" with name="folder-tree" %}
+        Files
+      </button>
+      <button type="button" class="ds-segmented__btn" data-explorer-pane="code" aria-pressed="{% if file %}true{% else %}false{% endif %}">
+        {% include "includes/icon.html" with name="file-code" %}
+        Code
+      </button>
+      <button type="button" class="ds-segmented__btn" data-explorer-pane="detail" aria-pressed="false">
+        {% include "includes/icon.html" with name="info" %}
+        Detail
+      </button>
+    </div>
+  </div>
 
-  <aside class="ds-card pv-live-pane pv-live-pane--tree" aria-label="Files">
+  <div class="pv-live-explorer">
+
+  <aside class="ds-card pv-live-pane pv-live-pane--tree" data-explorer-pane-panel="files" aria-label="Files">
     <div class="pv-live-pane__head">
       <span class="pv-live-pane__title">{% include "includes/icon.html" with name="folder-tree" %} Files</span>
       <span class="pv-live-pane__count" id="tree-count"></span>
@@ -67,11 +86,16 @@
     </div>
   </aside>
 
-  <section class="ds-card pv-live-pane pv-live-pane--code" aria-label="Source code">
+  <section class="ds-card pv-live-pane pv-live-pane--code" data-explorer-pane-panel="code" aria-label="Source code">
     <div class="pv-live-pane__head">
       {% if file %}
       <span class="pv-live-pane__path pv-mono" title="{{ file.relative_path }}">{{ file.relative_path }}</span>
       <span class="ds-badge ds-badge--outline">{{ file.language }}</span>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm pv-copy-path" id="copy-path-btn"
+              data-copy-path="{{ file.relative_path }}" aria-label="Copy file path">
+        {% include "includes/icon.html" with name="copy" %}
+        <span>Copy path</span>
+      </button>
       <span class="pv-live-pane__meta">{{ file.line_count }} lines · {{ file.size|filesizeformat }}</span>
       {% else %}
       <span class="pv-live-pane__title">{% include "includes/icon.html" with name="file-code" %} Source</span>
@@ -98,10 +122,10 @@
         <p class="ds-empty__text">This file is stored but its content is not readable as text.</p>
       </div>
       {% else %}
-      <div class="pv-code-view code-view" id="code-view" tabindex="0" role="region" aria-label="Contents of {{ file.relative_path }}">
+      <div class="pv-code-view code-view" id="code-view" data-file-path="{{ file.relative_path }}" tabindex="0" role="region" aria-label="Contents of {{ file.relative_path }}">
         {% for line in lines %}
         <div class="pv-code-line code-line{% if highlight_line == forloop.counter %} is-target is-flash{% endif %}"
-             id="L{{ forloop.counter }}">
+             id="L{{ forloop.counter }}" data-line="{{ forloop.counter }}">
           <span class="pv-code-line__no code-line__no">{{ forloop.counter }}</span>
           <span class="pv-code-line__text code-line__text">{{ line|default:" " }}</span>
         </div>
@@ -112,12 +136,12 @@
     {% if file %}
     <div class="pv-live-pane__foot">
       <span>Position</span>
-      <span class="pv-mono">{% if highlight_line %}line {{ highlight_line }}{% else %}—{% endif %}</span>
+      <span class="pv-mono" id="code-position">{% if highlight_line %}line {{ highlight_line }}{% else %}—{% endif %}</span>
     </div>
     {% endif %}
   </section>
 
-  <aside class="ds-card pv-live-pane pv-live-pane--detail" aria-label="File detail">
+  <aside class="ds-card pv-live-pane pv-live-pane--detail" data-explorer-pane-panel="detail" aria-label="File detail">
     <div class="pv-live-pane__head">
       <span class="pv-live-pane__title">{% include "includes/icon.html" with name="info" %} Detail</span>
     </div>
@@ -150,7 +174,8 @@
           <div class="detail-item__k">Symbols in file ({{ symbols|length }})</div>
           <div class="pv-ref-list">
             {% for s in symbols %}
-            <a class="ref-row" href="?file={{ file.relative_path|urlencode }}#L{{ s.start_line }}">
+            <a class="ref-row" data-symbol-link data-start="{{ s.start_line }}" data-end="{{ s.end_line }}"
+               href="?file={{ file.relative_path|urlencode }}&amp;line={{ s.start_line }}#L{{ s.start_line }}">
               <span class="ds-badge ds-badge--outline">{{ s.get_kind_display }}</span>
               <strong class="pv-mono pv-small">{{ s.name }}</strong>
               <span class="ref-row__path">L{{ s.start_line }}–{{ s.end_line }}{% if s.signature %} · {{ s.signature|truncatechars:60 }}{% endif %}</span>
@@ -179,6 +204,7 @@
       {% endif %}
     </div>
   </aside>
+  </div>
 </div>
 {% endif %}
 {% endblock %}

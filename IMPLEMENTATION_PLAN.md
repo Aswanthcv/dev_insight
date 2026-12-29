@@ -181,6 +181,8 @@ Reference requirements: `DevInsight/MASTER_PROMPT.md`, `DevInsight/ARCHITECTURE.
 | JS modules call only locally/shared helpers (no build step to catch it) | `tests/test_javascript.py` |
 | `/demo/` preview hub, styleguide and all nine sections are sample-data only, GET-only, no login, zero DB queries | `tests/test_demo.py` |
 | Live workspace shell, Overview states (ready/processing/failed/draft), Settings form/timeline/history/dialogs, real POSTs and CSRF | `tests/test_workspace_views.py` |
+| Live Explorer, Digital Twin and Architecture parity (presentation model, APIs, inspector/drawers, escaping) | `tests/test_workspace_views.py` |
+| Live Documentation, Change Impact, AI Chatbot and Memory parity (real artifacts, citations/sources, AJAX/JSON contracts, validation, CSRF and ownership) | `tests/test_workspace_views.py` |
 | check / makemigrations / migrate / test | recorded in PROGRESS.md |
 
 **Actual results (2026-12-18):** `check` → 0 issues; `makemigrations --check
@@ -193,6 +195,17 @@ Reference requirements: `DevInsight/MASTER_PROMPT.md`, `DevInsight/ARCHITECTURE.
 failed, draft states, 360/768/1440, headless Chrome via CDP) → 37/37 checks,
 0 overflow, 0 console exceptions, 0 failed requests; demo preview regression
 (`tests.test_demo`, `tests.test_javascript`) → 39/39.
+
+**Actual results (2026-12-29, final after Memory parity + Phase 6 release hardening):**
+`check` → 0 issues; `makemigrations --check --dry-run` → `No changes detected`;
+`migrate --check` → 0 pending; `test` → **`Ran 208 tests … OK`**;
+`node --check static/js/*.js` → clean (13 modules); 52/52 templates compile in
+both DevInsight and the standalone export; export diff contains only the
+export-specific `templates/demo/projects.html`. Final live-workspace
+headless-Chrome sweep → 127/127 at 1440/768/360; Memory parity browser QA →
+65/65; live end-to-end acceptance on a real ZIP-ingested project (ingestion →
+all eight sections → real docs/impact/chat/memory writes) → 62/62 HTTP checks
+and 123/123 browser checks.
 
 ## 6. UI-first redesign and live adoption (Phase 5, 2026-12-27)
 
@@ -217,7 +230,7 @@ failed, draft states, 360/768/1440, headless Chrome via CDP) → 37/37 checks,
     native dialogs with exact-name delete gating, and job-status polling.
   - `apps/projects/context_processors.py` — workspace context (projects, current
     project, user) enriched for the shell; empty for `/demo/` and anonymous requests.
-    Old `base.html` consumers keep working with the same keys.
+    The same context keys remain available to auth and legacy partials.
   - `apps/projects/presentation.py` — pure view-model builders for Overview and
     Project settings (status mapping, pipeline steps, metrics, snapshot timeline,
     job history, provenance, limits) with no business-logic changes.
@@ -232,11 +245,60 @@ failed, draft states, 360/768/1440, headless Chrome via CDP) → 37/37 checks,
     timeline with `revN` badges, ingestion history (latest 12 jobs, re-index chips,
     per-job retry only when allowed), cleanup failures, disabled re-index/delete
     while a job is active, and a delete dialog gated on typing the exact project name.
-  - Un-migrated live pages (project list/new, Explorer, Digital Twin, Architecture,
-    Documentation, Change impact, Ask repository, Memory) remain on the old
-    `base.html`, CSS and JS until later phases.
+  - Remaining live pages migrated onto the same shell, presentation modules and
+    vanilla JS: Project list/Add project (ZIP, folder upload via hidden directory
+    paths, public GitHub URL only), Explorer (lazy tree, source viewer, symbol jump,
+    copy path, explain), Digital Twin (tables + inspector drawer), Architecture
+    (layered graph, filters, search, zoom/pan, node detail + accessible table),
+    Documentation Centre (library, generate/regenerate scopes, citations,
+    download), Change Impact (compose form + saved report views), AI Chatbot
+    (sessions, sanitized Markdown, citations, source drawer for snapshot excerpts
+    and memory entries), and Organizational Memory (search/status/tag filtering,
+    detail drawer, create/edit dialog, AJAX archive/restore, progressive
+    enhancement fallback).
+  - The old `base.html` live shell is retired: auth uses `base_auth.html`,
+    `/demo/` keeps its own sample-data-only base, and all live workspace pages use
+    `base_workspace.html`, `workspace.css` and `workspace.js` plus shared
+    `live.js` helpers and page modules (`architecture.js`, `chat.js`,
+    `citations.js`, `documentation.js`, `explorer.js`, `impact.js`, `memory.js`,
+    `project_new.js`, `twin.js`).
   - Constraints preserved: cross-owner access stays 404 (never 403), CSRF protection
-    unchanged, anonymous visitors redirect to login, existing POST endpoints and tests
-    intact.
-- **Next phases:** migrate the remaining live pages onto `base_workspace.html` and
-  `workspace.css`/`workspace.js`, then retire the old shell assets once unused.
+    unchanged, anonymous visitors redirect to login, existing POST endpoints, test
+    hooks/contracts and `/demo/` tests intact.
+- **Next phases:** none required for the defined product scope; Phase 6 below is
+  release hardening and live acceptance only (no new agents, sections or features).
+
+## 7. Release hardening and live acceptance (Phase 6, 2026-12-29)
+
+- **Documentation reconciled:** `README.md` now documents the shared workspace
+  shell, current live routes, 208-test suite breakdown, `/demo/` preview,
+  standalone export sync and refreshed limitations/verification results; this
+  plan marks all live sections as migrated and retires the stale "un-migrated
+  pages" note.
+- **Live end-to-end acceptance:** created a temporary local acceptance
+  database, registered a fresh user, uploaded `fixtures/demo_project` as a ZIP
+  through the real Add project form, waited for the pipeline to finish
+  (`ready`, revision 1: 12 files, 36 symbols, 64 edges, 41 chunks), then drove
+  every live section with real data:
+  - generated documentation via POST (`GeneratedDocument` persisted, sanitized
+    `#doc-body`, citations and Markdown download);
+  - ran Change Impact via POST (`ImpactReport` ready, report page with
+    `#report-citations` and Explorer links);
+  - asked a Repository QA question via CSRF AJAX POST (5 citations, 5 sources,
+    persisted session, reload renders the transcript);
+  - created, archived, restored and JSON-filtered an Organizational Memory
+    entry (validation/CSRF/ownership contracts preserved).
+  - HTTP acceptance sweep → **62/62**; headless-Chrome browser sweep on the
+    real project across Projects, Add project, Overview, Explorer, Digital Twin,
+    Architecture, Documentation, Change Impact compose + saved report, Chat
+    session, Memory + drawer, Settings at 1440/768/360 → **123/123**, no
+    overflow/console/network errors.
+- **Export and final gate:** `/home/aswanth/Downloads/OSMIUM/devinsight_ui`
+  synced for `templates/` and `static/` (only its export-only
+  `templates/demo/projects.html` differs); export `manage.py check` clean and
+  52/52 templates compile. Final main gate: `manage.py check` clean,
+  `makemigrations --check --dry-run` → `No changes detected`,
+  `migrate --check` clean, all 13 JS modules pass `node --check`, 52/52
+  templates compile, and the full suite reports **`Ran 208 tests … OK`**.
+- **Working tree:** all completed Phase 2–6 changes committed together after
+  review as the release commit; `/demo/` files and tests remain untouched.

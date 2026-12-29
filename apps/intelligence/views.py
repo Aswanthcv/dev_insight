@@ -7,6 +7,7 @@ import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Prefetch
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
@@ -15,6 +16,20 @@ from apps.digital_twin.models import SourceFile, Symbol
 from apps.projects.presentation import project_section_context
 from apps.projects.services.access import get_owned_project, get_owned_snapshot
 
+from .chat_presentation import (
+    SourceRegistry,
+    build_chat_presentation,
+    build_message_payload,
+    build_session_summary,
+)
+from .documentation_presentation import (
+    build_documentation_presentation,
+    merge_target_options,
+)
+from .impact_presentation import (
+    build_impact_presentation,
+    build_impact_report_presentation,
+)
 from .models import ChatMessage, ChatSession, GeneratedDocument, ImpactReport
 from .orchestration import OrchestrationError, provider_info, run_agent
 from .rendering import render_markdown
@@ -100,7 +115,46 @@ def documentation(request, project_id):
         messages.error(request, f"Generation failed: {result.summary}")
         return redirect("intelligence:documentation", project_id=project.pk)
 
-    active_html = render_markdown(active_doc.markdown) if active_doc else ""
+    documentation = {
+        "docs": [],
+        "groups": [],
+        "active_doc_id": None,
+        "doc_total": 0,
+        "citation_total": 0,
+        "has_api_documents": False,
+    }
+    file_targets: list[str] = []
+    symbol_targets: list[str] = []
+    if snapshot is not None:
+        documentation = build_documentation_presentation(
+            project, snapshot, documents, active_doc
+        )
+        existing_files = (
+            SourceFile.objects.filter(snapshot=snapshot, kind="source")
+            .values_list("relative_path", flat=True)[:300]
+        )
+        existing_symbols = (
+            Symbol.objects.filter(snapshot=snapshot)
+            .exclude(kind="route")
+            .values_list("qualified_name", flat=True)[:300]
+        )
+        file_targets = merge_target_options(
+            [
+                item["target"]
+                for item in documentation["docs"]
+                if item["scope_kind"] == "file"
+            ],
+            existing_files,
+        )
+        symbol_targets = merge_target_options(
+            [
+                item["target"]
+                for item in documentation["docs"]
+                if item["scope_kind"] == "symbol"
+            ],
+            existing_symbols,
+        )
+
     return render(
         request,
         "intelligence/documentation.html",
@@ -109,22 +163,15 @@ def documentation(request, project_id):
             "snapshot": snapshot,
             "documents": documents,
             "active_doc": active_doc,
-            "active_html": active_html,
-            "active_citations_json": (
-                json.dumps(active_doc.citations or []) if active_doc else "[]"
-            ),
+            "docs": documentation["docs"],
+            "doc_groups": documentation["groups"],
+            "active_doc_id": documentation["active_doc_id"],
+            "doc_total": documentation["doc_total"],
+            "citation_total": documentation["citation_total"],
+            "has_api_documents": documentation["has_api_documents"],
             "provider": provider_info(),
-            "file_targets": list(
-                SourceFile.objects.filter(snapshot=snapshot, kind="source")
-                .values_list("relative_path", flat=True)[:300]
-            )
-            if snapshot else [],
-            "symbol_targets": list(
-                Symbol.objects.filter(snapshot=snapshot)
-                .exclude(kind="route")
-                .values_list("qualified_name", flat=True)[:300]
-            )
-            if snapshot else [],
+            "file_targets": file_targets,
+            "symbol_targets": symbol_targets,
             **project_section_context(project, "documentation", "Documentation"),
         },
     )
@@ -215,6 +262,12 @@ def impact(request, project_id):
         messages.error(request, f"Impact analysis failed: {result.summary}")
         return redirect("intelligence:impact", project_id=project.pk)
 
+    presentation = build_impact_presentation(
+        project,
+        snapshot,
+        reports,
+        active_report_id=request.GET.get("report"),
+    )
     return render(
         request,
         "intelligence/impact.html",
@@ -223,6 +276,7 @@ def impact(request, project_id):
             "snapshot": snapshot,
             "reports": reports,
             "provider": provider_info(),
+            **presentation,
             **project_section_context(project, "impact", "Change impact"),
         },
     )
@@ -234,16 +288,21 @@ def impact_report(request, project_id, report_id):
     report = get_object_or_404(
         ImpactReport, pk=report_id, snapshot__project=project
     )
-    narrative = (report.findings or {}).get("narrative") or ""
+    findings = report.findings or {}
+    narrative = findings.get("narrative") or ""
+    report_view = build_impact_report_presentation(
+        project, report.snapshot, report
+    )
     return render(
         request,
         "intelligence/impact_report.html",
         {
             "project": project,
             "report": report,
+            "report_view": report_view,
             "snapshot": report.snapshot,
             "narrative_html": render_markdown(narrative),
-            "findings": report.findings or {},
+            "findings": findings,
             "report_citations_json": json.dumps(report.citations or []),
             **project_section_context(
                 project,
@@ -299,7 +358,7 @@ def chat(request, project_id):
             {"role": m.role, "content": m.content}
             for m in session.messages.order_by("-created_at")[:8:][::-1]
         ]
-        ChatMessage.objects.create(
+        user_message = ChatMessage.objects.create(
             session=session, role=ChatMessage.Role.USER, content=question
         )
 
@@ -347,15 +406,14 @@ def chat(request, project_id):
         session.save(update_fields=["updated_at"])
 
         if is_ajax:
+            registry = SourceRegistry(project, snapshot)
             return JsonResponse(
                 {
                     "session_id": str(session.pk),
-                    "message": _message_payload(project, assistant),
-                    "user_message": _message_payload(
-                        project,
-                        session.messages.filter(role=ChatMessage.Role.USER)
-                        .order_by("-created_at").first()
-                    ),
+                    "message": build_message_payload(assistant, registry),
+                    "user_message": build_message_payload(user_message, registry),
+                    "session": build_session_summary(session),
+                    "sources": registry.sources,
                 }
             )
         return redirect(
@@ -364,12 +422,19 @@ def chat(request, project_id):
 
     sessions = []
     active_session = None
-    chat_messages = []
     if snapshot is not None:
         sessions = list(
             ChatSession.objects.filter(
                 project=project, user=request.user, snapshot=snapshot
-            ).order_by("-updated_at")[:30]
+            )
+            .prefetch_related(
+                Prefetch(
+                    "messages",
+                    queryset=ChatMessage.objects.order_by("created_at"),
+                    to_attr="ordered_messages",
+                )
+            )
+            .order_by("-updated_at")[:30]
         )
         session_id = request.GET.get("session")
         if session_id:
@@ -378,14 +443,9 @@ def chat(request, project_id):
             )
         if active_session is None and sessions:
             active_session = sessions[0]
-        if active_session is not None:
-            chat_messages = [
-                payload for payload in (
-                    _message_payload(project, m)
-                    for m in active_session.messages.order_by("created_at")
-                )
-                if payload is not None
-            ]
+    presentation = build_chat_presentation(
+        project, snapshot, sessions, active_session
+    )
 
     return render(
         request,
@@ -394,8 +454,9 @@ def chat(request, project_id):
             "project": project,
             "snapshot": snapshot,
             "sessions": sessions,
-            "active_session": active_session,
-            "chat_messages": chat_messages,
+            "active_session": presentation["default_session"],
+            "chat_messages": presentation["active_messages"],
+            "chat": presentation,
             "provider": provider_info(),
             **project_section_context(project, "chat", "Ask repository"),
         },
@@ -403,36 +464,14 @@ def chat(request, project_id):
 
 
 def _message_payload(project, message) -> dict | None:
+    """Backwards-compatible single-message payload (server-side callers)."""
     if message is None:
         return None
-    from urllib.parse import quote
-
-    citations = []
-    for citation in message.citations or []:
-        item = dict(citation)
-        if item.get("memory_entry_id"):
-            item["url"] = (
-                f"/projects/{project.pk}/memory/{item['memory_entry_id']}/"
-            )
-        else:
-            path = item.get("file_path") or item.get("file") or ""
-            if path:
-                line = int(item.get("start_line") or item.get("line") or 1)
-                item["url"] = (
-                    f"/projects/{project.pk}/explorer/"
-                    f"?file={quote(str(path))}&line={line}"
-                )
-        citations.append(item)
-    return {
-        "id": str(message.pk),
-        "role": message.role,
-        "content": message.content,
-        "status": message.status,
-        "citations": citations,
-        "meta": message.meta or {},
-        "created_at": message.created_at.strftime("%H:%M:%S"),
-        "html": render_markdown(message.content),
-    }
+    snapshot = message.session.snapshot
+    if snapshot is None:
+        return None
+    registry = SourceRegistry(project, snapshot)
+    return build_message_payload(message, registry)
 
 
 # --------------------------------------------------------------------------- #
