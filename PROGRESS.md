@@ -24,6 +24,7 @@ Last updated: 2026-12-29
 | **M12** Real LLM (OpenRouter/OpenAI-compatible) integration (phase 9) | **done** | Explicit endpoint/key/model config, strict chat errors (no silent extractive fallback), LLM-assisted all four agents with validated citations, offline test-suite isolation, mocked LLM integration tests, live OpenRouter QA verified; **227 tests pass** |
 | **M13** Final working web hardening (phase 10) | **done** | Live real-LLM web flow + browser **126/126** at 1440/768/360; WhiteNoise static serving, strict secret guard, `.dockerignore` (keeps `.env` out of images), Compose env forwarding/strict empty LLM defaults/healthcheck; production gunicorn + `DEBUG=False` smoke with real OpenRouter chat; **229 tests pass** |
 | **M14** Richer project documentation (phase 11) | **done** | Project docs add description/purpose/key features/beneficiaries/use cases/how it works/getting started narrative from README+description evidence (2600+ token budget), deterministic facts/tables always appended, deterministic Project summary + README excerpt, grounded-text rules; live OpenRouter generation verified; **230 tests pass** |
+| **M15** Public About DevInsight page (phase 12) | **done** | Public `/about/` route rendered through anonymous-safe workspace shell with sign-in/create-account navigation, workflow/modules/privacy/grounding sections, demo link gated by `DEMO_UI_ENABLED`, sidebar and auth-page links, responsive `about.css`; **234 tests pass** |
 
 ---
 
@@ -34,16 +35,17 @@ Last updated: 2026-12-29
 | `python manage.py check` | `System check identified no issues (0 silenced).` |
 | `python manage.py makemigrations --check --dry-run` | `No changes detected` |
 | `python manage.py migrate --check` | Exited 0; no pending migrations |
-| `python manage.py test` | **`Ran 230 tests … OK`** (final gate after phase 11) |
+| `python manage.py test` | **`Ran 234 tests … OK`** (final gate after phase 12) |
 | `node --check static/js/*.js` | Clean for all 13 modules |
-| Template compilation | 52/52 compile in DevInsight and standalone export |
+| Template compilation | 53/53 compile in DevInsight and standalone export |
 | Live acceptance (2026-12-29) | ZIP-ingested fixture project `ready` rev1: 12 files / 36 symbols / 64 edges / 41 chunks; docs generated, impact report ready, chat session with 5 citations + 5 sources persisted, memory entry created/archived/restored/filtered |
 | Browser: headless Chrome/CDP | final live-workspace sweep **127/127**, Memory parity **65/65**, real-project acceptance **123/123** across 1440/768/360; 0 overflow/console/network errors |
 | Final real-LLM web acceptance (2026-12-29) | Temp fresh DB: ZIP upload → ingestion → real OpenRouter docs/explain/impact/chat + memory + settings flow; browser **126/126** across 1440/768/360 (12 pages, 0 overflow/console/network errors); all four agents LLM-assisted (`deterministic=false`) |
 | Production web smoke (gunicorn, `DEBUG=False`) | `collectstatic` 152 files; login/overview/static CSS+JS via WhiteNoise 200; security headers + CSRF 403 (missing token); `/demo/` 404; real OpenRouter chat OK with citation `billing/invoice.py:23-39` |
 | Richer documentation live check (2026-12-29) | Real OpenRouter generation on `billing-service` rev2 (rolled back): 7 narrative sections + deterministic tables, 28 valid citations, `deterministic=false`, unsupported sections honestly marked "Not stated in the repository evidence." |
+| About page (2026-12-29) | Anonymous GET `/about/` 200 with **0 DB queries**; headless Chrome render at 1440 and 390; authenticated/sidebar and login/register links; `/demo/` untouched and green |
 | Live ingestion/lifecycle (Phase 7) | Folder upload, unsafe-folder rejection, public GitHub clone, re-index to rev2, settings update, delete cleanup → **34/34**; post-reindex pages/APIs → **40/40** |
-| Export sync | `/home/aswanth/Downloads/OSMIUM/devinsight_ui` templates/static match except export-only `templates/demo/projects.html`; export `manage.py check` clean |
+| Export sync | `/home/aswanth/Downloads/OSMIUM/devinsight_ui` templates/static mirror live including About page and styles (except export-only `templates/demo/projects.html`); export `manage.py check` clean |
 
 Historical results (2026-12-18): `manage.py load_demo` ingested `billing-service`
 (status `ready`), and a live public GitHub ingest
@@ -59,14 +61,14 @@ rows, storage and vectors.
 | `tests/test_agents.py` | 33 | pass |
 | `tests/test_demo.py` | 40 | pass |
 | `tests/test_workspace_views.py` | 48 | pass |
-| `tests/test_pages.py` | 13 | pass |
+| `tests/test_pages.py` | 17 | pass |
 | `tests/test_security.py` | 18 | pass |
 | `tests/test_projects.py` | 25 | pass |
 | `tests/test_memory.py` | 10 | pass |
 | `tests/test_access.py` | 8 | pass |
 | `tests/test_git.py` | 7 | pass |
 | `tests/test_javascript.py` | 2 | pass |
-| **Total** | **230** | **pass** |
+| **Total** | **234** | **pass** |
 
 ---
 
@@ -840,6 +842,35 @@ present; `python manage.py test` remains **174 tests OK** (no removal applied).
   tables/source references.
 - **Final gate:** check clean, no missing migrations, `node --check` clean
   (13 modules), **230 tests OK**.
+
+### Phase 12 — public About DevInsight page (2026-12-29)
+- **Public route:** `/about/` (`projects:about`, GET/HEAD via `require_safe`)
+  renders `templates/about.html` without login and without database queries.
+  It reuses the workspace shell; signed-out visitors get account links
+  (Sign in / Create account) instead of the project switcher, workspace nav and
+  sign-out form. The brand link points to `/about/` for anonymous visitors and
+  `/` for signed-in users.
+- **Content:** grounded overview of what DevInsight is, how the ingestion →
+  static parsing → snapshot vector index → exploration/agent workflow runs,
+  all nine workspace modules (Overview, Explorer, Digital Twin, Architecture,
+  Documentation, Change Impact, Ask repository, Memory, Project settings), who
+  it is for, and privacy/isolation/grounding guarantees (no code execution,
+  owner-scoped 404 isolation, optional default-off LLM with validated
+  citations, explicit evidence gaps). The `/demo/` sample preview link is shown
+  only when `DEMO_UI_ENABLED=True`.
+- **Discoverability and styling:** added the About nav item (active state,
+  command-palette entry) to the sidebar and About links on login/register and
+  the sidebar footer; added `static/css/about.css` with responsive card, step,
+  module and split-panel layouts at 1440/390; no changes to `templates/demo/`
+  or `apps/demo/`.
+- **Tests (+4 → 234):** `AboutPageTests` cover anonymous 200/content/zero
+  queries, demo link gating, login/register links, and signed-in workspace
+  links plus sidebar link on the Projects page.
+- **Standalone UI export:** synced `templates/` and `static/` (including
+  `about.html` and `about.css`) while keeping export-only
+  `templates/demo/projects.html` intact; export `manage.py check` clean.
+- **Final gate:** check clean, no missing migrations, `node --check` clean
+  (13 modules), 53/53 templates compile, **`Ran 234 tests … OK`**.
 
 ---
 

@@ -16,7 +16,7 @@
 <div class="pv-app">
   <aside class="pv-sidebar" id="app-sidebar" aria-label="Workspace navigation">
     <div class="pv-brand">
-      <a class="pv-brand__link" href="{% url 'projects:list' %}">
+      <a class="pv-brand__link" href="{% if request.user.is_authenticated %}{% url 'projects:list' %}{% else %}{% url 'projects:about' %}{% endif %}">
         <span class="pv-brand__mark">{% include "includes/icon.html" with name="layers" %}</span>
         <span class="pv-brand__name">
           <span class="pv-brand__title">DevInsight</span>
@@ -28,6 +28,7 @@
       </button>
     </div>
 
+    {% if request.user.is_authenticated %}
     <div class="pv-switcher">
       <div class="ds-menu-wrap">
         <button type="button" class="pv-switcher__btn" data-menu-trigger aria-haspopup="true" aria-expanded="false" aria-controls="project-switcher-menu">
@@ -77,6 +78,7 @@
         </div>
       </div>
     </div>
+    {% endif %}
 
     <button type="button" class="pv-jump" data-palette-open aria-label="Quick jump to a page or project (Ctrl+K)">
       {% include "includes/icon.html" with name="search" %}
@@ -85,48 +87,72 @@
     </button>
 
     <nav class="pv-nav" aria-label="Primary">
-      {% if current_project %}
-      <a class="pv-nav__item pv-nav__home" href="{% url 'projects:list' %}">
-        <span class="pv-nav__icon pv-nav__icon--slate" aria-hidden="true">{% include "includes/icon.html" with name="layers" %}</span>
-        <span class="pv-nav__text">All projects</span>
-      </a>
-      {% for group in workspace_nav_groups %}
-      <details class="pv-nav__group" data-nav-group="{{ group.label|slugify }}" open>
-        <summary class="pv-nav__group-summary">
-          <span class="pv-nav__label">{{ group.label }}</span>
-          {% include "includes/icon.html" with name="chevron-down" class="pv-nav__group-chev" %}
-        </summary>
-        <div class="pv-nav__group-items">
-          {% for item in group.items %}
-          <a class="pv-nav__item" href="{% url item.route current_project.pk %}"{% if active_section == item.section %} aria-current="page"{% endif %}>
-            <span class="pv-nav__icon pv-nav__icon--{{ item.tone }}" aria-hidden="true">{% include "includes/icon.html" with name=item.icon %}</span>
-            <span class="pv-nav__text">{{ item.label }}</span>
-          </a>
-          {% endfor %}
-        </div>
-      </details>
-      {% endfor %}
+      {% if request.user.is_authenticated %}
+        {% if current_project %}
+        <a class="pv-nav__item pv-nav__home" href="{% url 'projects:list' %}">
+          <span class="pv-nav__icon pv-nav__icon--slate" aria-hidden="true">{% include "includes/icon.html" with name="layers" %}</span>
+          <span class="pv-nav__text">All projects</span>
+        </a>
+        {% for group in workspace_nav_groups %}
+        <details class="pv-nav__group" data-nav-group="{{ group.label|slugify }}" open>
+          <summary class="pv-nav__group-summary">
+            <span class="pv-nav__label">{{ group.label }}</span>
+            {% include "includes/icon.html" with name="chevron-down" class="pv-nav__group-chev" %}
+          </summary>
+          <div class="pv-nav__group-items">
+            {% for item in group.items %}
+            <a class="pv-nav__item" href="{% url item.route current_project.pk %}"{% if active_section == item.section %} aria-current="page"{% endif %}>
+              <span class="pv-nav__icon pv-nav__icon--{{ item.tone }}" aria-hidden="true">{% include "includes/icon.html" with name=item.icon %}</span>
+              <span class="pv-nav__text">{{ item.label }}</span>
+            </a>
+            {% endfor %}
+          </div>
+        </details>
+        {% endfor %}
+        {% else %}
+        <details class="pv-nav__group" data-nav-group="projects" open>
+          <summary class="pv-nav__group-summary">
+            <span class="pv-nav__label">Projects</span>
+            {% include "includes/icon.html" with name="chevron-down" class="pv-nav__group-chev" %}
+          </summary>
+          <div class="pv-nav__group-items">
+            <a class="pv-nav__item" href="{% url 'projects:list' %}"{% if active_section == 'projects' %} aria-current="page"{% endif %}>
+              <span class="pv-nav__icon pv-nav__icon--coral" aria-hidden="true">{% include "includes/icon.html" with name="layers" %}</span>
+              <span class="pv-nav__text">All projects</span>
+            </a>
+            <a class="pv-nav__item" href="{% url 'projects:new' %}"{% if active_section == 'new-project' %} aria-current="page"{% endif %}>
+              <span class="pv-nav__icon pv-nav__icon--teal" aria-hidden="true">{% include "includes/icon.html" with name="plus" %}</span>
+              <span class="pv-nav__text">Add project</span>
+            </a>
+          </div>
+        </details>
+        {% endif %}
       {% else %}
-      <details class="pv-nav__group" data-nav-group="projects" open>
+      <details class="pv-nav__group" data-nav-group="account" open>
         <summary class="pv-nav__group-summary">
-          <span class="pv-nav__label">Projects</span>
+          <span class="pv-nav__label">Account</span>
           {% include "includes/icon.html" with name="chevron-down" class="pv-nav__group-chev" %}
         </summary>
         <div class="pv-nav__group-items">
-          <a class="pv-nav__item" href="{% url 'projects:list' %}"{% if active_section == 'projects' %} aria-current="page"{% endif %}>
-            <span class="pv-nav__icon pv-nav__icon--coral" aria-hidden="true">{% include "includes/icon.html" with name="layers" %}</span>
-            <span class="pv-nav__text">All projects</span>
+          <a class="pv-nav__item" href="{% url 'accounts:login' %}">
+            <span class="pv-nav__icon pv-nav__icon--teal" aria-hidden="true">{% include "includes/icon.html" with name="lock" %}</span>
+            <span class="pv-nav__text">Sign in</span>
           </a>
-          <a class="pv-nav__item" href="{% url 'projects:new' %}"{% if active_section == 'new-project' %} aria-current="page"{% endif %}>
-            <span class="pv-nav__icon pv-nav__icon--teal" aria-hidden="true">{% include "includes/icon.html" with name="plus" %}</span>
-            <span class="pv-nav__text">Add project</span>
+          <a class="pv-nav__item" href="{% url 'accounts:register' %}">
+            <span class="pv-nav__icon pv-nav__icon--coral" aria-hidden="true">{% include "includes/icon.html" with name="plus" %}</span>
+            <span class="pv-nav__text">Create account</span>
           </a>
         </div>
       </details>
       {% endif %}
+      <a class="pv-nav__item pv-nav__about" href="{% url 'projects:about' %}"{% if active_section == 'about' %} aria-current="page"{% endif %} data-palette-sub="What DevInsight is and how it works" data-palette-group="Help">
+        <span class="pv-nav__icon pv-nav__icon--slate" aria-hidden="true">{% include "includes/icon.html" with name="info" %}</span>
+        <span class="pv-nav__text">About DevInsight</span>
+      </a>
     </nav>
 
     <div class="pv-sidebar__foot">
+      {% if request.user.is_authenticated %}
       <div class="pv-user">
         <span class="ds-avatar ds-avatar--sm" aria-hidden="true">{{ workspace_user.initials|default:"DI" }}</span>
         <span class="pv-user__text">
@@ -140,8 +166,21 @@
       </div>
       <div class="pv-sidebar__meta">
         <span>DevInsight workspace</span>
-        <a href="{% url 'projects:list' %}">All projects</a>
+        <span><a href="{% url 'projects:about' %}">About</a> · <a href="{% url 'projects:list' %}">All projects</a></span>
       </div>
+      {% else %}
+      <div class="pv-user">
+        <span class="ds-avatar ds-avatar--sm" aria-hidden="true">DI</span>
+        <span class="pv-user__text">
+          <span class="pv-user__name">DevInsight</span>
+          <span class="pv-user__sub">Software intelligence workspace</span>
+        </span>
+      </div>
+      <div class="pv-sidebar__meta">
+        <span>Static analysis · grounded AI</span>
+        <a href="{% url 'accounts:login' %}">Sign in</a>
+      </div>
+      {% endif %}
     </div>
   </aside>
 

@@ -9,7 +9,7 @@ from django.db.models import Count, Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.views.decorators.http import require_http_methods
+from django.views.decorators.http import require_http_methods, require_safe
 
 from .forms import ProjectCreateForm, ProjectSettingsForm
 from .models import CleanupRecord, IngestionJob, Project
@@ -19,6 +19,22 @@ from .services.access import get_owned_project
 from .services.ingest_source import IngestionValidationError
 
 logger = logging.getLogger("devinsight.projects")
+
+
+@require_safe
+def about(request):
+    """Public overview of DevInsight, its workflow and privacy posture."""
+    from django.conf import settings
+
+    context = {
+        "active_section": "about",
+        "breadcrumbs": [
+            {"label": "About DevInsight"},
+        ],
+        "demo_enabled": bool(getattr(settings, "DEMO_UI_ENABLED", False)),
+        "demo_url": reverse("demo:projects"),
+    }
+    return render(request, "about.html", context)
 
 
 @login_required

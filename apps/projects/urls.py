@@ -7,6 +7,7 @@ app_name = "projects"
 
 urlpatterns = [
     path("", views.project_list, name="list"),
+    path("about/", views.about, name="about"),
     path("new/", views.project_new, name="new"),
     # Spec-compatible aliases (ARCHITECTURE.md routes); canonical reverses stay
     # `/` and `/new/` so existing links and tests keep working.

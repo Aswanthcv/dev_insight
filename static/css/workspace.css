@@ -322,6 +322,10 @@
   margin-bottom: 4px;
 }
 
+.pv-nav__about {
+  margin-top: 8px;
+}
+
 .pv-sidebar__foot {
   display: flex;
   flex-direction: column;

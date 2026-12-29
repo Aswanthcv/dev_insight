@@ -471,3 +471,29 @@ and `manage.py test` → **`Ran 219 tests … OK`**.
   clean; `migrate --check` clean; `node --check` clean; `manage.py test` →
   **`Ran 230 tests … OK`**. No templates/static changed (standalone export
   unchanged).
+
+## 13. Public About DevInsight page (Phase 12, 2026-12-29)
+
+- **Route and shell:** added public `/about/` (`projects:about`, GET/HEAD,
+  no login, zero DB queries), rendered through `templates/base_workspace.html`
+  with anonymous-safe navigation: project switcher, workspace groups and
+  sign-out form are hidden for signed-out visitors, who see Sign in / Create
+  account links, an Account group, a sidebar footer and a brand link back to
+  `/about/`. Signed-in visitors keep the full workspace shell and see the
+  About nav item active.
+- **Page content:** `templates/about.html` + `static/css/about.css` cover what
+  DevInsight is (digital twin, four agents, memory/history), the ingestion →
+  static parsing → snapshot vector index → exploration/agent workflow, all nine
+  workspace modules, typical uses, and privacy/isolation/grounding guarantees
+  (static analysis only, owner-scoped 404 isolation, optional default-off LLM,
+  validated citations and explicit evidence gaps). The `/demo/` link is gated
+  by `DEMO_UI_ENABLED`, and no demo files/tests were changed.
+- **Links and tests:** About links added to the sidebar (all shell pages),
+  login and register pages, and sidebar footer. `tests/test_pages.py` gains
+  four tests (anonymous 0-query content, demo-link gating, auth-page links,
+  signed-in links/sidebar) → **234 tests**.
+- **Final gate:** `manage.py check` clean; `makemigrations --check --dry-run`
+  clean; `migrate --check` clean; `node --check` clean (13 modules); 53/53
+  templates compile in both main and standalone export; **`Ran 234 tests …
+  OK`**. Standalone export `templates/`/`static/` synced (except its
+  export-only `templates/demo/projects.html`).

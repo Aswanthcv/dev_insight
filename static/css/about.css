@@ -1,0 +1,340 @@
+/* About DevInsight — public overview page built on the workspace shell. */
+
+.pv-about-hero {
+  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+}
+
+.pv-about-hero .pv-hero__title {
+  max-width: 22ch;
+}
+
+.pv-about-hero .pv-hero__panel {
+  grid-column: auto;
+  align-self: stretch;
+}
+
+.pv-about-hero .pv-hero__panel .pv-check-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pv-about-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.pv-about-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 22px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: linear-gradient(180deg, #fffdfb 0%, #fff9f3 100%);
+  box-shadow: var(--ds-shadow-xs);
+}
+
+.pv-about-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-ink);
+}
+
+.pv-about-card__icon .ds-icon {
+  width: 20px;
+  height: 20px;
+}
+
+.pv-about-card:nth-child(3n + 1) .pv-about-card__icon {
+  background: #ffe9e5;
+  color: #c8443a;
+}
+
+.pv-about-card:nth-child(3n + 2) .pv-about-card__icon {
+  background: #fff2d4;
+  color: #a26206;
+}
+
+.pv-about-card:nth-child(3n + 3) .pv-about-card__icon {
+  background: #e0f8f4;
+  color: #0f8a7d;
+}
+
+.pv-about-card__title {
+  margin: 0;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-md);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.pv-about-card__text {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  line-height: 1.6;
+}
+
+/* pipeline steps */
+
+.pv-about-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pv-about-step {
+  position: relative;
+  padding: 20px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-xs);
+}
+
+.pv-about-step__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-bottom: 12px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #5b54f0, #4338ca);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.pv-about-step__title {
+  margin: 0 0 6px;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-base);
+  font-weight: 700;
+}
+
+.pv-about-step__text {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  line-height: 1.55;
+}
+
+/* workspace module list */
+
+.pv-about-modules {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pv-about-module {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 16px;
+  border: 1px solid var(--ds-line);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-surface);
+  box-shadow: var(--ds-shadow-xs);
+}
+
+.pv-about-module__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: 11px;
+  background: var(--ds-accent-soft);
+  color: var(--ds-accent-ink);
+}
+
+.pv-about-module:nth-child(6n + 1) .pv-about-module__icon {
+  background: #ffe9e5;
+  color: #c8443a;
+}
+
+.pv-about-module:nth-child(6n + 2) .pv-about-module__icon {
+  background: #fff2d4;
+  color: #a26206;
+}
+
+.pv-about-module:nth-child(6n + 3) .pv-about-module__icon {
+  background: #e0f8f4;
+  color: #0f8a7d;
+}
+
+.pv-about-module:nth-child(6n + 4) .pv-about-module__icon {
+  background: #ece9ff;
+  color: #5242cc;
+}
+
+.pv-about-module:nth-child(6n + 5) .pv-about-module__icon {
+  background: #e4f1ff;
+  color: #2563a8;
+}
+
+.pv-about-module:nth-child(6n + 6) .pv-about-module__icon {
+  background: #ffe6f1;
+  color: #a73b70;
+}
+
+.pv-about-module__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pv-about-module__title {
+  margin: 0;
+  color: var(--ds-ink);
+  font-size: var(--ds-text-sm);
+  font-weight: 700;
+}
+
+.pv-about-module__text {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+/* audience + trust split */
+
+.pv-about-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.pv-about-panel .ds-card__body {
+  display: grid;
+  gap: 14px;
+}
+
+.pv-about-points {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pv-about-points li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--ds-ink-2);
+  font-size: var(--ds-text-sm);
+  line-height: 1.55;
+}
+
+.pv-about-points .ds-icon {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin-top: 2px;
+  color: var(--ds-accent);
+}
+
+.pv-about-points strong {
+  color: var(--ds-ink);
+  font-weight: 650;
+}
+
+.pv-about-cta {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 22px;
+}
+
+.pv-about-cta > .ds-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--ds-accent);
+}
+
+.pv-about-cta__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pv-about-cta__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.pv-about-cta__note {
+  margin: 0;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-xs);
+}
+
+@media (max-width: 1080px) {
+  .pv-about-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 980px) {
+  .pv-about-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pv-about-hero .pv-hero__panel .pv-check-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 960px) {
+  .pv-about-grid,
+  .pv-about-modules {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pv-about-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 720px) {
+  .pv-about-hero .pv-hero__panel .pv-check-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .pv-about-grid,
+  .pv-about-modules,
+  .pv-about-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pv-about-card,
+  .pv-about-step {
+    padding: 18px;
+  }
+
+  .pv-about-cta {
+    padding: 18px;
+  }
+}

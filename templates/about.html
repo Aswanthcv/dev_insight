@@ -1,0 +1,295 @@
+{% extends "base_workspace.html" %}
+{% load static %}
+
+{% block title %}About · DevInsight{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/about.css' %}">
+{% endblock %}
+
+{% block content %}
+<section class="pv-hero pv-about-hero" aria-labelledby="about-title">
+  <div class="pv-hero__main">
+    <p class="pv-eyebrow">About DevInsight</p>
+    <h1 class="pv-hero__title" id="about-title">Software intelligence for repositories you own.</h1>
+    <p class="pv-hero__lede">DevInsight turns a repository you own into a versioned, queryable digital twin — files, symbols, dependencies, architecture and history — then uses grounded agents to document it, explain it, assess change impact and answer questions with citations back to real lines of code.</p>
+    <div class="pv-hero__actions">
+      {% if request.user.is_authenticated %}
+      <a class="ds-btn ds-btn--primary ds-btn--lg" href="{% url 'projects:list' %}">
+        Open your projects
+        {% include "includes/icon.html" with name="arrow-right" %}
+      </a>
+      <a class="ds-btn ds-btn--secondary ds-btn--lg" href="{% url 'projects:new' %}">
+        {% include "includes/icon.html" with name="plus" %}
+        Add a project
+      </a>
+      {% else %}
+      <a class="ds-btn ds-btn--primary ds-btn--lg" href="{% url 'accounts:login' %}">
+        Sign in
+        {% include "includes/icon.html" with name="arrow-right" %}
+      </a>
+      <a class="ds-btn ds-btn--secondary ds-btn--lg" href="{% url 'accounts:register' %}">
+        {% include "includes/icon.html" with name="plus" %}
+        Create account
+      </a>
+      {% endif %}
+      {% if demo_enabled %}
+      <a class="ds-btn ds-btn--ghost ds-btn--lg" href="{{ demo_url }}">
+        {% include "includes/icon.html" with name="compass" %}
+        Explore the sample preview
+      </a>
+      {% endif %}
+    </div>
+  </div>
+
+  <aside class="pv-hero__panel" aria-label="DevInsight at a glance">
+    <p class="pv-hero__panel-title">At a glance</p>
+    <ul class="pv-check-list">
+      <li>{% include "includes/icon.html" with name="check" %}<span>Static AST and Tree-sitter analysis — uploaded source is never executed</span></li>
+      <li>{% include "includes/icon.html" with name="check" %}<span>Four grounded agents: documentation, code understanding, change impact and repository Q&amp;A</span></li>
+      <li>{% include "includes/icon.html" with name="check" %}<span>Versioned snapshots keep the previous build live while a re-index runs</span></li>
+      <li>{% include "includes/icon.html" with name="check" %}<span>Optional LLM, disabled by default, with validated file and line citations</span></li>
+    </ul>
+  </aside>
+</section>
+
+<section class="pv-section" aria-labelledby="about-what-title">
+  <div class="pv-section__head">
+    <div>
+      <p class="pv-eyebrow">What it is</p>
+      <h2 class="pv-section__title" id="about-what-title">A digital twin for your codebase</h2>
+      <p class="pv-section__desc">DevInsight is a local-first software intelligence workspace. It analyses the source you give it, keeps every result tied to a snapshot, and shows its evidence instead of guessing.</p>
+    </div>
+  </div>
+
+  <div class="pv-about-grid">
+    <article class="ds-card pv-about-card">
+      <span class="pv-about-card__icon" aria-hidden="true">{% include "includes/icon.html" with name="network" %}</span>
+      <h3 class="pv-about-card__title">Digital twin</h3>
+      <p class="pv-about-card__text">Files, symbols, relationships, dependency and architecture graphs, commits and unresolved references — stored per snapshot as the shared source of truth.</p>
+    </article>
+    <article class="ds-card pv-about-card">
+      <span class="pv-about-card__icon" aria-hidden="true">{% include "includes/icon.html" with name="sparkles" %}</span>
+      <h3 class="pv-about-card__title">Four grounded agents</h3>
+      <p class="pv-about-card__text">Documentation, Code Understanding, Change Impact and Repository QA run over the active snapshot and return citations that are validated against retrieved chunks and file lines.</p>
+    </article>
+    <article class="ds-card pv-about-card">
+      <span class="pv-about-card__icon" aria-hidden="true">{% include "includes/icon.html" with name="bookmark" %}</span>
+      <h3 class="pv-about-card__title">Memory and history</h3>
+      <p class="pv-about-card__text">Record architectural decisions and project knowledge in organisational memory, and re-index safely: snapshots are versioned and activated atomically.</p>
+    </article>
+  </div>
+</section>
+
+<section class="pv-section" aria-labelledby="about-pipeline-title">
+  <div class="pv-section__head">
+    <div>
+      <p class="pv-eyebrow">How it works</p>
+      <h2 class="pv-section__title" id="about-pipeline-title">From repository to grounded answers</h2>
+      <p class="pv-section__desc">The pipeline runs in stages, records limitations when a parser cannot resolve something, and never executes repository code.</p>
+    </div>
+  </div>
+
+  <ol class="pv-about-steps">
+    <li class="pv-about-step">
+      <span class="pv-about-step__num" aria-hidden="true">1</span>
+      <h3 class="pv-about-step__title">Ingest safely</h3>
+      <p class="pv-about-step__text">Connect a ZIP archive, a folder upload or a public GitHub HTTPS repository. Archive limits, traversal, symlinks and secret-looking files are checked or excluded before indexing.</p>
+    </li>
+    <li class="pv-about-step">
+      <span class="pv-about-step__num" aria-hidden="true">2</span>
+      <h3 class="pv-about-step__title">Parse statically</h3>
+      <p class="pv-about-step__text">Python is parsed with <code>ast</code> and JavaScript/TypeScript with Tree-sitter. Symbols, imports, calls, manifests and git history are linked into the digital twin.</p>
+    </li>
+    <li class="pv-about-step">
+      <span class="pv-about-step__num" aria-hidden="true">3</span>
+      <h3 class="pv-about-step__title">Index for retrieval</h3>
+      <p class="pv-about-step__text">Source is chunked with exact line ranges and embedded into a snapshot-scoped vector index so agents retrieve the evidence that supports each answer.</p>
+    </li>
+    <li class="pv-about-step">
+      <span class="pv-about-step__num" aria-hidden="true">4</span>
+      <h3 class="pv-about-step__title">Explore and ask</h3>
+      <p class="pv-about-step__text">Browse the overview, explorer and architecture map, generate documentation and impact reports, ask cited questions, and record decisions for future work.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="pv-section" aria-labelledby="about-modules-title">
+  <div class="pv-section__head">
+    <div>
+      <p class="pv-eyebrow">Inside a project</p>
+      <h2 class="pv-section__title" id="about-modules-title">Workspace modules</h2>
+      <p class="pv-section__desc">Nine connected surfaces cover the full lifecycle of understanding, documenting and changing a repository.</p>
+    </div>
+    <span class="pv-section__aside">9 modules</span>
+  </div>
+
+  <div class="pv-about-modules">
+    <article class="pv-about-module">
+      <span class="pv-about-module__icon" aria-hidden="true">{% include "includes/icon.html" with name="layout-grid" %}</span>
+      <div class="pv-about-module__body">
+        <h3 class="pv-about-module__title">Overview</h3>
+        <p class="pv-about-module__text">Snapshot metrics, language mix, recent commits, provenance and stated limitations.</p>
+      </div>
+    </article>
+    <article class="pv-about-module">
+      <span class="pv-about-module__icon" aria-hidden="true">{% include "includes/icon.html" with name="folder-tree" %}</span>
+      <div class="pv-about-module__body">
+        <h3 class="pv-about-module__title">Explorer</h3>
+        <p class="pv-about-module__text">Lazy file tree, line-numbered source viewer, symbol list and inline explain-this-file actions.</p>
+      </div>
+    </article>
+    <article class="pv-about-module">
+      <span class="pv-about-module__icon" aria-hidden="true">{% include "includes/icon.html" with name="network" %}</span>
+      <div class="pv-about-module__body">
+        <h3 class="pv-about-module__title">Digital twin</h3>
+        <p class="pv-about-module__text">Tables for files, symbols, relationships, dependencies, commits and unresolved references, with a node inspector.</p>
+      </div>
+    </article>
+    <article class="pv-about-module">
+      <span class="pv-about-module__icon" aria-hidden="true">{% include "includes/icon.html" with name="blocks" %}</span>
+      <div class="pv-about-module__body">
+        <h3 class="pv-about-module__title">Architecture</h3>
+        <p class="pv-about-module__text">Pan and zoom SVG relationship graph with edge-type filters, node detail and an accessible relationship table.</p>
+      </div>
+    </article>
+    <article class="pv-about-module">
+      <span class="pv-about-module__icon" aria-hidden="true">{% include "includes/icon.html" with name="file-text" %}</span>
+      <div class="pv-about-module__body">
+        <h3 class="pv-about-module__title">Documentation</h3>
+        <p class="pv-about-module__text">Project, file, symbol and API documents with narrative sections, verified tables, citations and Markdown download.</p>
+      </div>
+    </article>
+    <article class="pv-about-module">
+      <span class="pv-about-module__icon" aria-hidden="true">{% include "includes/icon.html" with name="git-branch" %}</span>
+      <div class="pv-about-module__body">
+        <h3 class="pv-about-module__title">Change impact</h3>
+        <p class="pv-about-module__text">Direct and transitive dependents, evidence paths, risk, suggested tests and stated uncertainty before a change.</p>
+      </div>
+    </article>
+    <article class="pv-about-module">
+      <span class="pv-about-module__icon" aria-hidden="true">{% include "includes/icon.html" with name="message-square" %}</span>
+      <div class="pv-about-module__body">
+        <h3 class="pv-about-module__title">Ask repository</h3>
+        <p class="pv-about-module__text">Retrieval-grounded chat over the active snapshot with verified citations and an explicit insufficient-evidence answer.</p>
+      </div>
+    </article>
+    <article class="pv-about-module">
+      <span class="pv-about-module__icon" aria-hidden="true">{% include "includes/icon.html" with name="bookmark" %}</span>
+      <div class="pv-about-module__body">
+        <h3 class="pv-about-module__title">Memory</h3>
+        <p class="pv-about-module__text">Record, search, edit, tag and archive project decisions that can also be used to ground answers.</p>
+      </div>
+    </article>
+    <article class="pv-about-module">
+      <span class="pv-about-module__icon" aria-hidden="true">{% include "includes/icon.html" with name="sliders" %}</span>
+      <div class="pv-about-module__body">
+        <h3 class="pv-about-module__title">Project settings</h3>
+        <p class="pv-about-module__text">Metadata, snapshot history, re-indexing, failed-cleanup retry and name-confirmed project deletion.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="pv-section" aria-labelledby="about-audience-title">
+  <div class="pv-section__head">
+    <div>
+      <p class="pv-eyebrow">Who it is for</p>
+      <h2 class="pv-section__title" id="about-audience-title">Built for people working inside real repositories</h2>
+      <p class="pv-section__desc">DevInsight is most useful when a codebase is larger than one person's memory or when every change needs evidence.</p>
+    </div>
+  </div>
+
+  <div class="pv-about-split">
+    <section class="ds-card pv-about-panel" aria-labelledby="about-audience-list-title">
+      <div class="ds-card__header">
+        <div>
+          <h3 class="ds-card__title" id="about-audience-list-title">Typical uses</h3>
+          <p class="ds-card__subtitle">Grounded understanding from the active snapshot</p>
+        </div>
+      </div>
+      <div class="ds-card__body">
+        <ul class="pv-about-points">
+          <li>
+            {% include "includes/icon.html" with name="compass" %}
+            <span><strong>Onboard to an unfamiliar codebase.</strong> Read the map of files, symbols and dependencies, then ask where specific behaviour lives.</span>
+          </li>
+          <li>
+            {% include "includes/icon.html" with name="git-branch" %}
+            <span><strong>Assess a change before editing.</strong> Trace direct and transitive dependents, risk, evidence paths and suggested tests.</span>
+          </li>
+          <li>
+            {% include "includes/icon.html" with name="file-text" %}
+            <span><strong>Document projects you own.</strong> Generate narrative documentation grounded in README and source evidence, with verified tables always attached.</span>
+          </li>
+          <li>
+            {% include "includes/icon.html" with name="message-square" %}
+            <span><strong>Answer repository questions with proof.</strong> Get answers that point to exact files and line ranges, or say when evidence is missing.</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="ds-card pv-about-panel" aria-labelledby="about-trust-title">
+      <div class="ds-card__header">
+        <div>
+          <h3 class="ds-card__title" id="about-trust-title">Privacy, isolation and honest AI</h3>
+          <p class="ds-card__subtitle">Designed so the evidence is always inspectable</p>
+        </div>
+      </div>
+      <div class="ds-card__body">
+        <ul class="pv-about-points">
+          <li>
+            {% include "includes/icon.html" with name="lock" %}
+            <span><strong>Static analysis only.</strong> Uploaded source is read as bytes and parsed — it is never imported, executed or rendered unescaped.</span>
+          </li>
+          <li>
+            {% include "includes/icon.html" with name="layers" %}
+            <span><strong>Owner-scoped isolation.</strong> Every project page and API resolves against the signed-in owner; resources owned by another account return 404.</span>
+          </li>
+          <li>
+            {% include "includes/icon.html" with name="sparkles" %}
+            <span><strong>Optional LLM, off by default.</strong> Without a configured provider, no repository text leaves the machine. When an LLM is enabled it works over retrieved snapshot evidence, and chat reports provider or configuration errors instead of silently substituting extractive answers.</span>
+          </li>
+          <li>
+            {% include "includes/icon.html" with name="check" %}
+            <span><strong>Validated citations and explicit gaps.</strong> Citation ids are checked against evidence, unanswered questions say so, and documentation labels inferences or says “Not stated in the repository evidence.”</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+  </div>
+</section>
+
+<div class="ds-callout ds-callout--neutral pv-hub-note pv-about-cta" role="note">
+  {% include "includes/icon.html" with name="rocket" %}
+  <div class="pv-about-cta__body">
+    <p class="ds-callout__title">Understand a repository before you change it</p>
+    <p>Start with a ZIP archive, a folder or a public GitHub repository. DevInsight builds the snapshot, then keeps every answer and document tied to the evidence it came from.</p>
+    <div class="pv-about-cta__actions">
+      {% if request.user.is_authenticated %}
+      <a class="ds-btn ds-btn--primary ds-btn--sm" href="{% url 'projects:list' %}">
+        Open your projects
+        {% include "includes/icon.html" with name="arrow-right" %}
+      </a>
+      <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'projects:new' %}">
+        {% include "includes/icon.html" with name="plus" %}
+        Add a project
+      </a>
+      {% else %}
+      <a class="ds-btn ds-btn--primary ds-btn--sm" href="{% url 'accounts:register' %}">
+        Create an account
+        {% include "includes/icon.html" with name="arrow-right" %}
+      </a>
+      <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'accounts:login' %}">Sign in</a>
+      {% endif %}
+      {% if demo_enabled %}
+      <a class="ds-btn ds-btn--ghost ds-btn--sm" href="{{ demo_url }}">Explore the sample preview</a>
+      {% endif %}
+    </div>
+    {% if demo_enabled %}
+    <p class="pv-about-cta__note">The sample preview at <code>/demo/</code> uses illustrative data only and never touches your projects.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -50,9 +50,11 @@ features should not be added outside this boundary.
 **Allowed supporting surfaces** (utilities, not additional product features):
 authentication, project list/switcher, ingestion/job status, Project settings
 (metadata, re-index, snapshot history and name-confirmed deletion), the
-clearly-labelled sample-data preview at `/demo/` with its UI kit and read-only
-Add project walkthrough, navigation chrome (collapsible groups, pinned
-projects, command palette, breadcrumbs, prev/next pagers), and Django admin.
+public `/about/` overview page describing DevInsight's workflow and safeguards,
+the clearly-labelled sample-data preview at `/demo/` with its UI kit and
+read-only Add project walkthrough, navigation chrome (collapsible groups,
+pinned projects, command palette, breadcrumbs, prev/next pagers), and Django
+admin.
 
 **Out of scope** — do not add new agents, dashboard sections or adjacent
 products such as analytics dashboards, notifications, issue trackers, team
@@ -67,11 +69,15 @@ breadcrumbs, active navigation, mobile drawer, command palette, toasts, native
 dialog/drawer primitives and job polling. It shares the responsive design
 system and vanilla-JS helpers with the sample-data `/demo/` preview. Auth pages
 use `base_auth.html`; the old `base.html` shell is retired. No frontend
-framework or Node build step is used.
+framework or Node build step is used. The public `/about/` page reuses the
+same shell with anonymous-safe navigation (sign-in/create-account links
+instead of the project switcher and sign-out form) and does not query the
+database.
 
 | Route | Page |
 |---|---|
 | `/` (also `/projects/`) | Projects list (cards, status, running-job polling, failed-cleanup retry) |
+| `/about/` | Public About DevInsight overview (GET/HEAD, no login, zero DB queries, linked from the sidebar and auth pages) |
 | `/new/` (also `/projects/new/`) | Add project (ZIP, folder upload or public GitHub URL) |
 | `/projects/<project_id>/overview/` | Overview (ready / processing / failed / draft states) |
 | `/projects/<project_id>/explorer/` | Explorer (lazy tree, source viewer, symbols, explain file) |
@@ -187,7 +193,7 @@ citations and language composition all have known ground truth.
 python manage.py check                     # system checks
 python manage.py makemigrations --check --dry-run   # no missing migrations
 python manage.py migrate                   # apply migrations
-python manage.py test                      # full test suite (230 tests)
+python manage.py test                      # full test suite (234 tests)
 python manage.py test tests.test_agents    # one module
 python manage.py load_demo                 # seed demo data
 python manage.py runserver                 # dev server
@@ -201,9 +207,9 @@ celery -A config worker --loglevel=info    # production worker
 | `python manage.py check` | `System check identified no issues (0 silenced)` |
 | `python manage.py makemigrations --check --dry-run` | `No changes detected` |
 | `python manage.py migrate --check` | Exited 0; no pending migrations |
-| `python manage.py test` | `Ran 230 tests … OK` |
+| `python manage.py test` | `Ran 234 tests … OK` |
 | `node --check static/js/*.js` | Clean for all 13 modules |
-| Template compilation | 52/52 templates compile in both DevInsight and the standalone export |
+| Template compilation | 53/53 templates compile in both DevInsight and the standalone export |
 | Live ingestion/lifecycle acceptance | Folder upload, unsafe-folder rejection, public GitHub clone, re-index to rev2, settings save and exact-name delete cleanup → **34/34** checks; post-reindex section/API sweep → **40/40** |
 
 Headless-Chrome/CDP browser sweeps additionally verified the live workspace at
@@ -350,7 +356,7 @@ Production notes:
    Celery; Compose provides the production services (documented, not executed
    in this environment).
 3. **Browser smoke checks are not part of the automated test suite** — every
-   endpoint and flow is covered by the Django test client (230 tests), and the
+   endpoint and flow is covered by the Django test client (234 tests), and the
    UI was exercised with headless Chrome/CDP at 1440/768/360 during
    development; no Playwright suite is bundled.
 4. **Private repositories are out of scope** (per MASTER_PROMPT); only public
@@ -396,10 +402,10 @@ apps/
   memory/        organisational memory CRUD/search/archive
   dashboard/     overview metrics
 templates/       server-rendered Django templates: workspace shell, 8 sections,
-                 auth pages and the /demo/ preview
-static/css/      design-system tokens/components + workspace shell and parity styles
+                 About page, auth pages and the /demo/ preview
+static/css/      design-system tokens/components + workspace shell, About and parity styles
 static/js/       vanilla JS modules (no framework, no build step)
-tests/           230 tests: ingestion, agents, demo preview, pages, access,
+tests/           234 tests: ingestion, agents, demo preview, pages, access,
                  memory, projects, security, git, javascript, workspace views
 fixtures/demo_project/  known-good demo repository
 DevInsight/      reference specification documents
@@ -412,7 +418,7 @@ its export-only `templates/demo/projects.html` customization intact.
 
 ## 10. Test suite
 
-`python manage.py test` runs 230 tests (about 20–60 seconds depending on
+`python manage.py test` runs 234 tests (about 20–60 seconds depending on
 machine load):
 
 | Module | Tests | Covers |
@@ -421,7 +427,7 @@ machine load):
 | `tests/test_agents.py` | 33 | all four agents, citations, insufficient evidence, cross-project isolation, cycles, chat, provider privacy note, embedding-metadata mismatch, mocked LLM integration for every agent (model/evidence prompt, validated citations, provider/config errors without extractive fallback), richer project-documentation outline + README-backed summary |
 | `tests/test_demo.py` | 40 | `/demo/` hub, styleguide and all nine sections are sample-data-only, GET-only, no login and zero DB queries |
 | `tests/test_workspace_views.py` | 48 | live workspace shell/Overview/Settings states and actions; Explorer, Digital Twin, Architecture, Documentation (API reference + explain action), Change Impact, Chat and Memory parity; AJAX, CSRF, validation and ownership contracts |
-| `tests/test_pages.py` | 13 | every section renders for the owner, metrics, explorer/tree/graph APIs, login required |
+| `tests/test_pages.py` | 17 | every section renders for the owner, metrics, explorer/tree/graph APIs, login required; public `/about/` content, demo-link gating, sidebar/auth links and zero-query anonymous render |
 | `tests/test_access.py` | 8 | cross-owner 404s (never 403), file content, document download, snapshot-scoped search |
 | `tests/test_memory.py` | 10 | create/edit/search/tag/archive, escaping, cross-project 404 |
 | `tests/test_projects.py` | 25 | create from ZIP/folder, traversal rejection, job status, re-index, retry, spec-route aliases, deletion of rows + storage, read-only source removal, tracked cleanup failures and retry, external-LLM privacy banner |

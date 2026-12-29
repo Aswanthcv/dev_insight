@@ -1,7 +1,7 @@
 """Every dashboard section renders for the project owner and only for them."""
 from __future__ import annotations
 
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from .helpers import create_project, make_user
@@ -16,6 +16,64 @@ PAGE_URLS = [
     ("intelligence:chat", []),
     ("memory:list", []),
 ]
+
+
+class AboutPageTests(TestCase):
+    @override_settings(DEMO_UI_ENABLED=False)
+    def test_about_page_is_public_and_describes_devinsight(self):
+        with self.assertNumQueries(0):
+            response = Client().get(reverse("projects:about"))
+        self.assertEqual(response.status_code, 200)
+        for text in (
+            "About DevInsight",
+            "What it is",
+            "From repository to grounded answers",
+            "Workspace modules",
+            "Privacy, isolation and honest AI",
+            "Static analysis only",
+            "Optional LLM, off by default",
+            "Validated citations and explicit gaps",
+            'href="/about/" aria-current="page"',
+            "css/about.css",
+        ):
+            with self.subTest(text=text):
+                self.assertContains(response, text)
+        self.assertContains(response, f'href="{reverse("accounts:login")}"')
+        self.assertContains(response, f'href="{reverse("accounts:register")}"')
+        self.assertNotContains(response, f'action="{reverse("accounts:logout")}"')
+        self.assertNotContains(response, "Explore the sample preview")
+
+    @override_settings(DEMO_UI_ENABLED=True)
+    def test_about_page_links_to_demo_only_when_preview_enabled(self):
+        response = Client().get(reverse("projects:about"))
+        self.assertContains(response, reverse("demo:projects"))
+        self.assertContains(response, "Explore the sample preview")
+        with override_settings(DEMO_UI_ENABLED=False):
+            hidden = Client().get(reverse("projects:about"))
+        self.assertNotContains(hidden, "Explore the sample preview")
+
+    def test_auth_pages_link_to_about(self):
+        about_url = reverse("projects:about")
+        for name in ("accounts:login", "accounts:register"):
+            with self.subTest(page=name):
+                response = Client().get(reverse(name))
+                self.assertContains(response, f'href="{about_url}"')
+                self.assertContains(response, "About DevInsight")
+
+    def test_about_page_for_signed_in_user_uses_workspace_links(self):
+        user = make_user("about-user")
+        client = Client()
+        client.force_login(user)
+        response = client.get(reverse("projects:about"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Open your projects")
+        self.assertContains(response, f'href="{reverse("projects:new")}"')
+        self.assertContains(response, f'href="{reverse("projects:list")}"')
+        self.assertContains(response, f'action="{reverse("accounts:logout")}"')
+        self.assertContains(response, 'href="/about/" aria-current="page"')
+        projects = client.get(reverse("projects:list"))
+        self.assertContains(projects, f'href="{reverse("projects:about")}"')
+        self.assertContains(projects, "About DevInsight")
 
 
 class PageRenderingTests(TestCase):
