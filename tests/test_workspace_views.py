@@ -1138,6 +1138,78 @@ class LiveDocumentationParityTests(TestCase):
             ).exists()
         )
 
+    def test_api_scope_available_when_route_nodes_exist_and_generates(self):
+        from apps.digital_twin.models import GraphNode
+        from apps.intelligence.models import GeneratedDocument
+
+        GraphNode.objects.create(
+            snapshot=self.project.active_snapshot,
+            node_key="symbol:route-test",
+            kind="route",
+            label="GET /invoices/",
+            path="billing/urls.py",
+            meta={
+                "defined_in": "billing/urls.py",
+                "line": 9,
+                "method": "GET",
+                "target": "billing.api.get_invoice",
+            },
+        )
+        response = self.client.get(self._url())
+        self.assertContains(response, 'name="scope" value="api"')
+        self.assertContains(response, "API reference")
+
+        generated = self.client.post(
+            self._url(),
+            {"action": "generate", "scope": "api", "target": ""},
+        )
+        self.assertEqual(generated.status_code, 302)
+        doc = GeneratedDocument.objects.get(
+            snapshot=self.project.active_snapshot, scope="api"
+        )
+        self.assertEqual(doc.scope_label, "API reference")
+        self.assertIn("GET /invoices/", doc.markdown)
+        page = self.client.get(generated["Location"])
+        self.assertContains(page, "API reference")
+        self.assertContains(page, "GET /invoices/")
+
+    def test_file_and_symbol_documents_offer_code_understanding_explain(self):
+        file_doc = self._create_doc(
+            scope="file:billing/invoice.py",
+            scope_label="billing/invoice.py",
+            title="billing/invoice.py — module documentation",
+            markdown="# billing/invoice.py\n\nHelpers.\n",
+        )
+        symbol_doc = self._create_doc(
+            scope="symbol:Invoice.total",
+            scope_label="Invoice.total",
+            title="Invoice.total — symbol documentation",
+            markdown="# Invoice.total\n\nTotal helper.\n",
+        )
+        response = self.client.get(self._url(), {"doc": str(file_doc.pk)})
+        self.assertEqual(response.status_code, 200)
+        explain_url = reverse("intelligence:api-explain", args=[self.project.pk])
+        self.assertContains(response, "data-doc-explain")
+        self.assertContains(response, 'data-url="%s"' % explain_url)
+        self.assertContains(response, 'data-kind="file"')
+        self.assertContains(response, 'data-target="billing/invoice.py"')
+        self.assertContains(response, "data-doc-explain-result")
+
+        response = self.client.get(self._url(), {"doc": str(symbol_doc.pk)})
+        self.assertContains(response, 'data-kind="symbol"')
+        self.assertContains(response, 'data-target="Invoice.total"')
+
+        ajax = self.client.post(
+            explain_url,
+            data=json.dumps({"kind": "file", "target": "billing/invoice.py"}),
+            content_type="application/json",
+        )
+        self.assertEqual(ajax.status_code, 200)
+        payload = ajax.json()
+        self.assertIn(payload["status"], ("ok", "insufficient_evidence"))
+        self.assertTrue(payload["explanation"])
+        self.assertTrue(payload["citations"])
+
     def test_no_snapshot_and_empty_snapshot_states(self):
         from apps.projects.models import Project
 

@@ -10,7 +10,7 @@ chunks, embeddings) and runs four **grounded AI agents** over that snapshot:
 | **Explorer** | Lazy file tree + escaped, line-numbered source viewer with symbol list and "explain this file" action. |
 | **Digital Twin** | Files, symbols, relationships, dependencies, commits and unresolved-reference tables with a node inspector. |
 | **Architecture** | Layered SVG graph with pan/zoom, node detail panel and an accessible relationship table. |
-| **Documentation Centre** | Documentation Agent output persisted per snapshot and scope (project / file / symbol), Markdown + download. |
+| **Documentation Centre** | Documentation Agent output persisted per snapshot and scope (project / file / symbol / API reference), Markdown + download, plus inline Code Understanding explanations for file and symbol documents. |
 | **Change Impact** | Change Impact Agent: direct and transitive dependents, evidence paths, risk, suggested tests and stated uncertainty. |
 | **AI Chatbot** | Repository QA Agent over retrieval with verified file/line citations and an explicit insufficient-evidence answer. |
 | **Organizational Memory** | Save / edit / search / tag / archive decisions, scoped to the project and used by agents as *recorded decisions*. |
@@ -71,8 +71,8 @@ framework or Node build step is used.
 
 | Route | Page |
 |---|---|
-| `/` | Projects list (cards, status, running-job polling) |
-| `/new/` | Add project (ZIP, folder upload or public GitHub URL) |
+| `/` (also `/projects/`) | Projects list (cards, status, running-job polling, failed-cleanup retry) |
+| `/new/` (also `/projects/new/`) | Add project (ZIP, folder upload or public GitHub URL) |
 | `/projects/<project_id>/overview/` | Overview (ready / processing / failed / draft states) |
 | `/projects/<project_id>/explorer/` | Explorer (lazy tree, source viewer, symbols, explain file) |
 | `/projects/<project_id>/twin/` | Digital Twin tables and node inspector |
@@ -81,8 +81,13 @@ framework or Node build step is used.
 | `/projects/<project_id>/impact/` | Change Impact compose form and saved reports |
 | `/projects/<project_id>/chat/` | AI Chatbot sessions, citations and source drawer |
 | `/projects/<project_id>/memory/` | Organizational Memory (search, tags, status, dialogs, archive/restore) |
-| `/<project_id>/settings/` | Project settings (metadata, snapshots, re-index, retry, delete) |
+| `/<project_id>/settings/` (also `/projects/<project_id>/settings/`) | Project settings (metadata, snapshots, re-index, cleanup retry, delete) |
 | `/demo/` | Sample-data-only UI preview (GET-only, no login, zero DB queries) |
+
+Failed cleanup records (storage, vectors or database deletion) are listed with a
+**Retry cleanup** action in Project settings and on the Projects page. Orphaned
+records left after a project row is gone can also be retried from the CLI with
+`python manage.py retry_cleanup` (optionally `--id <record-uuid>`).
 
 ---
 
@@ -181,7 +186,7 @@ citations and language composition all have known ground truth.
 python manage.py check                     # system checks
 python manage.py makemigrations --check --dry-run   # no missing migrations
 python manage.py migrate                   # apply migrations
-python manage.py test                      # full test suite (208 tests)
+python manage.py test                      # full test suite (219 tests)
 python manage.py test tests.test_agents    # one module
 python manage.py load_demo                 # seed demo data
 python manage.py runserver                 # dev server
@@ -194,8 +199,8 @@ celery -A config worker --loglevel=info    # production worker
 |---|---|
 | `python manage.py check` | `System check identified no issues (0 silenced)` |
 | `python manage.py makemigrations --check --dry-run` | `No changes detected` |
-| `python manage.py migrate --check` | Exited 0; no pending migrations (9 app migrations applied) |
-| `python manage.py test` | `Ran 208 tests … OK` |
+| `python manage.py migrate --check` | Exited 0; no pending migrations |
+| `python manage.py test` | `Ran 219 tests … OK` |
 | `node --check static/js/*.js` | Clean for all 13 modules |
 | Template compilation | 52/52 templates compile in both DevInsight and the standalone export |
 | Live ingestion/lifecycle acceptance | Folder upload, unsafe-folder rejection, public GitHub clone, re-index to rev2, settings save and exact-name delete cleanup → **34/34** checks; post-reindex section/API sweep → **40/40** |
@@ -234,7 +239,10 @@ Privacy: only the retrieved evidence chunks (bounded by
 `LLM_EVIDENCE_CHAR_BUDGET`) are sent to that endpoint, quoted as data inside a
 sanitised prompt wrapper. Uploaded code is never executed, never logged and
 never sent anywhere else. Memory entries are included only as recorded
-decisions.
+decisions. When an external provider is configured, the Add project form,
+Explorer, Documentation Centre, Change Impact and AI Chatbot pages display a
+banner naming the provider, model and endpoint so data leaving the machine is
+disclosed before generation.
 
 ### Static analysis coverage
 
@@ -303,7 +311,7 @@ Production notes:
    Celery; Compose provides the production services (documented, not executed
    in this environment).
 3. **Browser smoke checks are not part of the automated test suite** — every
-   endpoint and flow is covered by the Django test client (208 tests), and the
+   endpoint and flow is covered by the Django test client (219 tests), and the
    UI was exercised with headless Chrome/CDP at 1440/768/360 during
    development; no Playwright suite is bundled.
 4. **Private repositories are out of scope** (per MASTER_PROMPT); only public
@@ -319,6 +327,19 @@ Production notes:
 8. **`docker compose` was not executed** in this environment (no Docker
    daemon), so the Compose file is provided as configuration, not as a
    verified run.
+9. **Spec-compatible route aliases** — the canonical project-list and add-project
+   routes remain `/` and `/new/` (existing links, tests and the README workflow);
+   `/projects/`, `/projects/new/` and `/projects/<project_id>/settings/` are also
+   served to match `ARCHITECTURE.md`.
+10. **Playful illustrated styling** — `static/css/playful.css` and the bundled
+    SVG illustrations add a warmer visual layer than the restrained baseline in
+    `UI_DESIGN.md`. This was an intentional user-directed change (2026-12-28);
+    layout, responsive behaviour, accessibility and controls remain unchanged.
+11. **Embedding-mismatch protection** — semantic search verifies the snapshot's
+    recorded provider, model and dimension against the active embedder; a
+    mismatch skips semantic results with an explicit re-index note instead of
+    comparing incompatible vectors. Changing the provider/model still requires
+    a re-index to restore semantic search.
 
 ## 9. Repository layout
 
@@ -337,7 +358,7 @@ templates/       server-rendered Django templates: workspace shell, 8 sections,
                  auth pages and the /demo/ preview
 static/css/      design-system tokens/components + workspace shell and parity styles
 static/js/       vanilla JS modules (no framework, no build step)
-tests/           208 tests: ingestion, agents, demo preview, pages, access,
+tests/           219 tests: ingestion, agents, demo preview, pages, access,
                  memory, projects, security, git, javascript, workspace views
 fixtures/demo_project/  known-good demo repository
 DevInsight/      reference specification documents
@@ -350,19 +371,19 @@ its export-only `templates/demo/projects.html` customization intact.
 
 ## 10. Test suite
 
-`python manage.py test` runs 208 tests (about 20–60 seconds depending on
+`python manage.py test` runs 219 tests (about 20–60 seconds depending on
 machine load):
 
 | Module | Tests | Covers |
 |---|---|---|
 | `tests/test_ingestion.py` | 26 | pipeline success, symbols/edges/evidence, deps, chunks, metrics, embeddings, re-index, traversal/symlink/empty/bad-zip rejection, GitHub URL rules |
-| `tests/test_agents.py` | 23 | all four agents, citations, insufficient evidence, cross-project isolation, cycles, chat |
+| `tests/test_agents.py` | 24 | all four agents, citations, insufficient evidence, cross-project isolation, cycles, chat, provider privacy note and embedding-metadata mismatch |
 | `tests/test_demo.py` | 40 | `/demo/` hub, styleguide and all nine sections are sample-data-only, GET-only, no login and zero DB queries |
-| `tests/test_workspace_views.py` | 46 | live workspace shell/Overview/Settings states and actions; Explorer, Digital Twin, Architecture, Documentation, Change Impact, Chat and Memory parity; AJAX, CSRF, validation and ownership contracts |
+| `tests/test_workspace_views.py` | 48 | live workspace shell/Overview/Settings states and actions; Explorer, Digital Twin, Architecture, Documentation (API reference + explain action), Change Impact, Chat and Memory parity; AJAX, CSRF, validation and ownership contracts |
 | `tests/test_pages.py` | 13 | every section renders for the owner, metrics, explorer/tree/graph APIs, login required |
 | `tests/test_access.py` | 8 | cross-owner 404s (never 403), file content, document download, snapshot-scoped search |
 | `tests/test_memory.py` | 10 | create/edit/search/tag/archive, escaping, cross-project 404 |
-| `tests/test_projects.py` | 17 | create from ZIP/folder, traversal rejection, job status, re-index, retry, deletion of rows + storage, read-only source removal, tracked cleanup failures |
+| `tests/test_projects.py` | 25 | create from ZIP/folder, traversal rejection, job status, re-index, retry, spec-route aliases, deletion of rows + storage, read-only source removal, tracked cleanup failures and retry, external-LLM privacy banner |
 | `tests/test_security.py` | 16 | CSRF enforcement, HTML escaping, secret-file skipping, rate limits, error pages, auth flow |
 | `tests/test_git.py` | 7 | local clone mechanics, clone failure, honest network errors, public-only GitHub URL validation, failed re-index keeps the active snapshot |
 | `tests/test_javascript.py` | 2 | JS module call-graph sanity: no module calls a helper that only exists in another page's script |

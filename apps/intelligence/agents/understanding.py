@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import logging
 
+from django.conf import settings
+
 from apps.digital_twin.models import GraphNode, SourceFile, Symbol
 
 from ..citations import validate_source_refs
@@ -282,7 +284,11 @@ class CodeUnderstandingAgent(BaseAgent):
             f"repository.\nTarget: {target}\n\n"
             "Verified structural facts:\n"
             f"{facts[:5500]}\n\n"
-            f"Evidence chunks:\n{self.evidence_block(chunks, 6500)}\n\n"
+            "Evidence chunks:\n"
+            + self.evidence_block(
+                chunks, max_chars=int(settings.LLM_EVIDENCE_CHAR_BUDGET)
+            )
+            + "\n\n"
             "Write a concise Markdown explanation: purpose, key symbols, "
             "relationships, and limitations. Cite evidence with "
             "[chunk:<id>] markers. If something is not supported by the "

@@ -161,6 +161,15 @@ Reference requirements: `DevInsight/MASTER_PROMPT.md`, `DevInsight/ARCHITECTURE.
    beyond the token it is meant for. A hidden-field fallback exists in `app.js`.
 10. **`python manage.py load_demo`** — a management command that seeds a demo account
     and ingests `fixtures/demo_project`, so the acceptance walkthrough is one command.
+11. **Spec-compatible routes** — the canonical project-list/add routes stay `/` and
+    `/new/`; `/projects/`, `/projects/new/` and `/projects/<id>/settings/` are served
+    as aliases for the routes listed in `ARCHITECTURE.md`.
+12. **Playful visual layer** — `static/css/playful.css` plus bundled illustrations
+    were added at user direction (2026-12-28), intentionally warmer than the restrained
+    `UI_DESIGN.md` baseline; responsive/a11y behaviour and all controls are unchanged.
+13. **`python manage.py retry_cleanup`** — retries unresolved cleanup records, including
+    orphaned ones for deleted projects; Project settings and the Projects page also
+    expose per-record retry buttons.
 
 ## 5. Verification checklist (mapped to ACCEPTANCE.md)
 
@@ -333,3 +342,35 @@ and 123/123 browser checks.
   no product code changes were required. Full suite remains **208 tests OK**,
   `manage.py check` clean and no pending migrations. Documentation-only
   follow-up committed separately.
+
+## 9. Requirements audit and gap fixes (Phase 8, 2026-12-29)
+
+A full code/requirements walkthrough against `MASTER_PROMPT`, `ARCHITECTURE`,
+`AI_AGENTS`, `UI_DESIGN` and `ACCEPTANCE` identified and fixed these gaps:
+
+- **Retrieval context/embedding guard:** `_semantic` now compares the snapshot's
+  provider, model and dimension against the active embedder, skipping semantic
+  search with a re-index note on any mismatch; retrieval and agent evidence are
+  bounded by `RETRIEVAL_MAX_CONTEXT_CHARS`, `LLM_EVIDENCE_CHAR_BUDGET` and
+  `CHAT_HISTORY_LIMIT`, and graph caps use `GRAPH_MAX_NODES`.
+- **Retryable cleanup:** `CleanupRecord` gained an `owner` FK (with data
+  backfill), `retry_cleanup_record()` retries storage/vector/database cleanup,
+  Project settings and Projects list expose CSRF-protected **Retry cleanup**
+  buttons, and `manage.py retry_cleanup` handles orphaned records.
+- **Requested route aliases:** `/projects/`, `/projects/new/` and
+  `/projects/<id>/settings/` are served without changing canonical reverses.
+- **API reference availability:** the dialog enables the `api` scope whenever
+  the snapshot contains parsed `route` nodes; API docs persist under scope `api`.
+- **Code Understanding in Documentation Centre:** file/symbol documents carry an
+  **Explain** action that calls the `api-explain` endpoint and renders the
+  grounded explanation + citations inline.
+- **External AI privacy:** configured providers publish an explicit data-sharing
+  note, shown via the provider banner on Add project, Explorer, Documentation,
+  Change Impact and Chatbot; disabled mode states that content stays local.
+- **Docs/models:** `GeneratedDocument.Scope` declares all used scopes, and README
+  docs deviations (route aliases, playful styling) and test counts were updated.
+
+Final gate after these changes: `manage.py check` clean,
+`makemigrations --check --dry-run` → `No changes detected`, `migrate --check`
+clean (both migrations applied), `node --check` clean for all 13 JS modules,
+and `manage.py test` → **`Ran 219 tests … OK`**.

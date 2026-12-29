@@ -247,6 +247,7 @@
                 <th scope="col">Collection</th>
                 <th scope="col" class="ds-table__num">Attempts</th>
                 <th scope="col">Error</th>
+                <th scope="col">Action</th>
               </tr>
             </thead>
             <tbody>
@@ -256,6 +257,15 @@
                 <td class="ds-table__path">{{ item.collection }}</td>
                 <td class="ds-table__num">{{ item.attempts }}</td>
                 <td>{{ item.error }}</td>
+                <td class="pv-nowrap">
+                  <form method="post" action="{{ item.retry_url }}">
+                    {% csrf_token %}
+                    <button type="submit" class="ds-btn ds-btn--secondary ds-btn--sm">
+                      {% include "includes/icon.html" with name="refresh" %}
+                      Retry cleanup
+                    </button>
+                  </form>
+                </td>
               </tr>
               {% endfor %}
             </tbody>
@@ -263,7 +273,7 @@
         </div>
       </div>
       <div class="ds-card__footer">
-        <span>These resources are tracked and retried on the next project operation.</span>
+        <span>Each record retries the remaining storage, vector or database deletion. It stays listed until a retry succeeds.</span>
       </div>
     </section>
     {% endif %}

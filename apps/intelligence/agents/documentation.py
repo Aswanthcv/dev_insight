@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 
+from django.conf import settings
 from django.db.models import Count
 
 from apps.digital_twin.models import (
@@ -101,12 +102,15 @@ class DocumentationAgent(BaseAgent):
         # Persist the document for this snapshot + scope (upsert).
         from ..models import GeneratedDocument
 
-        scope_key = scope if scope == "project" else f"{scope}:{target}"
+        scope_key = (
+            scope if scope in ("project", "api") else f"{scope}:{target}"
+        )
         document, _created = GeneratedDocument.objects.update_or_create(
             snapshot=snapshot,
             scope=scope_key,
             defaults={
-                "scope_label": target or "Whole project",
+                "scope_label": target
+                or ("API reference" if scope == "api" else "Whole project"),
                 "title": self._title(scope, target, ctx),
                 "markdown": markdown,
                 "citations": valid_refs + chunk_citations,
@@ -539,7 +543,7 @@ class DocumentationAgent(BaseAgent):
                    skeleton: str, chunks: list[RetrievedChunk]) -> str | None:
         system = UNTRUSTED_WRAPPER + "\n\n" + self.instructions
         evidence = self.evidence_block(
-            chunks, max_chars=7000
+            chunks, max_chars=int(settings.LLM_EVIDENCE_CHAR_BUDGET)
         )
         user = (
             f"Task: write {scope} documentation for the repository.\n"

@@ -216,12 +216,51 @@ class AgentRunAuditTests(AgentTestBase):
         self.assertTrue(run.provider)
 
     def test_provider_info_reports_honesty_flag(self):
+        from django.test import override_settings
+
         info = provider_info()
         self.assertIn("name", info)
         self.assertIn("configured", info)
         self.assertIn("note", info)
         # The default test configuration is deterministic (no LLM configured).
         self.assertFalse(info["configured"])
+        self.assertIn("never sent", info["note"])
+
+        with override_settings(
+            LLM_PROVIDER="openai-compatible",
+            LLM_BASE_URL="https://llm.example.test/v1",
+            LLM_API_KEY="test-key",
+            LLM_MODEL="test-model",
+        ):
+            configured = provider_info()
+            self.assertTrue(configured["configured"])
+            self.assertEqual(configured["model"], "test-model")
+            self.assertIn("LLM_BASE_URL", configured["note"])
+            self.assertIn("retrieved", configured["note"])
+
+
+class RetrievalEmbeddingMetadataTests(AgentTestBase):
+    def test_provider_or_model_mismatch_skips_semantic_search(self):
+        from apps.intelligence.retrieval import RetrievalService
+
+        service = RetrievalService(self.project, self.snapshot)
+        notes: list[str] = []
+        service._semantic("invoice total", 5, notes)
+        self.assertNotIn("Embedding model changed since indexing", " ".join(notes))
+
+        original_provider = self.snapshot.embedding_provider
+        self.snapshot.embedding_provider = "different-provider"
+        notes = []
+        results = service._semantic("invoice total", 5, notes)
+        self.assertEqual(results, [])
+        self.assertIn("Embedding model changed since indexing", " ".join(notes))
+
+        self.snapshot.embedding_provider = original_provider
+        self.snapshot.embedding_model = "different-model"
+        notes = []
+        results = service._semantic("invoice total", 5, notes)
+        self.assertEqual(results, [])
+        self.assertIn("Embedding model changed since indexing", " ".join(notes))
 
 
 class ChatAgentTests(AgentTestBase):

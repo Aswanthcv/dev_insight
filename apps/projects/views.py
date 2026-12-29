@@ -68,12 +68,26 @@ def project_list(request):
         .select_related("project")
         .order_by("-created_at")
     )
+    cleanup_failures = list(
+        CleanupRecord.objects.filter(resolved=False)
+        .filter(
+            Q(owner=request.user)
+            | Q(
+                owner__isnull=True,
+                project_id__in=Project.objects.filter(owner=request.user).values(
+                    "pk"
+                ),
+            )
+        )
+        .order_by("-created_at")[:30]
+    )
     return render(
         request,
         "projects/list.html",
         {
             "rows": rows,
             "active_jobs": active_jobs,
+            "cleanup_failures": cleanup_failures,
             "active_section": "projects",
             "breadcrumbs": [{"label": "Projects"}],
         },
@@ -109,12 +123,14 @@ def project_new(request):
         else:
             messages.error(request, "Please fix the errors below.")
     from django.conf import settings
+    from apps.intelligence.orchestration import provider_info
 
     return render(
         request,
         "projects/new.html",
         {
             "form": form,
+            "provider": provider_info(),
             "max_upload_mb": settings.INGEST_MAX_UPLOAD_BYTES // (1024 * 1024),
             "max_files": settings.INGEST_MAX_FILES,
             "active_section": "new-project",
@@ -256,12 +272,45 @@ def project_delete(request, project_id):
 
     errors = project_service.delete_project(project)
     if errors:
+        if Project.objects.filter(pk=project.pk).exists():
+            messages.warning(
+                request,
+                "Project deletion did not complete: "
+                + "; ".join(errors)
+                + " Retry cleanup from settings.",
+            )
+            return redirect("projects:settings", project_id=project.pk)
         messages.warning(
             request,
             "Project deleted, but some cleanup needs a retry: " + "; ".join(errors),
         )
     else:
         messages.success(request, "Project and all derived data deleted.")
+    return redirect("projects:list")
+
+
+@login_required
+@require_http_methods(["POST"])
+def cleanup_retry(request, record_id):
+    """Retry one unresolved cleanup record owned by (or tied to) this user."""
+    record = get_object_or_404(CleanupRecord, pk=record_id, resolved=False)
+    project = Project.objects.filter(
+        pk=record.project_id, owner=request.user
+    ).first()
+    if record.owner_id != request.user.pk and project is None:
+        raise Http404
+    errors = project_service.retry_cleanup_record(record)
+    if errors:
+        messages.warning(
+            request, "Cleanup retry did not finish: " + "; ".join(errors)
+        )
+    else:
+        messages.success(
+            request,
+            f"Cleanup retried: {record.get_target_display().lower()} removed.",
+        )
+    if Project.objects.filter(pk=record.project_id, owner=request.user).exists():
+        return redirect("projects:settings", project_id=record.project_id)
     return redirect("projects:list")
 
 

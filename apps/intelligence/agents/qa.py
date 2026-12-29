@@ -145,9 +145,10 @@ class RepositoryQAAgent(BaseAgent):
 
         # ---- LLM-grounded answer ---------------------------------------- #
         history = ctx.params.get("history") or []
+        history_limit = max(1, int(settings.CHAT_HISTORY_LIMIT))
         history_lines = [
             f"{m.get('role')}: {str(m.get('content'))[:400]}"
-            for m in history[-8:]
+            for m in history[-history_limit:]
         ]
         system = UNTRUSTED_WRAPPER + "\n\n" + self.instructions
         user = (
@@ -156,7 +157,11 @@ class RepositoryQAAgent(BaseAgent):
             + (f"Conversation so far:\n" + "\n".join(history_lines) + "\n\n"
                if history_lines else "")
             + (memory_block + "\n\n" if memory_block else "")
-            + f"Evidence:\n{self.evidence_block(chunks, 7000)}\n\n"
+            + "Evidence:\n"
+            + self.evidence_block(
+                chunks, max_chars=int(settings.LLM_EVIDENCE_CHAR_BUDGET)
+            )
+            + "\n\n"
             + f"Question: {question}\n\n"
             + "Answer using only the evidence above. If the evidence is "
               "insufficient, reply exactly with: INSUFFICIENT_EVIDENCE. "

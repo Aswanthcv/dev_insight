@@ -973,11 +973,13 @@ def build_settings_view_model(
 
     cleanup = [
         {
+            "id": record.pk,
             "target": record.get_target_display(),
             "collection": record.collection or "—",
             "attempts": record.attempts,
             "error": _normalize_ws(record.error),
             "created": format_when(record.created_at),
+            "retry_url": reverse("projects:cleanup-retry", args=[record.pk]),
         }
         for record in cleanup_failures
     ]

@@ -185,8 +185,16 @@ class CleanupRecord(models.Model):
     """Tracked cleanup failure for retryable deletion of derived data."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    # The owning project may already be deleted, so this is a raw UUID.
+    # The owning project may already be deleted, so this is a raw UUID and the
+    # owner is retained separately to keep orphaned cleanup reachable.
     project_id = models.UUIDField(db_index=True)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="cleanup_records",
+    )
     collection = models.CharField(max_length=120, blank=True)
     target = models.CharField(
         max_length=16,

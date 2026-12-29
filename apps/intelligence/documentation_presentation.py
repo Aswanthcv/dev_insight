@@ -12,7 +12,7 @@ from urllib.parse import urlencode
 
 from django.urls import reverse
 
-from apps.digital_twin.models import Symbol
+from apps.digital_twin.models import GraphNode, Symbol
 from apps.projects.presentation import format_when
 
 from .rendering import render_document
@@ -188,13 +188,16 @@ def build_documentation_presentation(project, snapshot, documents, active_doc=No
         for key, label in GROUP_ORDER
         if grouped[key]
     ]
+    has_routes = GraphNode.objects.filter(snapshot=snapshot, kind="route").exists()
     return {
         "docs": docs,
         "groups": groups,
         "active_doc_id": active_id,
         "doc_total": len(docs),
         "citation_total": sum(item["citation_count"] for item in docs),
-        "has_api_documents": any(item["scope_kind"] == "api" for item in docs),
+        "has_api_documents": (
+            has_routes or any(item["scope_kind"] == "api" for item in docs)
+        ),
     }
 
 

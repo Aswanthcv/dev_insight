@@ -125,4 +125,53 @@
 </section>
 {% endif %}
 {% endif %}
+
+{% if cleanup_failures %}
+<section class="ds-card pv-live-jobs" aria-labelledby="cleanup-failures-title">
+  <div class="ds-card__header">
+    <div>
+      <h2 class="ds-card__title" id="cleanup-failures-title">Failed cleanup</h2>
+      <p class="ds-card__subtitle">Derived files or vectors that could not be removed after a project deletion. Retry to finish cleanup.</p>
+    </div>
+    <span class="ds-badge ds-badge--danger">{{ cleanup_failures|length }} tracked</span>
+  </div>
+  <div class="ds-card__body pv-card-body--flush">
+    <div class="ds-table-wrap pv-table-flush" role="region" aria-label="Failed cleanup" tabindex="0">
+      <table class="ds-table pv-jobs-table">
+        <thead>
+          <tr>
+            <th scope="col">Target</th>
+            <th scope="col">Project</th>
+            <th scope="col" class="ds-table__num">Attempts</th>
+            <th scope="col">Error</th>
+            <th scope="col">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for record in cleanup_failures %}
+          <tr>
+            <td class="pv-nowrap">{{ record.get_target_display }} <span class="pv-job-hint" style="margin:0">· {{ record.created_at|date:"M j, H:i" }}</span></td>
+            <td class="ds-table__path pv-mono pv-small">{{ record.project_id }}</td>
+            <td class="ds-table__num">{{ record.attempts }}</td>
+            <td>{{ record.error }}</td>
+            <td class="pv-nowrap">
+              <form method="post" action="{% url 'projects:cleanup-retry' record.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="ds-btn ds-btn--secondary ds-btn--sm">
+                  {% include "includes/icon.html" with name="refresh" %}
+                  Retry cleanup
+                </button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="ds-card__footer">
+    <span>Each retry removes the remaining storage, vector or database data for that deleted project.</span>
+  </div>
+</section>
+{% endif %}
 {% endblock %}

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Prefetch
@@ -354,9 +355,10 @@ def chat(request, project_id):
                 user=request.user,
                 title=question[:120],
             )
+        history_limit = max(1, int(settings.CHAT_HISTORY_LIMIT))
         history = [
             {"role": m.role, "content": m.content}
-            for m in session.messages.order_by("-created_at")[:8:][::-1]
+            for m in session.messages.order_by("-created_at")[:history_limit:][::-1]
         ]
         user_message = ChatMessage.objects.create(
             session=session, role=ChatMessage.Role.USER, content=question

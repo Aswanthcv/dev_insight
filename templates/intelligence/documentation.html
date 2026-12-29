@@ -107,6 +107,16 @@
             <p class="pv-doc-head__meta">{{ doc.target_label }} · Updated {{ doc.updated_label }} · {{ doc.citation_count }} citation{{ doc.citation_count|pluralize }}</p>
           </div>
           <div class="pv-doc-actions">
+            {% if doc.target and doc.scope_kind != "project" and doc.scope_kind != "api" %}
+            <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm"
+                    data-doc-explain
+                    data-url="{% url 'intelligence:api-explain' project.pk %}"
+                    data-kind="{{ doc.scope_kind }}"
+                    data-target="{{ doc.target }}">
+              {% include "includes/icon.html" with name="sparkles" %}
+              Explain
+            </button>
+            {% endif %}
             <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'intelligence:documentation-download' project.pk doc.id %}" download>
               {% include "includes/icon.html" with name="download" %}
               Download .md
@@ -144,6 +154,7 @@
           {% else %}
           <p class="pv-doc-empty">This document has no content yet.</p>
           {% endif %}
+          <div class="pv-explain-result" data-doc-explain-result hidden></div>
         </div>
       </article>
 

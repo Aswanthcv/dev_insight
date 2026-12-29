@@ -18,6 +18,7 @@ from apps.projects.presentation import (
     project_section_context,
 )
 from apps.projects.services.access import get_owned_project, get_owned_snapshot
+from apps.intelligence.orchestration import provider_info
 
 from . import presentation
 from .models import CodeChunk, Commit, Dependency, GraphEdge, GraphNode, SourceFile, Symbol
@@ -25,7 +26,7 @@ from .services import graph as graph_service
 
 logger = logging.getLogger("devinsight.digital_twin")
 
-MAX_GRAPH_NODES = 400
+MAX_GRAPH_NODES = settings.GRAPH_MAX_NODES
 
 TWIN_TABS = (
     ("files", "Files"),
@@ -60,6 +61,7 @@ def explorer(request, project_id):
         "project": project,
         "snapshot": snapshot,
         "explicit_snapshot": explicit,
+        "provider": provider_info(),
         **project_section_context(project, "explorer", "Explorer"),
     }
 

@@ -12,6 +12,9 @@ class GeneratedDocument(models.Model):
 
     class Scope(models.TextChoices):
         PROJECT = "project", "Project overview"
+        FILE = "file", "File"
+        SYMBOL = "symbol", "Symbol"
+        API = "api", "API reference"
 
     class Status(models.TextChoices):
         GENERATING = "generating", "Generating"
@@ -24,7 +27,7 @@ class GeneratedDocument(models.Model):
     )
     scope = models.CharField(
         max_length=500,
-        help_text="project | file:<path> | symbol:<uuid> | api",
+        help_text="project | file:<path> | symbol:<qualified name> | api",
     )
     scope_label = models.CharField(max_length=300)
     title = models.CharField(max_length=300)

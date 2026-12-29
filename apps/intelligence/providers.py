@@ -54,6 +54,18 @@ class DisabledProvider(BaseProvider):
     name = "disabled"
     model = ""
 
+    def info(self) -> ProviderInfo:
+        return ProviderInfo(
+            name=self.name,
+            model=self.model,
+            configured=False,
+            note=(
+                "No LLM provider configured; deterministic analysis only. "
+                "Repository content stays on this machine and is never sent "
+                "to an external AI service."
+            ),
+        )
+
     def chat(self, system: str, user: str, **kwargs) -> str:
         raise ProviderNotConfigured(
             "LLM_PROVIDER is not configured; deterministic analysis is used "
@@ -78,6 +90,22 @@ class OpenAICompatibleProvider(BaseProvider):
     @property
     def is_configured(self) -> bool:
         return bool(self.base_url and self.api_key)
+
+    def info(self) -> ProviderInfo:
+        if not self.is_configured:
+            return super().info()
+        return ProviderInfo(
+            name=self.name,
+            model=self.model,
+            configured=True,
+            note=(
+                "External LLM enabled: retrieved code excerpts (bounded by "
+                "LLM_EVIDENCE_CHAR_BUDGET) and recorded memory decisions "
+                "are sent to the configured endpoint (LLM_BASE_URL) before "
+                "generating a response. Nothing is sent when no provider "
+                "is configured."
+            ),
+        )
 
     def chat(self, system: str, user: str, *, temperature: float | None = None,
              max_tokens: int | None = None) -> str:

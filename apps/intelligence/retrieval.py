@@ -100,7 +100,19 @@ class RetrievalService:
                     merged[str(chunk.chunk_id)] = chunk
 
         ranked = sorted(merged.values(), key=lambda c: c.score, reverse=True)
-        return ranked[: k * 2], notes
+        # Keep the prompt/evidence context bounded by the configured budget.
+        budget = max(1, int(settings.RETRIEVAL_MAX_CONTEXT_CHARS))
+        selected: list[RetrievedChunk] = []
+        used = 0
+        for chunk in ranked:
+            size = len(chunk.text or "")
+            if selected and used + size > budget:
+                break
+            selected.append(chunk)
+            used += size
+            if len(selected) >= k * 2:
+                break
+        return selected, notes
 
     # ------------------------------------------------------------------ #
     def _lexical(self, query: str, limit: int):
@@ -136,14 +148,32 @@ class RetrievalService:
         from .embeddings import EmbeddingService
         from .vector_store import get_vector_store, VectorStoreError
 
-        stored_dim = (self.snapshot.metrics or {}).get("embedding_dim")
+        metrics = self.snapshot.metrics or {}
+        stored_dim = metrics.get("embedding_dim")
+        stored_provider = (
+            self.snapshot.embedding_provider
+            or metrics.get("embedding_provider")
+            or ""
+        )
+        stored_model = (
+            self.snapshot.embedding_model
+            or metrics.get("embedding_model")
+            or ""
+        )
         service = EmbeddingService()
         try:
             embedding, meta = service.encode_one(query)
         except Exception as exc:
             notes.append(f"Semantic search unavailable ({type(exc).__name__}).")
             return []
+        mismatch = False
         if stored_dim and int(stored_dim) != len(embedding):
+            mismatch = True
+        if stored_provider and meta.provider != stored_provider:
+            mismatch = True
+        if stored_model and meta.model != stored_model:
+            mismatch = True
+        if mismatch:
             notes.append(
                 "Embedding model changed since indexing; semantic search "
                 "skipped (re-index to restore it)."

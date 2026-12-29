@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import json
+import uuid
 from pathlib import Path
 from unittest import mock
 
 from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from apps.digital_twin.models import SourceFile, Symbol
@@ -325,6 +326,191 @@ class ProjectLifecycleTests(TestCase):
         self.assertContains(response, "rev1")
         self.assertContains(response, "Re-index")
         self.assertContains(response, "Snapshots")
+
+    def test_spec_route_aliases_are_served(self):
+        response = self.client.get("/projects/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "billing-service")
+
+        response = self.client.get("/projects/new/")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Add project")
+
+        response = self.client.get(
+            f"/projects/{self.project.pk}/settings/"
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Project settings")
+
+    def test_cleanup_retry_finishes_storage_cleanup(self):
+        project, _ = create_project(self.user, name="retry-storage")
+        storage = Path(settings.PRIVATE_ROOT) / "projects" / str(project.pk)
+        with mock.patch(
+            "apps.projects.services.project_service.rmtree_force",
+            side_effect=OSError("disk busy"),
+        ):
+            response = self.client.post(
+                reverse("projects:delete", args=[project.pk]),
+                {"confirm": project.name},
+            )
+        self.assertRedirects(response, reverse("projects:list"))
+        record = CleanupRecord.objects.filter(
+            project_id=project.pk, target="storage"
+        ).first()
+        self.assertIsNotNone(record)
+        self.assertTrue(storage.exists())
+
+        retry = self.client.post(
+            reverse("projects:cleanup-retry", args=[record.pk])
+        )
+        self.assertRedirects(retry, reverse("projects:list"))
+        record.refresh_from_db()
+        self.assertTrue(record.resolved)
+        self.assertIsNotNone(record.resolved_at)
+        self.assertGreaterEqual(record.attempts, 2)
+        self.assertFalse(storage.exists())
+
+    def test_cleanup_retry_handles_vector_and_records_failure(self):
+        project, _ = create_project(self.user, name="retry-vector")
+        record = CleanupRecord.objects.create(
+            project_id=project.pk,
+            owner=self.user,
+            target="vector",
+            collection="di_snap_retrytest",
+            error="vector busy",
+        )
+        with mock.patch(
+            "apps.intelligence.vector_store.LocalVectorStore.delete_collection",
+            side_effect=RuntimeError("locked"),
+        ):
+            response = self.client.post(
+                reverse("projects:cleanup-retry", args=[record.pk])
+            )
+        self.assertEqual(response.status_code, 302)
+        record.refresh_from_db()
+        self.assertFalse(record.resolved)
+        self.assertEqual(record.attempts, 2)
+        self.assertIn("locked", record.error)
+
+        self.client.post(
+            reverse("projects:cleanup-retry", args=[record.pk])
+        )
+        record.refresh_from_db()
+        self.assertTrue(record.resolved)
+
+    def test_cleanup_retry_database_deletes_rows_and_storage(self):
+        project, _ = create_project(self.user, name="retry-db")
+        storage = Path(settings.PRIVATE_ROOT) / "projects" / str(project.pk)
+        self.assertTrue(storage.exists())
+        record = CleanupRecord.objects.create(
+            project_id=project.pk,
+            owner=self.user,
+            target="database",
+            error="database locked",
+        )
+        response = self.client.post(
+            reverse("projects:cleanup-retry", args=[record.pk])
+        )
+        self.assertRedirects(response, reverse("projects:list"))
+        record.refresh_from_db()
+        self.assertTrue(record.resolved)
+        self.assertFalse(Project.objects.filter(pk=project.pk).exists())
+        self.assertFalse(storage.exists())
+
+    def test_cleanup_retry_database_keeps_derived_failure_as_new_record(self):
+        project, _ = create_project(self.user, name="retry-db-derived")
+        record = CleanupRecord.objects.create(
+            project_id=project.pk,
+            owner=self.user,
+            target="database",
+            error="database locked",
+        )
+        with mock.patch(
+            "apps.projects.services.project_service.rmtree_force",
+            side_effect=OSError("disk busy"),
+        ):
+            self.client.post(reverse("projects:cleanup-retry", args=[record.pk]))
+        record.refresh_from_db()
+        self.assertTrue(record.resolved)
+        self.assertFalse(Project.objects.filter(pk=project.pk).exists())
+        self.assertTrue(
+            CleanupRecord.objects.filter(
+                project_id=project.pk, target="storage", resolved=False
+            ).exists()
+        )
+
+    @override_settings(
+        LLM_PROVIDER="openai-compatible",
+        LLM_BASE_URL="https://llm.example.test/v1",
+        LLM_API_KEY="test-key",
+        LLM_MODEL="test-model",
+    )
+    def test_external_llm_privacy_notice_on_project_and_explorer_pages(self):
+        for name, args in (
+            ("projects:new", []),
+            ("digital_twin:explorer", [self.project.pk]),
+        ):
+            with self.subTest(page=name):
+                response = self.client.get(reverse(name, args=args))
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, "pv-provider-banner")
+                self.assertContains(response, "LLM_BASE_URL")
+                self.assertContains(response, "test-model")
+                self.assertContains(
+                    response,
+                    "retrieved code excerpts",
+                )
+
+    def test_cleanup_retry_is_owner_scoped(self):
+        other = make_user("cleanup-other")
+        record = CleanupRecord.objects.create(
+            project_id=self.project.pk,
+            target="storage",
+            error="disk busy",
+        )
+        client = Client()
+        client.force_login(other)
+        response = client.post(
+            reverse("projects:cleanup-retry", args=[record.pk])
+        )
+        self.assertEqual(response.status_code, 404)
+        record.refresh_from_db()
+        self.assertFalse(record.resolved)
+
+    def test_orphaned_cleanup_is_listed_retryable_and_command_works(self):
+        orphan_id = uuid.uuid4()
+        storage = Path(settings.PRIVATE_ROOT) / "projects" / str(orphan_id)
+        storage.mkdir(parents=True)
+        (storage / "leftover.txt").write_text("left behind", encoding="utf-8")
+        record = CleanupRecord.objects.create(
+            project_id=orphan_id,
+            owner=self.user,
+            target="storage",
+            error="disk busy",
+        )
+        listing = self.client.get(reverse("projects:list"))
+        self.assertContains(listing, "Failed cleanup")
+        self.assertContains(listing, "Retry cleanup")
+        self.assertContains(listing, str(orphan_id))
+
+        retry = self.client.post(
+            reverse("projects:cleanup-retry", args=[record.pk])
+        )
+        self.assertRedirects(retry, reverse("projects:list"))
+        record.refresh_from_db()
+        self.assertTrue(record.resolved)
+        self.assertFalse(storage.exists())
+
+        from django.core.management import call_command
+
+        second = CleanupRecord.objects.create(
+            project_id=uuid.uuid4(),
+            target="storage",
+            error="still stuck",
+        )
+        call_command("retry_cleanup", verbosity=0)
+        second.refresh_from_db()
+        self.assertTrue(second.resolved)
 
 
 class AgentOutputCleanupTests(TestCase):

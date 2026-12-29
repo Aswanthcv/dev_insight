@@ -20,6 +20,7 @@ Last updated: 2026-12-29
 | **M8** UI-first redesign + live adoption (phase 5) | **done** | Sample-data preview of all 9 sections in `/demo/`, shared `static/css/workspace.css` + `static/js/workspace.js`, live parity for all eight workspace sections with real data, forms, dialogs, drawers and job polling; 208 tests pass |
 | **M9** Release hardening + live acceptance (phase 6) | **done** | README/IMPLEMENTATION_PLAN reconciled, real ZIP project driven end-to-end through all sections (HTTP 62/62, headless Chrome 123/123 at 1440/768/360), export synced, final gate 208 tests pass |
 | **M10** Ingestion-source + lifecycle acceptance (phase 7) | **done** | Live folder upload, unsafe-path rejection, public GitHub clone, re-index to rev2, settings update, exact-name delete cleanup; acceptance **34/34**, post-reindex pages/APIs **40/40**, 208 tests pass |
+| **M11** Requirements audit and gap fixes (phase 8) | **done** | Spec-route aliases, retryable cleanup UI/command, embedding provider/model mismatch guard, API-reference availability, Documentation Centre explain integration, external-LLM privacy banners, config budgets; **219 tests pass** |
 
 ---
 
@@ -29,8 +30,8 @@ Last updated: 2026-12-29
 |---|---|
 | `python manage.py check` | `System check identified no issues (0 silenced).` |
 | `python manage.py makemigrations --check --dry-run` | `No changes detected` |
-| `python manage.py migrate --check` | Exited 0; no pending migrations (9 app migrations applied) |
-| `python manage.py test` | **`Ran 208 tests … OK`** (20.4s in final gate) |
+| `python manage.py migrate --check` | Exited 0; no pending migrations |
+| `python manage.py test` | **`Ran 219 tests … OK`** (22.5s in final gate) |
 | `node --check static/js/*.js` | Clean for all 13 modules |
 | Template compilation | 52/52 compile in DevInsight and standalone export |
 | Live acceptance (2026-12-29) | ZIP-ingested fixture project `ready` rev1: 12 files / 36 symbols / 64 edges / 41 chunks; docs generated, impact report ready, chat session with 5 citations + 5 sources persisted, memory entry created/archived/restored/filtered |
@@ -49,17 +50,17 @@ rows, storage and vectors.
 | Module | Tests | Status |
 |---|---|---|
 | `tests/test_ingestion.py` | 26 | pass |
-| `tests/test_agents.py` | 23 | pass |
+| `tests/test_agents.py` | 24 | pass |
 | `tests/test_demo.py` | 40 | pass |
-| `tests/test_workspace_views.py` | 46 | pass |
+| `tests/test_workspace_views.py` | 48 | pass |
 | `tests/test_pages.py` | 13 | pass |
 | `tests/test_security.py` | 16 | pass |
-| `tests/test_projects.py` | 17 | pass |
+| `tests/test_projects.py` | 25 | pass |
 | `tests/test_memory.py` | 10 | pass |
 | `tests/test_access.py` | 8 | pass |
 | `tests/test_git.py` | 7 | pass |
 | `tests/test_javascript.py` | 2 | pass |
-| **Total** | **208** | **pass** |
+| **Total** | **219** | **pass** |
 
 ---
 
@@ -699,6 +700,39 @@ present; `python manage.py test` remains **174 tests OK** (no removal applied).
   clean, `makemigrations --check --dry-run` → `No changes detected`,
   `migrate --check` clean, full suite **`Ran 208 tests … OK`**.
 - Documentation-only follow-up committed separately.
+
+### Phase 8 — requirements audit and gap fixes (2026-12-29)
+- Re-read the five specification documents and walked the full codebase
+  (settings, URLs, providers, orchestration, embeddings/vector store,
+  retrieval/citations, agents, ingestion/parsers, services, models, views,
+  templates/CSS/JS and tests).
+- **Fixes applied:**
+  - `RetrievalService._semantic` now guards against embedding provider/model/dimension
+    changes (not just dimension), returning the existing re-index note; retrieval
+    selection honours `RETRIEVAL_MAX_CONTEXT_CHARS`, agent evidence honours
+    `LLM_EVIDENCE_CHAR_BUDGET`, QA history honours `CHAT_HISTORY_LIMIT`, and graph
+    caps honour `GRAPH_MAX_NODES`.
+  - Cleanup records are now genuinely retryable: `owner` FK + backfill migration,
+    `retry_cleanup_record()` for storage/vector/database, **Retry cleanup**
+    buttons in Project settings and Projects list (CSRF POSTs), and a
+    `manage.py retry_cleanup [--id <uuid>]` command for orphaned records.
+  - Added spec route aliases `/projects/`, `/projects/new/` and
+    `/projects/<id>/settings/` while keeping `/` and `/new/` canonical.
+  - Enabled `api` documentation scope whenever the snapshot has parsed route
+    nodes; API docs persist with scope `api`; `GeneratedDocument.Scope` updated
+    and migration added.
+  - Integrated Code Understanding into Documentation Centre: file/symbol docs
+    expose **Explain** calling `api-explain` with grounded explanation and
+    citation links rendered safely in `documentation.js`.
+  - Added external-LLM privacy note in `OpenAICompatibleProvider.info()` and
+    provider banner on Add project and Explorer (already on Documentation,
+    Change Impact, Chatbot); disabled mode states content stays local.
+  - Updated README/IMPLEMENTATION_PLAN deviations (route aliases, playful styling)
+    and test counts.
+- **Final gate:** `manage.py check` clean; `makemigrations --check --dry-run` →
+  `No changes detected`; `migrate --check` clean; `node --check` clean on all 13
+  JS modules; `manage.py test` → **`Ran 219 tests … OK`**. `/demo/` untouched;
+  export synced (only export-only `templates/demo/projects.html` differs).
 
 ---
 

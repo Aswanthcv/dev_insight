@@ -179,21 +179,28 @@ def delete_project(project: Project) -> list[str]:
     from apps.digital_twin.models import SourceFile  # noqa: F401  (cascade scope)
 
     project_id = project.pk
+    owner_id = project.owner_id
     snapshot_ids = list(project.snapshots.values_list("id", flat=True))
-    storage_path = Path(settings.PRIVATE_ROOT) / "projects" / str(project_id)
-    staging_path = Path(settings.PRIVATE_ROOT) / "_staging" / str(project_id)
-    collection_names = [
-        f"di_snap_{sid.hex}" for sid in snapshot_ids
-    ]
-    errors: list[str] = []
 
     try:
         with transaction.atomic():
             project.delete()
     except Exception as exc:  # pragma: no cover - defensive
         logger.exception("Database deletion failed for %s", project_id)
-        _record_cleanup_failure(project_id, None, "database", str(exc))
+        _record_cleanup_failure(
+            project_id, None, "database", str(exc), owner_id=owner_id
+        )
         return [f"Database deletion failed: {exc}"]
+
+    return _cleanup_derived_resources(project_id, snapshot_ids, owner_id)
+
+
+def _cleanup_derived_resources(project_id, snapshot_ids: list,
+                               owner_id) -> list[str]:
+    """Remove stored files and vector collections for a deleted project."""
+    storage_path = Path(settings.PRIVATE_ROOT) / "projects" / str(project_id)
+    staging_path = Path(settings.PRIVATE_ROOT) / "_staging" / str(project_id)
+    errors: list[str] = []
 
     for path in (storage_path, staging_path):
         try:
@@ -201,24 +208,93 @@ def delete_project(project: Project) -> list[str]:
                 rmtree_force(path)
         except OSError as exc:
             logger.warning("Storage cleanup failed for %s: %s", path, exc)
-            _record_cleanup_failure(project_id, None, "storage", str(exc))
+            _record_cleanup_failure(
+                project_id, None, "storage", str(exc), owner_id=owner_id
+            )
             errors.append(f"Could not fully remove stored files: {exc}")
 
-    for collection in collection_names:
+    for sid in snapshot_ids:
+        collection = f"di_snap_{sid.hex}"
         try:
             from apps.intelligence.vector_store import get_vector_store
 
             get_vector_store().delete_collection(collection)
         except Exception as exc:
             logger.warning("Vector cleanup failed for %s: %s", collection, exc)
-            _record_cleanup_failure(project_id, collection, "vector", str(exc))
+            _record_cleanup_failure(
+                project_id, collection, "vector", str(exc), owner_id=owner_id
+            )
             errors.append(f"Could not fully remove vectors: {exc}")
 
     return errors
 
 
+def retry_cleanup_record(record) -> list[str]:
+    """Retry one tracked cleanup failure; returns remaining error messages."""
+    from ..models import CleanupRecord, Project, Snapshot
+
+    if record.resolved:
+        return []
+
+    record.attempts += 1
+    owner_id = record.owner_id
+    project = Project.objects.filter(pk=record.project_id).only("owner_id").first()
+    if owner_id is None and project is not None:
+        owner_id = project.owner_id
+
+    errors: list[str] = []
+    if record.target == "database":
+        snapshot_ids = list(
+            Snapshot.objects.filter(project_id=record.project_id).values_list(
+                "id", flat=True
+            )
+        )
+        try:
+            with transaction.atomic():
+                Project.objects.filter(pk=record.project_id).delete()
+        except Exception as exc:  # pragma: no cover - defensive
+            logger.exception("Database deletion retry failed for %s", record.project_id)
+            errors.append(f"Database deletion failed: {exc}")
+        else:
+            # The database row is gone. Any remaining storage/vector failure
+            # creates its own trackable record, so this one is resolved.
+            _cleanup_derived_resources(record.project_id, snapshot_ids, owner_id)
+    elif record.target == "storage":
+        for path in (
+            Path(settings.PRIVATE_ROOT) / "projects" / str(record.project_id),
+            Path(settings.PRIVATE_ROOT) / "_staging" / str(record.project_id),
+        ):
+            try:
+                if path.exists():
+                    rmtree_force(path)
+            except OSError as exc:
+                errors.append(f"Could not fully remove stored files: {exc}")
+    elif record.target == "vector":
+        collection = (record.collection or "").strip()
+        if not collection:
+            errors.append("No vector collection was recorded for this cleanup.")
+        else:
+            try:
+                from apps.intelligence.vector_store import get_vector_store
+
+                get_vector_store().delete_collection(collection)
+            except Exception as exc:
+                errors.append(f"Could not fully remove vectors: {exc}")
+    else:
+        errors.append(f"Unknown cleanup target: {record.target}")
+
+    if errors:
+        record.error = "; ".join(errors)[:1000]
+        record.save(update_fields=["attempts", "error"])
+    else:
+        record.resolved = True
+        record.resolved_at = timezone.now()
+        record.save(update_fields=["attempts", "resolved", "resolved_at"])
+    return errors
+
+
 def _record_cleanup_failure(project_id, collection: str | None, target: str,
-                            error: str) -> None:
+                            error: str, owner_id=None) -> None:
     """Track a cleanup failure without ever breaking the deletion itself.
 
     ``CleanupRecord.collection`` is NOT NULL (blank means "not collection
@@ -231,6 +307,7 @@ def _record_cleanup_failure(project_id, collection: str | None, target: str,
     try:
         CleanupRecord.objects.create(
             project_id=project_id,
+            owner_id=owner_id,
             collection=collection or "",
             target=target,
             error=error[:1000],
