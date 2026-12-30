@@ -1038,8 +1038,9 @@ class LiveDocumentationParityTests(TestCase):
         self.assertIn('data-doc-body', body)
         self.assertIn('data-project="%s"' % self.project.pk, body)
         self.assertIn("js/explain.js", body)
-        self.assertIn('class="pv-workbench pv-doc-workbench"', body)
-        self.assertIn('pv-doc-toc-bar', body)
+        self.assertIn('class="pv-doc-page"', body)
+        self.assertIn('class="pv-doc-nav"', body)
+        self.assertIn('class="pv-doc-toc-bar"', body)
         self.assertIn("On this page", body)
         self.assertIn('data-doc-explain-result', body)
         # Documentation no longer carries the removed Citation map/aside; the

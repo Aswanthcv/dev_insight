@@ -1,5 +1,5 @@
-/* Documentation Centre: searchable library, document switching and the
-   real generate/regenerate dialog. All writes are native CSRF POSTs. */
+/* Documentation Centre: searchable document navigation, document switching
+   and the real generate/regenerate dialog. All writes are native CSRF POSTs. */
 (function () {
   'use strict';
 
@@ -7,33 +7,15 @@
     var root = DI.qs('[data-doc-root]');
     if (!root) return;
 
-    var searchInput = DI.qs('[data-doc-search]', root);
+    var searchInput = DI.qs('input[data-doc-search]', root);
     var countEl = DI.qs('[data-doc-count]', root);
     var emptyEl = DI.qs('[data-doc-empty]', root);
     var groups = DI.qsa('[data-doc-group]', root);
     var docLinks = DI.qsa('[data-doc-select]', root);
     var docPanels = DI.qsa('[data-doc-panel]', root);
-    var openBtn = DI.qs('[data-workbench-open]', root);
-    var closeBtns = DI.qsa('[data-workbench-close]', root);
-    var backdrop = DI.qs('[data-workbench-backdrop]', root);
-    var navOpen = false;
 
     function isNarrow() {
-      return !!(window.matchMedia && window.matchMedia('(max-width: 980px)').matches);
-    }
-
-    function setNavOpen(open, restoreFocus) {
-      navOpen = !!open && isNarrow();
-      root.classList.toggle('is-nav-open', navOpen);
-      document.body.classList.toggle('pv-workbench-nav-open', navOpen);
-      if (backdrop) backdrop.hidden = !navOpen;
-      if (openBtn) openBtn.setAttribute('aria-expanded', navOpen ? 'true' : 'false');
-      if (navOpen) {
-        var closeBtn = closeBtns[0];
-        if (closeBtn) closeBtn.focus();
-      } else if (restoreFocus && openBtn) {
-        openBtn.focus();
-      }
+      return !!(window.matchMedia && window.matchMedia('(max-width: 720px)').matches);
     }
 
     function updateDocFilter() {
@@ -51,7 +33,7 @@
           return !link.hidden;
         }).length;
         group.hidden = shown === 0;
-        var label = DI.qs('.pv-doc-group__title span', group);
+        var label = DI.qs('.pv-doc-nav__group-title span', group);
         if (label) label.textContent = String(query ? shown : total);
       });
       if (countEl) {
@@ -114,29 +96,9 @@
           return;
         }
         event.preventDefault();
-        var narrow = isNarrow();
-        if (narrow) setNavOpen(false, false);
-        selectDocument(link.getAttribute('data-doc-select'), narrow);
+        selectDocument(link.getAttribute('data-doc-select'), isNarrow());
       });
     });
-
-    DI.qsa('[data-workbench-open]', root).forEach(function (button) {
-      button.addEventListener('click', function () {
-        setNavOpen(true, false);
-      });
-    });
-
-    closeBtns.forEach(function (button) {
-      button.addEventListener('click', function () {
-        setNavOpen(false, true);
-      });
-    });
-
-    if (backdrop) {
-      backdrop.addEventListener('click', function () {
-        setNavOpen(false, true);
-      });
-    }
 
     if (searchInput) {
       searchInput.addEventListener('input', updateDocFilter);
@@ -151,15 +113,6 @@
         updateDocFilter();
       });
     });
-
-    if (window.addEventListener) {
-      window.addEventListener('resize', function () {
-        if (navOpen && !isNarrow()) setNavOpen(false, false);
-      });
-      window.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape' && navOpen) setNavOpen(false, true);
-      });
-    }
 
     updateDocFilter();
   }

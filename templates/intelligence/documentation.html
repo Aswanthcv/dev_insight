@@ -6,7 +6,6 @@
 {% block content %}
 <div class="pv-page-head">
   <div class="pv-page-head__main">
-    <p class="pv-eyebrow">Intelligence · {{ project.name }}</p>
     <h1 class="pv-title">Documentation Centre</h1>
     <p class="pv-lede">Generated from the active snapshot only. Every statement carries a citation back to a real file and line range — nothing here is invented.</p>
   </div>
@@ -56,56 +55,46 @@
   <span class="pv-explorer-meta__item pv-explorer-meta__note">Every claim links to a line range in this snapshot.</span>
 </div>
 
-<div class="pv-workbench pv-doc-workbench" data-doc-root>
-  <div class="pv-workbench__backdrop" data-workbench-backdrop hidden></div>
-  <aside class="pv-workbench__rail pv-doc-library" id="doc-library" aria-labelledby="doc-library-title">
-    <div class="pv-doc-library__head">
-      <div class="pv-doc-library__heading">
-        <h2 class="ds-card__title" id="doc-library-title">Library</h2>
-        <p class="pv-doc-library__count" data-doc-count aria-live="polite">Showing {{ doc_total }} of {{ doc_total }} document{{ doc_total|pluralize }}</p>
+<div class="pv-doc-page" data-doc-root>
+  <nav class="pv-doc-nav" aria-label="Documentation library">
+    <div class="pv-doc-nav__bar">
+      <div class="pv-doc-nav__intro">
+        <span class="pv-doc-nav__label">Documents</span>
+        <span class="pv-doc-nav__count" data-doc-count aria-live="polite">Showing {{ doc_total }} of {{ doc_total }} document{{ doc_total|pluralize }}</span>
       </div>
-      <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm pv-workbench__close" data-workbench-close aria-label="Close library">
-        {% include "includes/icon.html" with name="x" %}
-      </button>
-    </div>
-    <div class="pv-doc-library__search">
-      <div class="ds-input-wrap">
-        <span class="ds-input-icon" aria-hidden="true">{% include "includes/icon.html" with name="search" %}</span>
-        <input class="ds-input ds-input--sm" id="doc-search" type="search" placeholder="Search documents" autocomplete="off" spellcheck="false" aria-label="Search documents and citations" data-doc-search>
+      <div class="pv-doc-nav__search">
+        <div class="ds-input-wrap">
+          <span class="ds-input-icon" aria-hidden="true">{% include "includes/icon.html" with name="search" %}</span>
+          <input class="ds-input" id="doc-search" type="search" placeholder="Search documents and citations" autocomplete="off" spellcheck="false" aria-label="Search documents and citations" data-doc-search>
+        </div>
       </div>
     </div>
-    <div class="pv-doc-library__groups">
+    <div class="pv-doc-nav__groups">
       {% for group in doc_groups %}
-      <div class="pv-doc-group" data-doc-group="{{ group.key }}">
-        <p class="pv-doc-group__title">{{ group.label }} <span>{{ group.docs|length }}</span></p>
-        {% for doc in group.docs %}
-        <a class="pv-doc-item{% if doc.is_active %} is-active{% endif %}"
-           href="?doc={{ doc.id }}"
-           data-doc-select="{{ doc.id }}"
-           data-doc-search="{{ doc.search }}"{% if doc.is_active %} aria-current="true"{% endif %}>
-          <span class="pv-doc-item__title">{{ doc.title }}</span>
-          <span class="pv-doc-item__meta">{{ doc.scope_badge }} · {{ doc.citation_count }} citation{{ doc.citation_count|pluralize }}</span>
-        </a>
-        {% endfor %}
+      <div class="pv-doc-nav__group" data-doc-group="{{ group.key }}">
+        <p class="pv-doc-nav__group-title">{{ group.label }} <span>{{ group.docs|length }}</span></p>
+        <div class="pv-doc-nav__items">
+          {% for doc in group.docs %}
+          <a class="pv-doc-tab{% if doc.is_active %} is-active{% endif %}"
+             href="?doc={{ doc.id }}"
+             data-doc-select="{{ doc.id }}"
+             data-doc-search="{{ doc.search }}"{% if doc.is_active %} aria-current="true"{% endif %}>
+            <span class="pv-doc-tab__title">{{ doc.title }}</span>
+            <span class="pv-doc-tab__meta">{{ doc.scope_badge }} · {{ doc.citation_count }} citation{{ doc.citation_count|pluralize }}</span>
+          </a>
+          {% endfor %}
+        </div>
       </div>
       {% endfor %}
-      <div class="pv-doc-library__empty" data-doc-empty hidden>
+      <div class="pv-doc-nav__empty" data-doc-empty hidden>
         {% include "includes/icon.html" with name="search" %}
         <p>No documents match that search.</p>
         <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm" data-doc-search-clear>Clear search</button>
       </div>
     </div>
-  </aside>
+  </nav>
 
-  <div class="pv-workbench__main pv-doc-stage">
-    <div class="pv-workbench__mobilebar">
-      <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm pv-workbench__nav-btn" data-workbench-open aria-controls="doc-library" aria-expanded="false">
-        {% include "includes/icon.html" with name="folder-tree" %}
-        Library
-      </button>
-      <span class="pv-workbench__mobile-label">Documentation</span>
-    </div>
-
+  <div class="pv-doc-reader">
     {% for doc in docs %}
     <div class="pv-doc-panel" data-doc-panel="{{ doc.id }}" data-doc-title="{{ doc.title }}"{% if not doc.is_active %} hidden{% endif %}>
       <article class="pv-doc-article" aria-labelledby="doc-title-{{ doc.id }}">
@@ -185,7 +174,7 @@
       </article>
     </div>
     {% empty %}
-    <div class="pv-workbench__empty">
+    <div class="pv-doc-empty-state">
       <div class="ds-empty">
         {% include "includes/icon.html" with name="file-text" %}
         <h3 class="ds-empty__title">No documentation yet</h3>

@@ -26,7 +26,7 @@ class AboutPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         for text in (
             "About DevInsight",
-            "What it is",
+            "A digital twin for your codebase",
             "From repository to grounded answers",
             "Workspace modules",
             "Privacy, isolation and honest AI",
