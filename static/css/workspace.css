@@ -10901,7 +10901,6 @@ body.pv-live .pv-nav__item {
 body.pv-live .pv-nav__label,
 body.pv-live .pv-brand__tag,
 body.pv-live .pv-sidebar__meta,
-body.pv-live .pv-jump__kbd,
 body.pv-live .pv-stat-row dt,
 body.pv-live .pv-pager__label,
 body.pv-live .pv-nav__group-summary {
@@ -10914,13 +10913,8 @@ body.pv-live .pv-switcher__option-sub {
   font-size: 12.5px;
 }
 
-body.pv-live .pv-topsearch,
 body.pv-live .pv-topbar .ds-breadcrumbs li {
   font-size: 13.5px;
-}
-
-body.pv-live .pv-topsearch__kbd {
-  font-size: 11.5px;
 }
 
 body.pv-live .markdown {
@@ -10992,17 +10986,6 @@ body.pv-live .pv-doc-tab__title {
 
 body.pv-live .pv-doc-tab__meta {
   font-size: 12.5px;
-}
-
-body.pv-live .pw-palette__title,
-body.pv-live .pw-palette__group,
-body.pv-live .pw-palette__foot,
-body.pv-live .pw-palette__item-sub {
-  font-size: 12px;
-}
-
-body.pv-live .pw-palette kbd {
-  font-size: 11px;
 }
 
 body.pv-live .ds-badge,

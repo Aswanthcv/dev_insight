@@ -80,11 +80,6 @@
     </div>
     {% endif %}
 
-    <button type="button" class="pv-jump" data-palette-open aria-label="Quick jump to a page or project (Ctrl+K)">
-      {% include "includes/icon.html" with name="search" %}
-      <span class="pv-jump__text">Quick jump…</span>
-      <kbd class="pv-jump__kbd">Ctrl K</kbd>
-    </button>
 
     <nav class="pv-nav" aria-label="Primary">
       {% if request.user.is_authenticated %}
@@ -145,7 +140,7 @@
         </div>
       </details>
       {% endif %}
-      <a class="pv-nav__item pv-nav__about" href="{% url 'projects:about' %}"{% if active_section == 'about' %} aria-current="page"{% endif %} data-palette-sub="What DevInsight is and how it works" data-palette-group="Help">
+      <a class="pv-nav__item pv-nav__about" href="{% url 'projects:about' %}"{% if active_section == 'about' %} aria-current="page"{% endif %}>
         <span class="pv-nav__icon pv-nav__icon--slate" aria-hidden="true">{% include "includes/icon.html" with name="info" %}</span>
         <span class="pv-nav__text">About DevInsight</span>
       </a>
@@ -207,11 +202,6 @@
       </nav>
 
       <div class="pv-topbar__actions">
-        <button type="button" class="pv-topsearch" data-palette-open aria-label="Quick jump to a page or project (Ctrl+K)">
-          {% include "includes/icon.html" with name="search" %}
-          <span class="pv-topsearch__text">Jump to…</span>
-          <kbd class="pv-topsearch__kbd">Ctrl K</kbd>
-        </button>
         {% if current_project %}
         <span class="ds-badge ds-badge--{{ current_project.status_class }}" title="Project status">
           <span class="ds-badge__dot"></span>{{ current_project.status_label }}
@@ -235,7 +225,6 @@
   {% endfor %}
 </div>
 
-{% include "includes/command-palette.html" %}
 
 <script src="{% static 'js/live.js' %}"></script>
 <script src="{% static 'js/workspace.js' %}"></script>

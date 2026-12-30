@@ -76,11 +76,6 @@
       </div>
     </div>
 
-    <button type="button" class="pv-jump" data-palette-open aria-label="Quick jump to a page or project (Ctrl+K)">
-      {% include "demo/includes/icon.html" with name="search" %}
-      <span class="pv-jump__text">Quick jump…</span>
-      <kbd class="pv-jump__kbd">Ctrl K</kbd>
-    </button>
 
     <nav class="pv-nav" aria-label="Primary">
       {% if current_project %}
@@ -88,7 +83,7 @@
         <span class="pv-nav__icon pv-nav__icon--slate" aria-hidden="true">{% include "demo/includes/icon.html" with name="layers" %}</span>
         <span class="pv-nav__text">All projects</span>
       </a>
-      <a class="pv-nav__item" href="{{ demo_add_project_url }}" data-palette-sub="Add a project">
+      <a class="pv-nav__item" href="{{ demo_add_project_url }}">
         <span class="pv-nav__icon pv-nav__icon--teal" aria-hidden="true">{% include "demo/includes/icon.html" with name="plus" %}</span>
         <span class="pv-nav__text">Add project</span>
       </a>
@@ -119,7 +114,7 @@
             <span class="pv-nav__icon pv-nav__icon--coral" aria-hidden="true">{% include "demo/includes/icon.html" with name="layers" %}</span>
             <span class="pv-nav__text">Projects</span>
           </a>
-          <a class="pv-nav__item" href="{{ demo_add_project_url }}" data-palette-sub="Add a project"{% if active_nav == 'add-project' %} aria-current="page"{% endif %}>
+          <a class="pv-nav__item" href="{{ demo_add_project_url }}"{% if active_nav == 'add-project' %} aria-current="page"{% endif %}>
             <span class="pv-nav__icon pv-nav__icon--teal" aria-hidden="true">{% include "demo/includes/icon.html" with name="plus" %}</span>
             <span class="pv-nav__text">Add project</span>
           </a>
@@ -161,13 +156,7 @@
         </ol>
       </nav>
 
-      <div class="pv-topbar__actions">
-        <button type="button" class="pv-topsearch" data-palette-open aria-label="Quick jump to a page or project (Ctrl+K)">
-          {% include "demo/includes/icon.html" with name="search" %}
-          <span class="pv-topsearch__text">Jump to…</span>
-          <kbd class="pv-topsearch__kbd">Ctrl K</kbd>
-        </button>
-      </div>
+      <div class="pv-topbar__actions"></div>
     </header>
 
     <main class="pv-content" id="main-content" tabindex="-1">
@@ -178,7 +167,6 @@
 
 <div class="ds-toast-stack" id="pv-toast-stack" aria-live="polite" aria-atomic="false"></div>
 
-{% include "includes/command-palette.html" %}
 
 <script src="{% static 'js/demo.js' %}"></script>
 <script src="{% static 'js/shell.js' %}"></script>
