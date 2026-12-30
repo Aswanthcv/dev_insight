@@ -11,23 +11,6 @@
 </head>
 <body class="ds-body pv-body pv-live pv-auth-body">
 <main class="pv-auth-shell" id="main-content">
-  <aside class="pv-auth-showcase pv-auth-showcase--left" aria-hidden="true">
-    <div class="pv-auth-chip">
-      <span class="pv-auth-chip__icon pv-auth-chip__icon--coral">{% include "includes/icon.html" with name="network" %}</span>
-      <span class="pv-auth-chip__text">
-        <strong>Digital twin</strong>
-        <small>Files, symbols &amp; dependencies</small>
-      </span>
-    </div>
-    <div class="pv-auth-chip">
-      <span class="pv-auth-chip__icon pv-auth-chip__icon--amber">{% include "includes/icon.html" with name="git-branch" %}</span>
-      <span class="pv-auth-chip__text">
-        <strong>Change impact</strong>
-        <small>Traced back to real lines</small>
-      </span>
-    </div>
-  </aside>
-
   <section class="pv-auth-panel" aria-label="Account">
     <a class="pv-auth-lockup" href="{% url 'projects:about' %}" aria-label="DevInsight — about the workspace">
       <span class="pv-auth-lockup__mark" aria-hidden="true">{% include "includes/icon.html" with name="layers" %}</span>
@@ -60,23 +43,6 @@
       <span>Static analysis only — your source is never executed.</span>
     </p>
   </section>
-
-  <aside class="pv-auth-showcase pv-auth-showcase--right" aria-hidden="true">
-    <div class="pv-auth-chip">
-      <span class="pv-auth-chip__icon pv-auth-chip__icon--teal">{% include "includes/icon.html" with name="message-square" %}</span>
-      <span class="pv-auth-chip__text">
-        <strong>Grounded answers</strong>
-        <small>Citations on every claim</small>
-      </span>
-    </div>
-    <div class="pv-auth-chip">
-      <span class="pv-auth-chip__icon pv-auth-chip__icon--violet">{% include "includes/icon.html" with name="bookmark" %}</span>
-      <span class="pv-auth-chip__text">
-        <strong>Project memory</strong>
-        <small>Decisions that outlive snapshots</small>
-      </span>
-    </div>
-  </aside>
 </main>
 </body>
 </html>

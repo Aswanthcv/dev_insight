@@ -731,7 +731,6 @@ class LivePagesShellTests(TestCase):
             "Sign in",
             "pv-auth-lockup",
             "Software intelligence workspace",
-            "pv-auth-showcase",
             "Static analysis only",
             "css/ds.css",
             "css/workspace.css",
@@ -739,6 +738,7 @@ class LivePagesShellTests(TestCase):
         ):
             self.assertContains(login, needle)
         self.assertNotContains(login, "css/tokens.css")
+        self.assertNotContains(login, "pv-auth-showcase")
 
         register = anon.get(reverse("accounts:register"))
         self.assertEqual(register.status_code, 200)
@@ -746,7 +746,6 @@ class LivePagesShellTests(TestCase):
             "Create account",
             "pv-auth-lockup",
             "Software intelligence workspace",
-            "pv-auth-showcase",
             "Create your workspace",
             "Static analysis only",
             "css/ds.css",
@@ -754,6 +753,7 @@ class LivePagesShellTests(TestCase):
         ):
             self.assertContains(register, needle)
         self.assertNotContains(register, "css/tokens.css")
+        self.assertNotContains(register, "pv-auth-showcase")
 
         not_found = anon.get("/definitely/not/a/real/path/")
         self.assertEqual(not_found.status_code, 404)
