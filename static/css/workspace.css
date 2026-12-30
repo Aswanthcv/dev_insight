@@ -6126,18 +6126,49 @@ a.ref-row:hover,
 
 .pv-auth-body {
   min-height: 100vh;
-  background:
-    radial-gradient(circle at 92% 8%, rgba(111, 224, 211, 0.16), transparent 34%),
-    radial-gradient(circle at 2% 94%, rgba(255, 208, 107, 0.14), transparent 34%),
-    #f6f4f1;
+  background-color: #f7f4f2;
+  background-image:
+    radial-gradient(circle at 12% 16%, rgba(255, 154, 134, 0.26), transparent 30%),
+    radial-gradient(circle at 88% 12%, rgba(111, 224, 211, 0.24), transparent 30%),
+    radial-gradient(circle at 82% 88%, rgba(127, 156, 255, 0.2), transparent 32%),
+    radial-gradient(circle at 10% 88%, rgba(255, 208, 107, 0.22), transparent 30%),
+    radial-gradient(rgba(58, 45, 96, 0.09) 1px, transparent 1.2px),
+    linear-gradient(180deg, #fcf9f6 0%, #f4f1f7 100%);
+  background-size: auto, auto, auto, auto, 22px 22px, auto;
 }
 
 .pv-auth-shell {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 100vh;
-  padding: 32px 20px;
+  padding: 36px 20px;
+  overflow: hidden;
+}
+
+.pv-auth-shell::before,
+.pv-auth-shell::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  width: 420px;
+  height: 420px;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.pv-auth-shell::before {
+  top: -190px;
+  right: -110px;
+  background: radial-gradient(circle, rgba(255, 154, 134, 0.42), transparent 66%);
+}
+
+.pv-auth-shell::after {
+  bottom: -210px;
+  left: -130px;
+  background: radial-gradient(circle, rgba(111, 224, 211, 0.42), transparent 66%);
 }
 
 .pv-auth-aside {
@@ -6234,21 +6265,24 @@ a.ref-row:hover,
 }
 
 .pv-auth-panel {
+  position: relative;
+  z-index: 2;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 18px;
+  gap: 14px;
   width: 100%;
+  max-width: 460px;
   padding: 0;
 }
 
 .pv-auth-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 6px 10px;
-  border-radius: 14px;
+  gap: 14px;
+  padding: 6px 12px;
+  border-radius: 16px;
   color: var(--ds-ink);
   text-decoration: none;
 }
@@ -6257,13 +6291,13 @@ a.ref-row:hover,
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 54px;
+  height: 54px;
   flex: none;
-  border-radius: 14px;
+  border-radius: 17px;
   background: linear-gradient(135deg, #ff9a86 0%, #ffd06b 100%);
   color: #2b2147;
-  box-shadow: 0 10px 22px -10px rgba(255, 140, 100, 0.85),
+  box-shadow: 0 14px 26px -12px rgba(255, 140, 100, 0.9),
     inset 0 1px 0 rgba(255, 255, 255, 0.55);
   transition: transform var(--ds-dur) var(--ds-ease);
 }
@@ -6278,35 +6312,169 @@ a.ref-row:hover,
 }
 
 .pv-auth-lockup__mark .ds-icon {
-  width: 24px;
-  height: 24px;
+  width: 29px;
+  height: 29px;
   stroke-width: 1.9;
 }
 
 .pv-auth-lockup__text {
   display: flex;
   flex-direction: column;
-  line-height: 1.2;
+  line-height: 1.18;
 }
 
 .pv-auth-lockup__text strong {
   color: var(--ds-ink);
-  font-size: 1.3rem;
+  font-size: 1.65rem;
   font-weight: 750;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 .pv-auth-lockup__text span {
-  margin-top: 2px;
+  margin-top: 3px;
   color: var(--ds-ink-muted);
   font-size: 10.5px;
   font-weight: 650;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
+.pv-auth-lede {
+  max-width: 36ch;
+  margin: 0 0 4px;
+  color: var(--ds-ink-muted);
+  font-size: var(--ds-text-sm);
+  line-height: 1.5;
+  text-align: center;
+}
+
+.pv-auth-trust {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 0;
+  color: var(--ds-ink-faint);
+  font-size: 11.5px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.pv-auth-trust .ds-icon {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  color: var(--ds-accent-ink);
+}
+
 .pv-auth-card {
+  position: relative;
   width: min(420px, 100%);
+  overflow: hidden;
+}
+
+.pv-auth-card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5px;
+  background: linear-gradient(90deg, #ff8b7d 0%, #ffd06b 55%, #6fe0d3 100%);
+}
+
+/* decorative product highlights on wide auth screens */
+
+.pv-auth-showcase {
+  display: none;
+}
+
+.pv-auth-chip {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  border-radius: 16px;
+  background: rgba(255, 253, 251, 0.82);
+  box-shadow: 0 18px 34px -24px rgba(70, 45, 95, 0.5);
+  backdrop-filter: blur(10px);
+  animation: pv-auth-float 7s ease-in-out infinite;
+}
+
+.pv-auth-chip:nth-child(2) {
+  animation-delay: -3.2s;
+}
+
+.pv-auth-chip__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 11px;
+}
+
+.pv-auth-chip__icon .ds-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.pv-auth-chip__icon--coral { background: #ffe9e5; color: #c8443a; }
+.pv-auth-chip__icon--amber { background: #fff2d4; color: #a26206; }
+.pv-auth-chip__icon--teal { background: #e0f8f4; color: #0f8a7d; }
+.pv-auth-chip__icon--violet { background: #eceaff; color: #5a4bd6; }
+
+.pv-auth-chip__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.pv-auth-chip__text strong {
+  color: var(--ds-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.pv-auth-chip__text small {
+  margin-top: 2px;
+  color: var(--ds-ink-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+@keyframes pv-auth-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@media (min-width: 1180px) {
+  .pv-auth-showcase {
+    position: absolute;
+    top: 50%;
+    z-index: 1;
+    display: grid;
+    gap: 18px;
+    width: 244px;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  .pv-auth-showcase--left {
+    left: max(24px, calc(50% - 620px));
+  }
+
+  .pv-auth-showcase--right {
+    right: max(24px, calc(50% - 620px));
+  }
+
+  .pv-auth-showcase--left .pv-auth-chip:nth-child(2) {
+    margin-left: 22px;
+  }
+
+  .pv-auth-showcase--right .pv-auth-chip:nth-child(2) {
+    margin-right: 22px;
+  }
 }
 
 .pv-auth-card .ds-card__header {
@@ -9404,6 +9572,10 @@ a.ref-row:hover,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pv-auth-chip {
+    animation: none;
+  }
+
   .pv-auth-lockup__mark,
   .pv-memory-card,
   .pv-tag-filter,

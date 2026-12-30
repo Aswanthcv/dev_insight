@@ -11,25 +11,21 @@
 </head>
 <body class="ds-body pv-body pv-live pv-auth-body">
 <main class="pv-auth-shell" id="main-content">
-  <aside class="pv-auth-aside">
-    <a class="pv-auth-brand" href="{% url 'projects:list' %}">
-      <span class="pv-brand__mark" aria-hidden="true">{% include "includes/icon.html" with name="layers" %}</span>
-      <span class="pv-auth-brand__text">
-        <strong>DevInsight</strong>
-        <span>Workspace</span>
+  <aside class="pv-auth-showcase pv-auth-showcase--left" aria-hidden="true">
+    <div class="pv-auth-chip">
+      <span class="pv-auth-chip__icon pv-auth-chip__icon--coral">{% include "includes/icon.html" with name="network" %}</span>
+      <span class="pv-auth-chip__text">
+        <strong>Digital twin</strong>
+        <small>Files, symbols &amp; dependencies</small>
       </span>
-    </a>
-
-    <div class="pv-auth-pitch">
-      <h1>Software intelligence for repositories you actually own.</h1>
-      <p>Ingest a project, build a digital twin of its code and history, then ask grounded questions with citations back to real files and lines.</p>
     </div>
-
-    <ul class="pv-auth-points">
-      <li>{% include "includes/icon.html" with name="lock" %}<span>Static AST and Git analysis — uploaded code is never executed</span></li>
-      <li>{% include "includes/icon.html" with name="network" %}<span>Graph + retrieval grounded answers with verifiable citations</span></li>
-      <li>{% include "includes/icon.html" with name="file-text" %}<span>Documentation, change impact, and organisational memory</span></li>
-    </ul>
+    <div class="pv-auth-chip">
+      <span class="pv-auth-chip__icon pv-auth-chip__icon--amber">{% include "includes/icon.html" with name="git-branch" %}</span>
+      <span class="pv-auth-chip__text">
+        <strong>Change impact</strong>
+        <small>Traced back to real lines</small>
+      </span>
+    </div>
   </aside>
 
   <section class="pv-auth-panel" aria-label="Account">
@@ -40,6 +36,7 @@
         <span>Software intelligence workspace</span>
       </span>
     </a>
+    <p class="pv-auth-lede">{% block auth_lede %}Turn repositories into a versioned digital twin — with evidence behind every answer.{% endblock %}</p>
     <div class="pv-auth-card ds-card">
       <div class="ds-card__header">
         <h2 class="ds-card__title">{% block auth_title %}DevInsight{% endblock %}</h2>
@@ -58,7 +55,28 @@
         {% block auth_card %}{% endblock %}
       </div>
     </div>
+    <p class="pv-auth-trust">
+      {% include "includes/icon.html" with name="lock" %}
+      <span>Static analysis only — your source is never executed.</span>
+    </p>
   </section>
+
+  <aside class="pv-auth-showcase pv-auth-showcase--right" aria-hidden="true">
+    <div class="pv-auth-chip">
+      <span class="pv-auth-chip__icon pv-auth-chip__icon--teal">{% include "includes/icon.html" with name="message-square" %}</span>
+      <span class="pv-auth-chip__text">
+        <strong>Grounded answers</strong>
+        <small>Citations on every claim</small>
+      </span>
+    </div>
+    <div class="pv-auth-chip">
+      <span class="pv-auth-chip__icon pv-auth-chip__icon--violet">{% include "includes/icon.html" with name="bookmark" %}</span>
+      <span class="pv-auth-chip__text">
+        <strong>Project memory</strong>
+        <small>Decisions that outlive snapshots</small>
+      </span>
+    </div>
+  </aside>
 </main>
 </body>
 </html>

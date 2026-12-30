@@ -731,6 +731,8 @@ class LivePagesShellTests(TestCase):
             "Sign in",
             "pv-auth-lockup",
             "Software intelligence workspace",
+            "pv-auth-showcase",
+            "Static analysis only",
             "css/ds.css",
             "css/workspace.css",
             "css/playful.css",
@@ -744,6 +746,9 @@ class LivePagesShellTests(TestCase):
             "Create account",
             "pv-auth-lockup",
             "Software intelligence workspace",
+            "pv-auth-showcase",
+            "Create your workspace",
+            "Static analysis only",
             "css/ds.css",
             "css/workspace.css",
         ):
