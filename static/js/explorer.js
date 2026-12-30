@@ -24,9 +24,7 @@
 
   var storeProject = DI.projectId() || 'default';
   var treeStoreKey = 'di-explorer-expanded:' + storeProject + ':' + (snapshot || 'current');
-  var paneStoreKey = 'di-explorer-pane:' + storeProject;
   var detailCollapsedKey = 'di-explorer-detail-collapsed';
-  var detailOpenKey = 'di-explorer-detail-open';
   var MAX_SAVED_DIRS = 100;
   var expandedDirs = {};
 
@@ -408,6 +406,18 @@
     return seq;
   }
 
+  function scrollTreeItemIntoView(target) {
+    if (!target) return;
+    var bodyEl = treeEl.closest('.pv-tree-body') || treeEl.parentElement;
+    if (!bodyEl) return;
+    var boxRect = bodyEl.getBoundingClientRect();
+    var itemRect = target.getBoundingClientRect();
+    if (!itemRect.height && !itemRect.width) return;
+    var top = bodyEl.scrollTop + (itemRect.top - boxRect.top) -
+      (bodyEl.clientHeight / 2) + (itemRect.height / 2);
+    bodyEl.scrollTop = top < 0 ? 0 : top;
+  }
+
   function expandTo(path) {
     var parts = path.split('/');
     parts.pop();
@@ -431,7 +441,7 @@
       if (target) {
         target.classList.add('is-selected');
         target.setAttribute('aria-current', 'true');
-        if (target.scrollIntoView) target.scrollIntoView({ block: 'center' });
+        scrollTreeItemIntoView(target);
       }
       afterTreeChange();
     });
@@ -476,16 +486,78 @@
 
   loadRoot();
 
-  /* ---- explain this file (POST to the code-understanding agent) ---- */
+  /* ---- workbench roots + shared explanation panel ---- */
+  var explorerRoot = document.querySelector('[data-live-explorer]');
+  var mainScroll = explorerRoot ? DI.qs('.pv-explorer-main', explorerRoot) : null;
   var explainBtn = document.getElementById('explain-btn');
   var explainBox = document.getElementById('explain-result');
+
+  function reduceMotion() {
+    return !!(
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    );
+  }
+
+  function handleExplainCitation(citation, event) {
+    if (!codeView) return false;
+    var path = citation.file_path || citation.file || '';
+    var current = codeView.getAttribute('data-file-path') || '';
+    if (!path || path !== current) return false;
+    var start = parseInt(citation.start_line, 10);
+    if (isNaN(start) || start < 1) return false;
+    var end = parseInt(citation.end_line, 10) || start;
+    if (end < start) end = start;
+    jumpToRange(start, end, null);
+    if (window.history && history.replaceState) {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        params.set('file', current);
+        params.set('line', String(start));
+        history.replaceState(
+          null, '', window.location.pathname + '?' + params.toString() + '#L' + start
+        );
+      } catch (err) {
+        /* history can be unavailable in embedded views */
+      }
+    }
+    return true;
+  }
+
+  function explainOptions() {
+    return {
+      eyebrow: 'Code understanding',
+      title: 'File explanation',
+      projectId: DI.projectId(),
+      onCitationClick: handleExplainCitation,
+      onClose: function () {
+        if (explainBtn) explainBtn.focus();
+      }
+    };
+  }
+
+  function revealExplain() {
+    if (!explainBox) return;
+    explainBox.hidden = false;
+    if (explainBox.scrollIntoView) {
+      explainBox.scrollIntoView({
+        behavior: reduceMotion() ? 'auto' : 'smooth',
+        block: 'nearest'
+      });
+    }
+  }
+
   if (explainBtn && explainBox) {
     explainBtn.addEventListener('click', function () {
       if (explainBtn.disabled) return;
       explainBtn.disabled = true;
-      explainBox.hidden = false;
-      explainBox.innerHTML = '<div class="callout callout--info small">' +
-        '<span class="spinner"></span> Retrieving evidence and composing an explanation…</div>';
+      var options = explainOptions();
+      revealExplain();
+      DI.explain.loading(
+        explainBox,
+        'Retrieving evidence and composing an explanation…',
+        options
+      );
 
       DI.api(explainBtn.getAttribute('data-url'), {
         method: 'POST',
@@ -495,155 +567,121 @@
           target: explainBtn.getAttribute('data-target')
         }
       }).then(function (data) {
-        var html = '<div class="callout ' +
-          (data.status === 'ok' ? 'callout--ok' : 'callout--warn') + ' small">' +
-          '<div class="callout__title">' + escapeHtml(data.summary || 'Explanation ready') + '</div>' +
-          (data.deterministic ? '<div class="small muted">Produced by deterministic analysis — no LLM involved.</div>' : '') +
-          '</div>';
-        html += '<div class="markdown small pv-explain-markdown">' +
-          (data.explanation_html || escapeHtml(data.explanation || '')) + '</div>';
-        if (data.citations && data.citations.length) {
-          html += '<div class="panel-title pv-explain-citations-title">Citations</div><div class="source-list">';
-          data.citations.forEach(function (c, i) {
-            var path = c.file_path || c.file || '';
-            var href = '/projects/' + encodeURIComponent(DI.projectId()) +
-              '/explorer/?file=' + encodeURIComponent(path) +
-              '&line=' + encodeURIComponent(c.start_line || 1);
-            html += '<a class="source-item pv-explain-source" href="' +
-              href + '">[' + (i + 1) + '] ' + escapeHtml(path) + ':' +
-              escapeHtml(String(c.start_line || '')) +
-              (c.end_line && c.end_line !== c.start_line ? '–' + escapeHtml(String(c.end_line)) : '') + '</a>';
-          });
-          html += '</div>';
-        }
-        if (data.limitations && data.limitations.length) {
-          html += '<div class="callout callout--warn small pv-explain-limit">' +
-            data.limitations.map(escapeHtml).join('<br>') + '</div>';
-        }
-        explainBox.innerHTML = html;
+        DI.explain.render(explainBox, data, options);
+        revealExplain();
       }).catch(function (err) {
-        explainBox.innerHTML = '<div class="callout callout--danger small">' +
-          escapeHtml(err.message || 'Explanation failed.') + '</div>';
+        DI.explain.error(
+          explainBox,
+          (err && err.message) || 'Explanation failed.',
+          options
+        );
+        revealExplain();
       }).then(function () {
         explainBtn.disabled = false;
       });
     });
   }
 
-  function escapeHtml(text) {
-    var d = document.createElement('div');
-    d.textContent = text == null ? '' : String(text);
-    return d.innerHTML;
-  }
-
-  /* ---- responsive panes, collapsible details, copy path, line jumps ---- */
-  var explorerRoot = document.querySelector('[data-live-explorer]');
-  var paneButtons = Array.prototype.slice.call(
-    document.querySelectorAll('[data-explorer-pane]')
-  );
+  /* ---- shared workbench drawer, inline details, copy path, line jumps ---- */
   var detailToggles = Array.prototype.slice.call(
     document.querySelectorAll('[data-detail-toggle]')
   );
   var detailButtons = detailToggles.filter(function (btn) {
     return !btn.hasAttribute('data-detail-close');
   });
+  var detailPanel = explorerRoot ? DI.qs('[data-detail-panel]', explorerRoot) : null;
+  var hasFileDetail = !!(detailPanel && DI.qs('.pv-detail-meta', detailPanel));
 
-  if (explorerRoot) {
-    if (readStore(detailCollapsedKey) === '1') {
-      explorerRoot.classList.add('is-detail-collapsed');
-    }
-    if (readStore(detailOpenKey) === '1' && isCompactView() && !isMobileView()) {
-      explorerRoot.classList.add('is-detail-open');
-    }
-  }
-
-  function isMobileView() {
-    return !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches);
-  }
-
-  function isCompactView() {
-    return !!(window.matchMedia && window.matchMedia('(max-width: 1240px)').matches);
+  function detailIsCollapsed() {
+    return !!(explorerRoot && explorerRoot.classList.contains('is-detail-collapsed'));
   }
 
   function syncDetailUI() {
     if (!explorerRoot) return;
-    var open;
-    if (isMobileView()) {
-      open = explorerRoot.getAttribute('data-mobile-pane') === 'detail';
-    } else if (isCompactView()) {
-      open = explorerRoot.classList.contains('is-detail-open');
-    } else {
-      open = !explorerRoot.classList.contains('is-detail-collapsed');
-    }
-    detailButtons.forEach(function (btn) {
-      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      btn.classList.toggle('is-active', open);
+    var collapsed = detailIsCollapsed();
+    if (detailPanel) detailPanel.hidden = collapsed;
+    detailToggles.forEach(function (btn) {
+      btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      if (!btn.hasAttribute('data-detail-close')) {
+        btn.classList.toggle('is-active', !collapsed);
+      }
     });
   }
 
-  function setPane(pane) {
+  function setDetailCollapsed(collapsed, persist) {
     if (!explorerRoot) return;
-    if (pane !== 'files' && pane !== 'code' && pane !== 'detail') return;
-    explorerRoot.setAttribute('data-mobile-pane', pane);
-    if (isMobileView()) writeStore(paneStoreKey, pane);
-    paneButtons.forEach(function (btn) {
-      btn.setAttribute(
-        'aria-pressed',
-        btn.getAttribute('data-explorer-pane') === pane ? 'true' : 'false'
-      );
-    });
+    explorerRoot.classList.toggle('is-detail-collapsed', collapsed);
+    if (persist) writeStore(detailCollapsedKey, collapsed ? '1' : '0');
     syncDetailUI();
+  }
+
+  if (explorerRoot) {
+    var storedDetail = readStore(detailCollapsedKey);
+    var startCollapsed = !hasFileDetail || storedDetail === '1';
+    explorerRoot.classList.toggle('is-detail-collapsed', startCollapsed);
   }
 
   function toggleDetail() {
-    if (!explorerRoot) return;
-    if (isMobileView()) {
-      var onDetail = explorerRoot.getAttribute('data-mobile-pane') === 'detail';
-      setPane(onDetail ? 'code' : 'detail');
-      var targetPane = document.getElementById(onDetail ? 'explorer-pane-code' : 'explorer-pane-detail');
-      if (targetPane && targetPane.scrollIntoView) targetPane.scrollIntoView({ block: 'start' });
-      return;
-    }
-    if (isCompactView()) {
-      var open = explorerRoot.classList.toggle('is-detail-open');
-      writeStore(detailOpenKey, open ? '1' : '0');
-    } else {
-      var collapsed = explorerRoot.classList.toggle('is-detail-collapsed');
-      writeStore(detailCollapsedKey, collapsed ? '1' : '0');
-    }
-    syncDetailUI();
+    if (!explorerRoot || !hasFileDetail) return;
+    setDetailCollapsed(!detailIsCollapsed(), true);
   }
-
-  paneButtons.forEach(function (btn) {
-    btn.addEventListener('click', function () {
-      setPane(btn.getAttribute('data-explorer-pane'));
-    });
-  });
 
   detailToggles.forEach(function (btn) {
     btn.addEventListener('click', toggleDetail);
   });
 
-  if (window.addEventListener) {
-    window.addEventListener('resize', syncDetailUI);
-    window.addEventListener('keydown', function (event) {
-      if (event.key !== 'Escape' || !explorerRoot) return;
-      if (isMobileView()) {
-        if (explorerRoot.getAttribute('data-mobile-pane') === 'detail') setPane('code');
-      } else if (isCompactView() && explorerRoot.classList.contains('is-detail-open')) {
-        explorerRoot.classList.remove('is-detail-open');
-        writeStore(detailOpenKey, '0');
-        syncDetailUI();
-      }
-    });
+  /* ---- narrow workbench drawer (Files rail) ---- */
+  var navOpen = false;
+  var navOpenBtn = explorerRoot ? DI.qs('[data-workbench-open]', explorerRoot) : null;
+  var navCloseBtns = explorerRoot ? DI.qsa('[data-workbench-close]', explorerRoot) : [];
+  var navBackdrop = explorerRoot ? DI.qs('[data-workbench-backdrop]', explorerRoot) : null;
+
+  function isNarrowWorkbench() {
+    return !!(window.matchMedia && window.matchMedia('(max-width: 980px)').matches);
   }
-  syncDetailUI();
-  if (explorerRoot && isMobileView()) {
-    var savedPane = readStore(paneStoreKey);
-    if (savedPane === 'files' || savedPane === 'code' || savedPane === 'detail') {
-      setPane(savedPane);
+
+  function setNavOpen(open, restoreFocus) {
+    if (!explorerRoot) return;
+    navOpen = !!open && isNarrowWorkbench();
+    explorerRoot.classList.toggle('is-nav-open', navOpen);
+    document.body.classList.toggle('pv-workbench-nav-open', navOpen);
+    if (navBackdrop) navBackdrop.hidden = !navOpen;
+    if (navOpenBtn) navOpenBtn.setAttribute('aria-expanded', navOpen ? 'true' : 'false');
+    if (navOpen) {
+      var closeBtn = navCloseBtns[0];
+      if (closeBtn) closeBtn.focus();
+    } else if (restoreFocus && navOpenBtn) {
+      navOpenBtn.focus();
     }
   }
+
+  if (navOpenBtn) {
+    navOpenBtn.addEventListener('click', function () {
+      setNavOpen(true, false);
+    });
+  }
+  navCloseBtns.forEach(function (button) {
+    button.addEventListener('click', function () {
+      setNavOpen(false, true);
+    });
+  });
+  if (navBackdrop) {
+    navBackdrop.addEventListener('click', function () {
+      setNavOpen(false, true);
+    });
+  }
+
+  if (window.addEventListener) {
+    window.addEventListener('resize', function () {
+      if (navOpen && !isNarrowWorkbench()) setNavOpen(false, false);
+      updateCodeTop();
+    });
+    window.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && navOpen) setNavOpen(false, true);
+    });
+  }
+
+  syncDetailUI();
 
   var copyBtn = document.getElementById('copy-path-btn');
   if (copyBtn) {
@@ -690,18 +728,36 @@
     document.querySelectorAll('[data-symbol-link]')
   );
 
+  function activeScroller() {
+    if (mainScroll && mainScroll.scrollHeight > mainScroll.clientHeight + 4) {
+      return mainScroll;
+    }
+    return null;
+  }
+
   function scrollLineIntoView(target) {
     if (!codeView || !target) return;
-    var boxRect = codeView.getBoundingClientRect();
+    var scroller = activeScroller();
+    if (!scroller) {
+      if (target.scrollIntoView) {
+        target.scrollIntoView({ block: 'center', inline: 'nearest' });
+      }
+      return;
+    }
+    var boxRect = scroller.getBoundingClientRect();
     var lineRect = target.getBoundingClientRect();
-    var top = codeView.scrollTop + (lineRect.top - boxRect.top) -
-      (codeView.clientHeight / 2) + (lineRect.height / 2);
-    codeView.scrollTop = top < 0 ? 0 : top;
+    var top = scroller.scrollTop + (lineRect.top - boxRect.top) -
+      (scroller.clientHeight / 2) + (lineRect.height / 2);
+    scroller.scrollTop = top < 0 ? 0 : top;
   }
 
   function updateCodeTop() {
     if (!codeTopBtn || !codeView) return;
-    codeTopBtn.hidden = codeView.scrollTop < 120;
+    var scroller = activeScroller();
+    var top = scroller
+      ? scroller.scrollTop
+      : (window.pageYOffset || document.documentElement.scrollTop || 0);
+    codeTopBtn.hidden = top < 120;
   }
 
   function jumpToRange(start, end, sourceLink) {
@@ -747,11 +803,6 @@
       if (isNaN(start)) return;
       event.preventDefault();
       jumpToRange(start, end, link);
-      if (window.matchMedia && window.matchMedia('(max-width: 760px)').matches) {
-        setPane('code');
-        var pane = codeView.closest('.pv-live-pane');
-        if (pane && pane.scrollIntoView) pane.scrollIntoView({ block: 'start' });
-      }
       var path = codeView.getAttribute('data-file-path');
       if (path && window.history && history.replaceState) {
         try {
@@ -770,17 +821,23 @@
 
   if (codeTopBtn && codeView) {
     codeTopBtn.addEventListener('click', function () {
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (codeView.scrollTo) codeView.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
-      else codeView.scrollTop = 0;
+      codeView.scrollIntoView({
+        behavior: reduceMotion() ? 'auto' : 'smooth',
+        block: 'start'
+      });
       updateCodeTop();
     });
   }
 
   if (codeView) {
-    codeView.addEventListener('scroll', updateCodeTop, { passive: true });
     var initialTarget = codeView.querySelector('.pv-code-line.is-target');
     if (initialTarget) scrollLineIntoView(initialTarget);
     updateCodeTop();
+  }
+  if (mainScroll) {
+    mainScroll.addEventListener('scroll', updateCodeTop, { passive: true });
+  }
+  if (window.addEventListener) {
+    window.addEventListener('scroll', updateCodeTop, { passive: true });
   }
 })();

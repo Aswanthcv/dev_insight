@@ -49,31 +49,16 @@
 </section>
 {% else %}
 
-<div class="pv-explorer-shell" data-live-explorer data-mobile-pane="{% if file %}code{% else %}files{% endif %}">
-  <div class="pv-explorer-switch">
-    <span class="pv-explorer-switch__label" id="explorer-pane-label">Show</span>
-    <div class="ds-segmented" role="group" aria-labelledby="explorer-pane-label">
-      <button type="button" class="ds-segmented__btn" data-explorer-pane="files" aria-controls="explorer-pane-files" aria-pressed="{% if file %}false{% else %}true{% endif %}">
-        {% include "includes/icon.html" with name="folder-tree" %}
-        Files
-      </button>
-      <button type="button" class="ds-segmented__btn" data-explorer-pane="code" aria-controls="explorer-pane-code" aria-pressed="{% if file %}true{% else %}false{% endif %}">
-        {% include "includes/icon.html" with name="file-code" %}
-        Code
-      </button>
-      <button type="button" class="ds-segmented__btn" data-explorer-pane="detail" aria-controls="explorer-pane-detail" aria-pressed="false">
-        {% include "includes/icon.html" with name="info" %}
-        Detail
-      </button>
-    </div>
-  </div>
+<div class="pv-workbench pv-explorer-shell{% if not file %} is-detail-collapsed{% endif %}" data-live-explorer>
+  <div class="pv-workbench__backdrop" data-workbench-backdrop hidden></div>
 
-  <div class="pv-live-explorer">
-
-  <aside class="ds-card pv-live-pane pv-live-pane--tree" id="explorer-pane-files" data-explorer-pane-panel="files" aria-label="Files">
+  <aside class="pv-workbench__rail pv-live-pane pv-live-pane--tree" id="explorer-pane-files" data-explorer-pane-panel="files" aria-label="Files">
     <div class="pv-live-pane__head">
       <span class="pv-live-pane__title">{% include "includes/icon.html" with name="folder-tree" %} Files</span>
       <span class="pv-live-pane__count" id="tree-count" data-file-total="{{ file_total }}" aria-live="polite">{{ file_total }} file{{ file_total|pluralize }}</span>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm pv-workbench__close" data-workbench-close aria-label="Close files">
+        {% include "includes/icon.html" with name="x" %}
+      </button>
     </div>
     <div class="pv-live-tree-filter">
       <div class="ds-input-wrap">
@@ -92,8 +77,16 @@
     </div>
   </aside>
 
-  <section class="ds-card pv-live-pane pv-live-pane--code" id="explorer-pane-code" data-explorer-pane-panel="code" aria-label="Source code">
-    <div class="pv-live-pane__head pv-code-head">
+  <section class="pv-workbench__main pv-explorer-main" id="explorer-pane-code" data-explorer-pane-panel="code" aria-label="Source code">
+    <div class="pv-workbench__mobilebar">
+      <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm pv-workbench__nav-btn" data-workbench-open aria-controls="explorer-pane-files" aria-expanded="false">
+        {% include "includes/icon.html" with name="folder-tree" %}
+        Files
+      </button>
+      <span class="pv-workbench__mobile-label">{% if file %}{{ file.relative_path }}{% else %}Explorer{% endif %}</span>
+    </div>
+
+    <header class="pv-explorer-filebar pv-code-head">
       {% if file %}
       <div class="pv-code-head__main">
         <span class="pv-live-pane__path pv-mono" title="{{ file.relative_path }}">{{ file.relative_path }}</span>
@@ -103,6 +96,14 @@
         </span>
       </div>
       <div class="pv-code-head__actions">
+        {% if file.parse_status == 'parsed' %}
+        <button class="ds-btn ds-btn--primary ds-btn--sm pv-explain-btn" type="button" id="explain-btn"
+                data-url="{% url 'intelligence:api-explain' project.pk %}"
+                data-kind="file" data-target="{{ file.relative_path }}">
+          {% include "includes/icon.html" with name="sparkles" %}
+          <span class="pv-explain-btn__label">Explain this file</span>
+        </button>
+        {% endif %}
         <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm pv-copy-path" id="copy-path-btn"
                 data-copy-path="{{ file.relative_path }}" aria-label="Copy file path" title="Copy file path">
           {% include "includes/icon.html" with name="copy" %}
@@ -118,67 +119,26 @@
       <span class="pv-live-pane__title">{% include "includes/icon.html" with name="file-code" %} Source</span>
       <div class="pv-code-head__actions">
         <button type="button" class="ds-btn ds-btn--ghost ds-btn--sm pv-detail-toggle" data-detail-toggle
-                aria-controls="explorer-pane-detail" aria-expanded="true" aria-label="Toggle file details" title="Toggle file details">
+                aria-controls="explorer-pane-detail" aria-expanded="false" aria-label="Toggle file details" title="Toggle file details">
           {% include "includes/icon.html" with name="info" %}
           <span class="pv-detail-toggle__label">Details</span>
         </button>
       </div>
       {% endif %}
-    </div>
-    <div class="pv-live-pane__body pv-live-code-body">
-      {% if parse_error %}
-      <div class="ds-callout ds-callout--warn pv-live-code-notice" role="note">
-        {% include "includes/icon.html" with name="alert-triangle" %}
-        <div><p>{{ parse_error }}</p></div>
-      </div>
-      {% endif %}
+    </header>
 
-      {% if not file %}
-      <div class="ds-empty pv-live-pane-empty">
-        {% include "includes/icon.html" with name="file-code" %}
-        <h2 class="ds-empty__title">Select a file</h2>
-        <p class="ds-empty__text">Pick any file from the tree to read its contents. Symbols defined in the file appear in the Details pane with links straight to their line range.</p>
-      </div>
-      {% elif not lines %}
-      <div class="ds-empty pv-live-pane-empty">
-        {% include "includes/icon.html" with name="file-code" %}
-        <h2 class="ds-empty__title">No text content</h2>
-        <p class="ds-empty__text">This file is stored but its content is not readable as text.</p>
-      </div>
-      {% else %}
-      <div class="pv-code-view code-view" id="code-view" data-file-path="{{ file.relative_path }}" tabindex="0" role="region" aria-label="Contents of {{ file.relative_path }}">
-        {% for line in lines %}
-        <div class="pv-code-line code-line{% if highlight_line == forloop.counter %} is-target is-flash{% endif %}"
-             id="L{{ forloop.counter }}" data-line="{{ forloop.counter }}">
-          <span class="pv-code-line__no code-line__no">{{ forloop.counter }}</span>
-          <span class="pv-code-line__text code-line__text">{{ line|default:" " }}</span>
-        </div>
-        {% endfor %}
-      </div>
-      {% endif %}
-    </div>
-    {% if file %}
-    <div class="pv-live-pane__foot">
-      <span>Position</span>
-      <span class="pv-live-pane__foot-right">
-        <button type="button" class="pv-code-top" data-code-top hidden>↑ Back to top</button>
-        <span class="pv-mono" id="code-position">{% if highlight_line %}line {{ highlight_line }}{% else %}—{% endif %}</span>
-      </span>
-    </div>
-    {% endif %}
-  </section>
+    <div class="pv-explain-panel pv-explorer-explain" id="explain-result" hidden aria-label="File explanation"></div>
 
-  <aside class="ds-card pv-live-pane pv-live-pane--detail" id="explorer-pane-detail" data-explorer-pane-panel="detail" aria-label="File detail">
-    <div class="pv-live-pane__head">
-      <span class="pv-live-pane__title">{% include "includes/icon.html" with name="info" %} Detail</span>
-      <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm pv-detail-close" data-detail-toggle data-detail-close
-              aria-label="Hide file details" title="Hide file details">
-        {% include "includes/icon.html" with name="x" %}
-      </button>
-    </div>
-    <div class="pv-live-pane__body pv-detail-body">
-      {% if file %}
-      <div class="detail-list">
+    <section class="pv-explorer-details" id="explorer-pane-detail" data-explorer-pane-panel="detail" data-detail-panel aria-label="File detail"{% if not file %} hidden{% endif %}>
+      <div class="pv-explorer-details__head">
+        <span class="pv-live-pane__title">{% include "includes/icon.html" with name="info" %} File details</span>
+        <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm pv-detail-close" data-detail-toggle data-detail-close
+                aria-controls="explorer-pane-detail" aria-expanded="true" aria-label="Hide file details" title="Hide file details">
+          {% include "includes/icon.html" with name="x" %}
+        </button>
+      </div>
+      <div class="pv-explorer-details__body pv-detail-body detail-list">
+        {% if file %}
         <dl class="pv-detail-meta">
           <div>
             <dt class="detail-item__k">Path</dt>
@@ -219,33 +179,68 @@
           </div>
         </div>
 
-        {% if file.parse_status == 'parsed' %}
         <div class="pv-detail-actions">
-          <button class="ds-btn ds-btn--primary ds-btn--sm" type="button" id="explain-btn"
-                  data-url="{% url 'intelligence:api-explain' project.pk %}"
-                  data-kind="file" data-target="{{ file.relative_path }}">
-            {% include "includes/icon.html" with name="sparkles" %}
-            Explain this file
-          </button>
           <a class="ds-btn ds-btn--secondary ds-btn--sm" href="?file={{ file.relative_path|urlencode }}&amp;line={% if highlight_line %}{{ highlight_line }}{% else %}1{% endif %}#L{% if highlight_line %}{{ highlight_line }}{% else %}1{% endif %}">Reload at line</a>
         </div>
-        <div id="explain-result" hidden class="pv-explain-result"></div>
+        {% else %}
+        <div class="pv-detail-empty">
+          <span class="pv-detail-empty__icon" aria-hidden="true">{% include "includes/icon.html" with name="info" %}</span>
+          <div>
+            <h2 class="pv-detail-empty__title">No file selected</h2>
+            <p>Choose a file from the tree to see its path, language, parse status and symbols.</p>
+          </div>
+        </div>
         {% endif %}
       </div>
+    </section>
+
+    <div class="pv-live-pane__body pv-live-code-body">
+      {% if parse_error %}
+      <div class="ds-callout ds-callout--warn pv-live-code-notice" role="note">
+        {% include "includes/icon.html" with name="alert-triangle" %}
+        <div><p>{{ parse_error }}</p></div>
+      </div>
+      {% endif %}
+
+      {% if not file %}
+      <div class="ds-empty pv-live-pane-empty">
+        {% include "includes/icon.html" with name="file-code" %}
+        <h2 class="ds-empty__title">Select a file</h2>
+        <p class="ds-empty__text">Pick any file from the tree to read its contents. File details and symbols stay above the source, and “Explain this file” opens a full-width explanation here.</p>
+      </div>
+      {% elif not lines %}
+      <div class="ds-empty pv-live-pane-empty">
+        {% include "includes/icon.html" with name="file-code" %}
+        <h2 class="ds-empty__title">No text content</h2>
+        <p class="ds-empty__text">This file is stored but its content is not readable as text.</p>
+      </div>
       {% else %}
-      <div class="pv-detail-empty">
-        <span class="pv-detail-empty__icon" aria-hidden="true">{% include "includes/icon.html" with name="info" %}</span>
-        <h2 class="pv-detail-empty__title">No file selected</h2>
-        <p>Choose a file from the tree to see its path, language, parse status, symbols and explain action.</p>
+      <div class="pv-code-view code-view" id="code-view" data-file-path="{{ file.relative_path }}" tabindex="0" role="region" aria-label="Contents of {{ file.relative_path }}">
+        {% for line in lines %}
+        <div class="pv-code-line code-line{% if highlight_line == forloop.counter %} is-target is-flash{% endif %}"
+             id="L{{ forloop.counter }}" data-line="{{ forloop.counter }}">
+          <span class="pv-code-line__no code-line__no">{{ forloop.counter }}</span>
+          <span class="pv-code-line__text code-line__text">{{ line|default:" " }}</span>
+        </div>
+        {% endfor %}
       </div>
       {% endif %}
     </div>
-  </aside>
-  </div>
+    {% if file %}
+    <div class="pv-live-pane__foot">
+      <span>Position</span>
+      <span class="pv-live-pane__foot-right">
+        <button type="button" class="pv-code-top" data-code-top hidden>↑ Back to top</button>
+        <span class="pv-mono" id="code-position">{% if highlight_line %}line {{ highlight_line }}{% else %}—{% endif %}</span>
+      </span>
+    </div>
+    {% endif %}
+  </section>
 </div>
 {% endif %}
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'js/explain.js' %}"></script>
 <script src="{% static 'js/explorer.js' %}"></script>
 {% endblock %}

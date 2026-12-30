@@ -868,30 +868,44 @@ class LiveDigitalTwinParityTests(TestCase):
         )
         self.assertIn("invoice", labels)
 
-    def test_explorer_has_pane_switch_copy_path_and_symbol_jump_hooks(self):
+    def test_explorer_has_workbench_details_and_primary_explain_hooks(self):
         url = reverse("digital_twin:explorer", args=[self.project.pk])
         plain = self.client.get(url)
         self.assertEqual(plain.status_code, 200)
-        self.assertContains(plain, 'data-mobile-pane="files"')
-        self.assertContains(plain, 'data-explorer-pane="files"')
-        self.assertContains(plain, 'data-explorer-pane="code"')
-        self.assertContains(plain, 'data-explorer-pane="detail"')
-        self.assertContains(plain, 'id="explorer-pane-label"')
         for needle in (
+            'class="pv-workbench pv-explorer-shell',
+            'data-live-explorer',
+            'pv-workbench__rail',
+            'pv-workbench__main',
+            'id="explorer-pane-files"',
+            'id="explorer-pane-code"',
+            'data-workbench-open',
+            'data-workbench-backdrop',
             'data-file-total="',
             'data-icon-sprite',
             'data-detail-toggle',
             'id="explorer-pane-detail"',
-            'aria-expanded="true"',
+            'data-detail-panel',
+            'pv-explorer-details',
+            'id="explain-result"',
+            'js/explain.js',
         ):
             with self.subTest(needle=needle):
                 self.assertContains(plain, needle)
+        self.assertNotContains(plain, 'data-mobile-pane')
+        self.assertNotContains(plain, 'data-explorer-pane=')
+        self.assertNotContains(plain, 'id="explorer-pane-label"')
+        self.assertNotContains(plain, 'pv-explorer-switch')
+        self.assertContains(plain, 'aria-expanded="false"')
 
         selected = self.client.get(url, {"file": "billing/invoice.py", "line": 10})
         self.assertEqual(selected.status_code, 200)
+        selected_body = selected.content.decode()
         for needle in (
-            'data-mobile-pane="code"',
             'data-live-explorer',
+            'id="explain-btn"',
+            'data-kind="file"',
+            'data-target="billing/invoice.py"',
             'id="copy-path-btn"',
             'data-copy-path="billing/invoice.py"',
             'id="code-position"',
@@ -904,11 +918,17 @@ class LiveDigitalTwinParityTests(TestCase):
             "class Invoice",
             'data-code-top',
             "pv-explorer-full",
+            'pv-explorer-details',
+            'pv-detail-meta',
         ):
             with self.subTest(needle=needle):
                 self.assertContains(selected, needle)
         self.assertContains(selected, 'class="pv-code-line code-line is-target')
         self.assertContains(selected, "line 10")
+        # The full-width explanation slot sits before the inline details band
+        # and the source reading surface.
+        self.assertLess(selected_body.index('id="explain-result"'), selected_body.index('id="explorer-pane-detail"'))
+        self.assertLess(selected_body.index('id="explorer-pane-detail"'), selected_body.index('id="code-view"'))
 
 
 class LiveDocumentationParityTests(TestCase):
@@ -1016,9 +1036,18 @@ class LiveDocumentationParityTests(TestCase):
             body,
         )
         self.assertIn('data-doc-body', body)
-        self.assertIn('data-citation-map', body)
-        self.assertIn('id="citation-map"', body)
-        self.assertIn('id="citation-map" data-citation-map data-project="%s"' % self.project.pk, body)
+        self.assertIn('data-project="%s"' % self.project.pk, body)
+        self.assertIn("js/explain.js", body)
+        self.assertIn('class="pv-workbench pv-doc-workbench"', body)
+        self.assertIn('pv-doc-toc-bar', body)
+        self.assertIn("On this page", body)
+        self.assertIn('data-doc-explain-result', body)
+        # Documentation no longer carries the removed Citation map/aside; the
+        # inline citation chips remain the citation UX.
+        self.assertNotIn('id="citation-map"', body)
+        self.assertNotIn('data-citation-map', body)
+        self.assertNotIn('pv-doc-aside', body)
+        self.assertNotIn('pv-doc-layout', body)
 
         # Search data covers titles, targets, citations and document content.
         file_search = re.search(

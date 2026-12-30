@@ -56,11 +56,17 @@
   <span class="pv-explorer-meta__item pv-explorer-meta__note">Every claim links to a line range in this snapshot.</span>
 </div>
 
-<div class="pv-doc-layout" data-doc-root>
-  <aside class="ds-card pv-doc-library" aria-labelledby="doc-library-title">
+<div class="pv-workbench pv-doc-workbench" data-doc-root>
+  <div class="pv-workbench__backdrop" data-workbench-backdrop hidden></div>
+  <aside class="pv-workbench__rail pv-doc-library" id="doc-library" aria-labelledby="doc-library-title">
     <div class="pv-doc-library__head">
-      <h2 class="ds-card__title" id="doc-library-title">Library</h2>
-      <p class="pv-doc-library__count" data-doc-count aria-live="polite">Showing {{ doc_total }} of {{ doc_total }} document{{ doc_total|pluralize }}</p>
+      <div class="pv-doc-library__heading">
+        <h2 class="ds-card__title" id="doc-library-title">Library</h2>
+        <p class="pv-doc-library__count" data-doc-count aria-live="polite">Showing {{ doc_total }} of {{ doc_total }} document{{ doc_total|pluralize }}</p>
+      </div>
+      <button type="button" class="ds-btn ds-btn--ghost ds-btn--icon ds-btn--sm pv-workbench__close" data-workbench-close aria-label="Close library">
+        {% include "includes/icon.html" with name="x" %}
+      </button>
     </div>
     <div class="pv-doc-library__search">
       <div class="ds-input-wrap">
@@ -91,10 +97,18 @@
     </div>
   </aside>
 
-  <div class="pv-doc-stage">
+  <div class="pv-workbench__main pv-doc-stage">
+    <div class="pv-workbench__mobilebar">
+      <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm pv-workbench__nav-btn" data-workbench-open aria-controls="doc-library" aria-expanded="false">
+        {% include "includes/icon.html" with name="folder-tree" %}
+        Library
+      </button>
+      <span class="pv-workbench__mobile-label">Documentation</span>
+    </div>
+
     {% for doc in docs %}
     <div class="pv-doc-panel" data-doc-panel="{{ doc.id }}" data-doc-title="{{ doc.title }}"{% if not doc.is_active %} hidden{% endif %}>
-      <article class="ds-card pv-doc-article" aria-labelledby="doc-title-{{ doc.id }}">
+      <article class="pv-doc-article" aria-labelledby="doc-title-{{ doc.id }}">
         <header class="pv-doc-head">
           <div class="pv-doc-head__main">
             <div class="pv-doc-head__badges">
@@ -108,7 +122,7 @@
           </div>
           <div class="pv-doc-actions">
             {% if doc.target and doc.scope_kind != "project" and doc.scope_kind != "api" %}
-            <button type="button" class="ds-btn ds-btn--secondary ds-btn--sm"
+            <button type="button" class="ds-btn ds-btn--primary ds-btn--sm"
                     data-doc-explain
                     data-url="{% url 'intelligence:api-explain' project.pk %}"
                     data-kind="{{ doc.scope_kind }}"
@@ -133,6 +147,19 @@
           </div>
         </header>
 
+        <div class="pv-explain-panel pv-doc-explain" data-doc-explain-result hidden aria-label="Document explanation"></div>
+
+        {% if doc.toc %}
+        <nav class="pv-doc-toc-bar" aria-label="Sections in {{ doc.title }}">
+          <span class="pv-doc-toc-bar__label">On this page</span>
+          <ul class="pv-doc-toc">
+            {% for heading in doc.toc %}
+            <li class="pv-doc-toc__item--{{ heading.level }}"><a href="#{{ heading.id }}">{{ heading.name }}</a></li>
+            {% endfor %}
+          </ul>
+        </nav>
+        {% endif %}
+
         <div class="pv-doc-body">
           {% if doc.error_summary %}
           <div class="ds-callout ds-callout--danger pv-doc-error" role="alert">
@@ -154,44 +181,11 @@
           {% else %}
           <p class="pv-doc-empty">This document has no content yet.</p>
           {% endif %}
-          <div class="pv-explain-result" data-doc-explain-result hidden></div>
         </div>
       </article>
-
-      <aside class="pv-doc-aside pv-flow" aria-label="Document details">
-        <section class="ds-card">
-          <div class="ds-card__header">
-            <h3 class="ds-card__title">On this page</h3>
-          </div>
-          <div class="ds-card__body pv-doc-aside__body">
-            {% if doc.toc %}
-            <nav aria-label="Sections in {{ doc.title }}">
-              <ul class="pv-doc-toc">
-                {% for heading in doc.toc %}
-                <li class="pv-doc-toc__item--{{ heading.level }}"><a href="#{{ heading.id }}">{{ heading.name }}</a></li>
-                {% endfor %}
-              </ul>
-            </nav>
-            {% else %}
-            <p class="pv-doc-cites__hint">This document has no section headings.</p>
-            {% endif %}
-          </div>
-        </section>
-
-        <section class="ds-card">
-          <div class="ds-card__header">
-            <h3 class="ds-card__title">Citation map</h3>
-            <span class="ds-badge ds-badge--outline">{{ doc.citation_count }}</span>
-          </div>
-          <div class="ds-card__body pv-doc-aside__body">
-            <p class="pv-doc-cites__hint">Every claim maps to a line range in this snapshot. Select a citation to open its source in Explorer.</p>
-            <div class="citation-map pv-citation-map"{% if doc.is_active %} id="citation-map"{% endif %} data-citation-map data-project="{{ project.pk }}"></div>
-          </div>
-        </section>
-      </aside>
     </div>
     {% empty %}
-    <div class="ds-card">
+    <div class="pv-workbench__empty">
       <div class="ds-empty">
         {% include "includes/icon.html" with name="file-text" %}
         <h3 class="ds-empty__title">No documentation yet</h3>
@@ -285,5 +279,6 @@
 
 {% block extra_js %}
 <script src="{% static 'js/citations.js' %}"></script>
+<script src="{% static 'js/explain.js' %}"></script>
 <script src="{% static 'js/documentation.js' %}"></script>
 {% endblock %}

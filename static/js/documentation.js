@@ -13,6 +13,28 @@
     var groups = DI.qsa('[data-doc-group]', root);
     var docLinks = DI.qsa('[data-doc-select]', root);
     var docPanels = DI.qsa('[data-doc-panel]', root);
+    var openBtn = DI.qs('[data-workbench-open]', root);
+    var closeBtns = DI.qsa('[data-workbench-close]', root);
+    var backdrop = DI.qs('[data-workbench-backdrop]', root);
+    var navOpen = false;
+
+    function isNarrow() {
+      return !!(window.matchMedia && window.matchMedia('(max-width: 980px)').matches);
+    }
+
+    function setNavOpen(open, restoreFocus) {
+      navOpen = !!open && isNarrow();
+      root.classList.toggle('is-nav-open', navOpen);
+      document.body.classList.toggle('pv-workbench-nav-open', navOpen);
+      if (backdrop) backdrop.hidden = !navOpen;
+      if (openBtn) openBtn.setAttribute('aria-expanded', navOpen ? 'true' : 'false');
+      if (navOpen) {
+        var closeBtn = closeBtns[0];
+        if (closeBtn) closeBtn.focus();
+      } else if (restoreFocus && openBtn) {
+        openBtn.focus();
+      }
+    }
 
     function updateDocFilter() {
       var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
@@ -92,13 +114,29 @@
           return;
         }
         event.preventDefault();
-        var narrow = !!(
-          window.matchMedia &&
-          window.matchMedia('(max-width: 980px)').matches
-        );
+        var narrow = isNarrow();
+        if (narrow) setNavOpen(false, false);
         selectDocument(link.getAttribute('data-doc-select'), narrow);
       });
     });
+
+    DI.qsa('[data-workbench-open]', root).forEach(function (button) {
+      button.addEventListener('click', function () {
+        setNavOpen(true, false);
+      });
+    });
+
+    closeBtns.forEach(function (button) {
+      button.addEventListener('click', function () {
+        setNavOpen(false, true);
+      });
+    });
+
+    if (backdrop) {
+      backdrop.addEventListener('click', function () {
+        setNavOpen(false, true);
+      });
+    }
 
     if (searchInput) {
       searchInput.addEventListener('input', updateDocFilter);
@@ -113,6 +151,15 @@
         updateDocFilter();
       });
     });
+
+    if (window.addEventListener) {
+      window.addEventListener('resize', function () {
+        if (navOpen && !isNarrow()) setNavOpen(false, false);
+      });
+      window.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && navOpen) setNavOpen(false, true);
+      });
+    }
 
     updateDocFilter();
   }
@@ -235,68 +282,6 @@
     syncScope();
   }
 
-  function renderExplanation(box, data) {
-    box.textContent = '';
-    var callout = document.createElement('div');
-    callout.className = 'callout ' +
-      (data.status === 'ok' ? 'callout--ok' : 'callout--warn') + ' small';
-    var title = document.createElement('div');
-    title.className = 'callout__title';
-    title.textContent = data.summary || 'Explanation ready';
-    callout.appendChild(title);
-    if (data.deterministic) {
-      var note = document.createElement('div');
-      note.className = 'small muted';
-      note.textContent = 'Produced by deterministic analysis — no LLM involved.';
-      callout.appendChild(note);
-    }
-    box.appendChild(callout);
-
-    var body = document.createElement('div');
-    body.className = 'markdown small';
-    body.style.marginTop = '8px';
-    if (data.explanation_html) {
-      body.innerHTML = data.explanation_html;
-    } else {
-      body.textContent = data.explanation || '';
-    }
-    box.appendChild(body);
-
-    if (data.citations && data.citations.length) {
-      var heading = document.createElement('div');
-      heading.className = 'panel-title';
-      heading.style.marginTop = '12px';
-      heading.textContent = 'Citations';
-      box.appendChild(heading);
-      var list = document.createElement('div');
-      list.className = 'source-list';
-      data.citations.forEach(function (citation, index) {
-        var href = DICitations.url(DI.projectId(), citation);
-        var link = document.createElement(href ? 'a' : 'span');
-        link.className = 'source-item';
-        link.style.textDecoration = 'none';
-        link.style.color = 'inherit';
-        link.textContent = '[' + (index + 1) + '] ' +
-          DICitations.label(citation, index);
-        if (href) link.setAttribute('href', href);
-        list.appendChild(link);
-      });
-      box.appendChild(list);
-    }
-
-    if (data.limitations && data.limitations.length) {
-      var limits = document.createElement('div');
-      limits.className = 'callout callout--warn small';
-      limits.style.marginTop = '8px';
-      data.limitations.forEach(function (item) {
-        var line = document.createElement('div');
-        line.textContent = item;
-        limits.appendChild(line);
-      });
-      box.appendChild(limits);
-    }
-  }
-
   function initExplain() {
     DI.qsa('[data-doc-explain]').forEach(function (button) {
       button.addEventListener('click', function () {
@@ -304,13 +289,34 @@
         var panel = button.closest('[data-doc-panel]');
         var result = panel ? DI.qs('[data-doc-explain-result]', panel) : null;
         if (!result) return;
+        var options = {
+          eyebrow: 'Document explanation',
+          title: 'Explanation',
+          onClose: function () {
+            button.focus();
+          }
+        };
+        var reduce = !!(
+          window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        );
+        function reveal() {
+          result.hidden = false;
+          if (result.scrollIntoView) {
+            result.scrollIntoView({
+              behavior: reduce ? 'auto' : 'smooth',
+              block: 'nearest'
+            });
+          }
+        }
+
         button.disabled = true;
-        result.hidden = false;
-        result.textContent = '';
-        var loading = document.createElement('div');
-        loading.className = 'callout callout--info small';
-        loading.textContent = 'Retrieving evidence and composing an explanation…';
-        result.appendChild(loading);
+        reveal();
+        DI.explain.loading(
+          result,
+          'Retrieving evidence and composing an explanation…',
+          options
+        );
 
         DI.api(button.getAttribute('data-url'), {
           method: 'POST',
@@ -320,13 +326,15 @@
             target: button.getAttribute('data-target')
           }
         }).then(function (data) {
-          renderExplanation(result, data);
+          DI.explain.render(result, data, options);
+          reveal();
         }).catch(function (err) {
-          result.textContent = '';
-          var failed = document.createElement('div');
-          failed.className = 'callout callout--danger small';
-          failed.textContent = err.message || 'Explanation failed.';
-          result.appendChild(failed);
+          DI.explain.error(
+            result,
+            (err && err.message) || 'Explanation failed.',
+            options
+          );
+          reveal();
         }).then(function () {
           button.disabled = false;
         });
