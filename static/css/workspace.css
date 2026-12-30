@@ -9995,3 +9995,12 @@ a.ref-row:hover,
     justify-self: end;
   }
 }
+
+/* Keep the mobile single-column layout even when a desktop workspace has the
+   persisted collapsed-detail preference applied. */
+
+@media (max-width: 760px) {
+  .pv-explorer-body.pv-explorer-full .pv-explorer-shell.is-detail-collapsed .pv-live-explorer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

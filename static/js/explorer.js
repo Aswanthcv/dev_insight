@@ -20,6 +20,72 @@
   var filterQueueBusy = false;
   var treeId = 0;
 
+  /* ---------- localStorage persistence (safe in private mode) ---------- */
+
+  var storeProject = DI.projectId() || 'default';
+  var treeStoreKey = 'di-explorer-expanded:' + storeProject + ':' + (snapshot || 'current');
+  var paneStoreKey = 'di-explorer-pane:' + storeProject;
+  var detailCollapsedKey = 'di-explorer-detail-collapsed';
+  var detailOpenKey = 'di-explorer-detail-open';
+  var MAX_SAVED_DIRS = 100;
+  var expandedDirs = {};
+
+  try {
+    var rawExpanded = window.localStorage.getItem(treeStoreKey);
+    if (rawExpanded) {
+      var parsedExpanded = JSON.parse(rawExpanded);
+      if (parsedExpanded && typeof parsedExpanded === 'object' && !Array.isArray(parsedExpanded)) {
+        Object.keys(parsedExpanded).forEach(function (path) {
+          if (parsedExpanded[path] === true) expandedDirs[path] = true;
+        });
+      }
+    }
+  } catch (err) {
+    expandedDirs = {};
+  }
+
+  function readStore(key) {
+    try {
+      return window.localStorage.getItem(key);
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function writeStore(key, value) {
+    try {
+      window.localStorage.setItem(key, value);
+    } catch (err) {
+      /* storage unavailable (private mode/quota): preference applies per view */
+    }
+  }
+
+  function saveExpandedDirs() {
+    var paths = Object.keys(expandedDirs);
+    if (paths.length > MAX_SAVED_DIRS) {
+      var trimmed = {};
+      paths.slice(paths.length - MAX_SAVED_DIRS).forEach(function (path) {
+        trimmed[path] = true;
+      });
+      expandedDirs = trimmed;
+    }
+    writeStore(treeStoreKey, JSON.stringify(expandedDirs));
+  }
+
+  function recordDirState(path, open) {
+    if (!path) return;
+    if (open) {
+      expandedDirs[path] = true;
+    } else {
+      delete expandedDirs[path];
+      var prefix = path + '/';
+      Object.keys(expandedDirs).forEach(function (key) {
+        if (key.indexOf(prefix) === 0) delete expandedDirs[key];
+      });
+    }
+    saveExpandedDirs();
+  }
+
   function api(path) {
     var url = treeUrl + '?path=' + encodeURIComponent(path || '');
     if (snapshot) url += '&snapshot=' + encodeURIComponent(snapshot);
@@ -130,6 +196,7 @@
   function toggleDir(btn, sub) {
     var opening = sub.hidden;
     setDirOpen(btn, sub, opening);
+    recordDirState(btn.getAttribute('data-path'), opening);
     if (opening) {
       loadDir(btn, sub).then(function () { afterTreeChange(); });
     } else {
@@ -304,6 +371,43 @@
     updateCount();
   }
 
+  function openDirChain(dirPath) {
+    var parts = String(dirPath || '').split('/').filter(function (part) { return !!part; });
+    var acc = '';
+    var seq = Promise.resolve();
+    parts.forEach(function (part) {
+      acc = acc ? acc + '/' + part : part;
+      var target = acc;
+      seq = seq.then(function () {
+        var btn = findByPath(target);
+        if (!btn || !btn.classList.contains('is-dir')) return false;
+        var li = btn.parentElement;
+        var sub = li ? li.querySelector(':scope > ul') : null;
+        if (!sub) return false;
+        if (!sub.hidden && sub.dataset.loaded === '1') return true;
+        setDirOpen(btn, sub, true);
+        return loadDir(btn, sub);
+      });
+    });
+    return seq;
+  }
+
+  function restoreExpandedDirs() {
+    var paths = Object.keys(expandedDirs).filter(function (path) {
+      return typeof path === 'string' && path.charAt(0) !== '/';
+    });
+    if (!paths.length) return Promise.resolve();
+    paths.sort(function (a, b) {
+      var depth = a.split('/').length - b.split('/').length;
+      return depth !== 0 ? depth : a.localeCompare(b);
+    });
+    var seq = Promise.resolve();
+    paths.slice(0, MAX_SAVED_DIRS).forEach(function (path) {
+      seq = seq.then(function () { return openDirChain(path); });
+    });
+    return seq;
+  }
+
   function expandTo(path) {
     var parts = path.split('/');
     parts.pop();
@@ -342,8 +446,17 @@
         renderNode(child, treeEl);
       });
       updateCount();
-      if (selectedPath) expandTo(selectedPath);
-      if (filterInput && filterInput.value.trim()) afterTreeChange();
+      var ready = restoreExpandedDirs();
+      if (selectedPath) {
+        ready = ready.then(function () { return expandTo(selectedPath); });
+      }
+      ready.then(function () {
+        if (filterInput && filterInput.value.trim()) afterTreeChange();
+        else {
+          applyFilter();
+          updateCount();
+        }
+      });
     }).catch(function (err) {
       treeEl.innerHTML = '';
       treeEl.appendChild(makeTreeState(
@@ -435,6 +548,15 @@
     return !btn.hasAttribute('data-detail-close');
   });
 
+  if (explorerRoot) {
+    if (readStore(detailCollapsedKey) === '1') {
+      explorerRoot.classList.add('is-detail-collapsed');
+    }
+    if (readStore(detailOpenKey) === '1' && isCompactView() && !isMobileView()) {
+      explorerRoot.classList.add('is-detail-open');
+    }
+  }
+
   function isMobileView() {
     return !!(window.matchMedia && window.matchMedia('(max-width: 760px)').matches);
   }
@@ -461,7 +583,9 @@
 
   function setPane(pane) {
     if (!explorerRoot) return;
+    if (pane !== 'files' && pane !== 'code' && pane !== 'detail') return;
     explorerRoot.setAttribute('data-mobile-pane', pane);
+    if (isMobileView()) writeStore(paneStoreKey, pane);
     paneButtons.forEach(function (btn) {
       btn.setAttribute(
         'aria-pressed',
@@ -481,9 +605,11 @@
       return;
     }
     if (isCompactView()) {
-      explorerRoot.classList.toggle('is-detail-open');
+      var open = explorerRoot.classList.toggle('is-detail-open');
+      writeStore(detailOpenKey, open ? '1' : '0');
     } else {
-      explorerRoot.classList.toggle('is-detail-collapsed');
+      var collapsed = explorerRoot.classList.toggle('is-detail-collapsed');
+      writeStore(detailCollapsedKey, collapsed ? '1' : '0');
     }
     syncDetailUI();
   }
@@ -506,11 +632,18 @@
         if (explorerRoot.getAttribute('data-mobile-pane') === 'detail') setPane('code');
       } else if (isCompactView() && explorerRoot.classList.contains('is-detail-open')) {
         explorerRoot.classList.remove('is-detail-open');
+        writeStore(detailOpenKey, '0');
         syncDetailUI();
       }
     });
   }
   syncDetailUI();
+  if (explorerRoot && isMobileView()) {
+    var savedPane = readStore(paneStoreKey);
+    if (savedPane === 'files' || savedPane === 'code' || savedPane === 'detail') {
+      setPane(savedPane);
+    }
+  }
 
   var copyBtn = document.getElementById('copy-path-btn');
   if (copyBtn) {
