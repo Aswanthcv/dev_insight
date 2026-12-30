@@ -1787,6 +1787,10 @@
   gap: 20px;
 }
 
+.pv-overview-grid--single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .pv-live-notice {
   display: flex;
   align-items: flex-start;

@@ -7,7 +7,7 @@
 <div class="pv-page-head">
   <div class="pv-page-head__main">
     <h1 class="pv-title">Overview</h1>
-    <p class="pv-lede">{% if project.description %}{{ project.description }}{% else %}A summary of the active snapshot, its provenance and where to go next.{% endif %}</p>
+    <p class="pv-lede">{% if project.description %}{{ project.description }}{% else %}A summary of the active snapshot, its files and its languages.{% endif %}</p>
   </div>
   <div class="pv-head-actions">
     {% if overview.state == "ready" %}
@@ -180,7 +180,7 @@
   </section>
 
   {% if overview.has_snapshot %}
-  <div class="pv-overview-grid">
+  <div class="pv-overview-grid pv-overview-grid--single">
     <div class="pv-flow">
       {% if overview.live_notice %}
       <div class="pv-live-notice" role="note">
@@ -242,52 +242,6 @@
         </div>
       </section>
 
-      <section class="ds-card" aria-labelledby="commits-title">
-        <div class="ds-card__header">
-          <div>
-            <h2 class="ds-card__title" id="commits-title">Recent commits</h2>
-            <p class="ds-card__subtitle">{% if overview.commits %}The latest commits captured from the repository history.{% else %}Commit history for this snapshot.{% endif %}</p>
-          </div>
-          {% if overview.commits %}<span class="ds-badge ds-badge--neutral">{{ overview.commits|length }} shown</span>{% endif %}
-        </div>
-        {% if overview.commits %}
-        <div class="ds-card__body pv-card-body--flush">
-          <div class="ds-table-wrap pv-table-flush" role="region" aria-label="Recent commits" tabindex="0">
-            <table class="ds-table pv-commits-table">
-              <thead>
-                <tr>
-                  <th scope="col">Commit</th>
-                  <th scope="col">Subject</th>
-                  <th scope="col">Author</th>
-                  <th scope="col">When</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for c in overview.commits %}
-                <tr>
-                  <td class="ds-table__path">{{ c.sha }}</td>
-                  <td>{{ c.subject }}</td>
-                  <td class="pv-nowrap">{{ c.author }}</td>
-                  <td class="pv-nowrap">{{ c.when }}</td>
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-        </div>
-        {% else %}
-        <div class="ds-card__body">
-          <div class="pv-inline-empty">
-            {% include "includes/icon.html" with name="git-branch" %}
-            <div>
-              <strong>{{ overview.commits_empty.title }}</strong>
-              <span>{{ overview.commits_empty.text }}</span>
-            </div>
-          </div>
-        </div>
-        {% endif %}
-      </section>
-
       <section class="ds-card" aria-labelledby="files-title">
         <div class="ds-card__header">
           <div>
@@ -335,64 +289,6 @@
       </section>
     </div>
 
-    <aside class="pv-flow" aria-label="Snapshot details">
-      <section class="ds-card" aria-labelledby="provenance-title">
-        <div class="ds-card__header">
-          <h2 class="ds-card__title" id="provenance-title">Snapshot provenance</h2>
-        </div>
-        <div class="ds-card__body">
-          <dl class="pv-facts">
-            {% for item in overview.provenance %}
-            <div>
-              <dt>{{ item.label }}</dt>
-              <dd{% if item.mono %} class="pv-fact-mono"{% endif %}>{{ item.value }}</dd>
-            </div>
-            {% endfor %}
-          </dl>
-        </div>
-      </section>
-
-      <section class="ds-card" aria-labelledby="limitations-title">
-        <div class="ds-card__header">
-          <h2 class="ds-card__title" id="limitations-title">Limitations</h2>
-          <span class="ds-badge {% if overview.limitations %}ds-badge--warn{% else %}ds-badge--neutral{% endif %}">{{ overview.limitations|length }}</span>
-        </div>
-        <div class="ds-card__body">
-          {% if overview.limitations %}
-          <ul class="pv-limit-list">
-            {% for item in overview.limitations %}
-            <li>
-              {% include "includes/icon.html" with name="alert-triangle" %}
-              <span>{{ item }}</span>
-            </li>
-            {% endfor %}
-          </ul>
-          {% else %}
-          <p class="pv-card-note">No limitations were recorded for this snapshot.</p>
-          {% endif %}
-        </div>
-      </section>
-
-      <section class="ds-card" aria-labelledby="jump-title">
-        <div class="ds-card__header">
-          <h2 class="ds-card__title" id="jump-title">Explore this snapshot</h2>
-        </div>
-        <div class="ds-card__body pv-card-body--tight">
-          <nav class="pv-quick-list" aria-label="Explore this snapshot">
-            {% for link in overview.quick_links %}
-            <a class="pv-quick-link" href="{{ link.url }}">
-              <span class="pv-quick-link__icon" aria-hidden="true">{% include "includes/icon.html" with name=link.icon %}</span>
-              <span class="pv-quick-link__text">
-                <span class="pv-quick-link__title">{{ link.title }}</span>
-                <span class="pv-quick-link__sub">{{ link.sub }}</span>
-              </span>
-              {% include "includes/icon.html" with name="arrow-right" %}
-            </a>
-            {% endfor %}
-          </nav>
-        </div>
-      </section>
-    </aside>
   </div>
   {% endif %}
 </div>

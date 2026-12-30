@@ -111,17 +111,21 @@ class LiveOverviewTests(TestCase):
         response = self._get()
         for text in (
             "Language composition",
-            "Recent commits",
             "Largest source files",
-            "Snapshot provenance",
-            "Limitations",
-            "Explore this snapshot",
             "billing/invoice.py",
             "Revision 1 is ready",
             "Demo fixture",
         ):
             with self.subTest(text=text):
                 self.assertContains(response, text)
+        for removed in (
+            "Recent commits",
+            "Snapshot provenance",
+            "Limitations",
+            "Explore this snapshot",
+        ):
+            with self.subTest(removed=removed):
+                self.assertNotContains(response, removed)
         self.assertContains(response, "data-dialog-open=\"reindex-dialog\"")
         self.assertContains(response, 'id="reindex-dialog"')
         self.assertContains(
