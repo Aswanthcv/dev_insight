@@ -445,21 +445,20 @@ class ProjectLifecycleTests(TestCase):
         LLM_API_KEY="test-key",
         LLM_MODEL="test-model",
     )
-    def test_external_llm_privacy_notice_on_project_and_explorer_pages(self):
+    def test_external_llm_provider_notice_is_not_rendered(self):
         for name, args in (
             ("projects:new", []),
             ("digital_twin:explorer", [self.project.pk]),
+            ("intelligence:documentation", [self.project.pk]),
+            ("intelligence:chat", [self.project.pk]),
+            ("intelligence:impact", [self.project.pk]),
         ):
             with self.subTest(page=name):
                 response = self.client.get(reverse(name, args=args))
                 self.assertEqual(response.status_code, 200)
-                self.assertContains(response, "pv-provider-banner")
-                self.assertContains(response, "LLM_BASE_URL")
-                self.assertContains(response, "test-model")
-                self.assertContains(
-                    response,
-                    "retrieved code excerpts",
-                )
+                self.assertNotContains(response, "pv-provider-banner")
+                self.assertNotContains(response, "LLM_BASE_URL")
+                self.assertNotContains(response, "retrieved code excerpts")
 
     def test_cleanup_retry_is_owner_scoped(self):
         other = make_user("cleanup-other")

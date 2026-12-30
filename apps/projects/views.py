@@ -139,14 +139,11 @@ def project_new(request):
         else:
             messages.error(request, "Please fix the errors below.")
     from django.conf import settings
-    from apps.intelligence.orchestration import provider_info
-
     return render(
         request,
         "projects/new.html",
         {
             "form": form,
-            "provider": provider_info(),
             "max_upload_mb": settings.INGEST_MAX_UPLOAD_BYTES // (1024 * 1024),
             "max_files": settings.INGEST_MAX_FILES,
             "active_section": "new-project",

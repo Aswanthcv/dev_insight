@@ -18,7 +18,6 @@ from apps.projects.presentation import (
     project_section_context,
 )
 from apps.projects.services.access import get_owned_project, get_owned_snapshot
-from apps.intelligence.orchestration import provider_info
 
 from . import presentation
 from .models import CodeChunk, Commit, Dependency, GraphEdge, GraphNode, SourceFile, Symbol
@@ -61,7 +60,6 @@ def explorer(request, project_id):
         "project": project,
         "snapshot": snapshot,
         "explicit_snapshot": explicit,
-        "provider": provider_info(),
         **project_section_context(project, "explorer", "Explorer"),
     }
 
