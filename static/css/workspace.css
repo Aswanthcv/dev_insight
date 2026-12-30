@@ -3688,56 +3688,6 @@
   min-height: 0;
 }
 
-.pv-live-pane__foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex: none;
-  gap: 8px;
-  padding: 7px 12px;
-  border-top: 1px solid var(--ds-line-soft);
-  background: var(--ds-surface-muted);
-  color: var(--ds-ink-muted);
-  font-size: var(--ds-text-xs);
-}
-
-.pv-live-pane__foot-right {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.pv-code-top {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  min-height: 26px;
-  padding: 0 8px;
-  border: 1px solid var(--ds-line);
-  border-radius: 6px;
-  background: var(--ds-surface);
-  color: var(--ds-ink-2);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.pv-code-top:hover {
-  border-color: var(--ds-accent-line);
-  background: var(--ds-accent-soft);
-  color: var(--ds-accent-ink);
-}
-
-.pv-code-top:focus-visible {
-  outline: 2px solid var(--ds-accent);
-  outline-offset: 2px;
-}
-
-.pv-code-top[hidden] {
-  display: none;
-}
-
 .pv-live-pane-empty {
   flex: 1 1 auto;
   justify-content: center;
@@ -4282,14 +4232,6 @@
     min-width: 34px;
     min-height: 34px;
     padding: 0 8px;
-  }
-
-  .pv-explorer-body .pv-live-pane__foot {
-    min-height: 40px;
-  }
-
-  .pv-explorer-body .pv-code-top {
-    min-height: 32px;
   }
 
   .pv-explorer-body .pv-detail-actions .ds-btn {
@@ -10735,14 +10677,28 @@ a.pv-explain-source:focus-visible {
 .pv-explorer-shell .pv-live-code-body {
   display: flex;
   flex-direction: column;
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   min-height: 0;
-  overflow: visible;
+  overflow: hidden;
 }
 
 .pv-explorer-shell .pv-code-view {
-  flex: 0 0 auto;
+  flex: 1 1 auto;
   max-height: none;
+  min-height: 0;
+  overflow: auto;
+}
+
+.pv-explorer-shell .pv-explorer-details {
+  display: flex;
+  flex-direction: column;
+  flex: 0 1 auto;
+  min-height: 0;
+  max-height: min(42vh, 320px);
+  overflow: hidden;
+}
+
+.pv-explorer-shell .pv-explorer-details__body {
   min-height: 0;
   overflow: auto;
 }
@@ -10752,33 +10708,20 @@ a.pv-explain-source:focus-visible {
   overflow: visible;
 }
 
-.pv-explorer-shell .pv-code-top {
-  min-height: 28px;
-}
-
-.pv-explorer-shell .pv-live-pane__foot {
-  flex: none;
-}
-
-/* Explorer desktop shell: the workspace header stays fixed and the whole main
-   column scrolls as one reading surface (header, details, explanation, code). */
+/* Explorer desktop shell: page chrome stays fixed and the source pane scrolls
+   internally, while file details stay available above it. */
 
 @media (min-width: 761px) {
   .pv-explorer-full .pv-workbench.pv-explorer-shell {
     display: grid;
     grid-template-columns: var(--pv-workbench-nav, 248px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
     flex: 1 1 auto;
     min-height: 0;
   }
 
   .pv-explorer-full .pv-explorer-main {
-    overflow: auto;
-  }
-
-  .pv-explorer-shell .pv-live-pane__foot {
-    position: sticky;
-    bottom: 0;
-    z-index: 2;
+    overflow: hidden;
   }
 }
 
@@ -10786,12 +10729,19 @@ a.pv-explain-source:focus-visible {
 
 @media (max-width: 980px) {
   .pv-workbench {
-    display: block;
+    display: flex;
+    flex-direction: column;
     border-radius: 14px;
   }
 
   .pv-explorer-full .pv-workbench.pv-explorer-shell {
-    display: block;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pv-explorer-full .pv-explorer-main {
+    flex: 1 1 auto;
+    overflow: hidden;
   }
 
   .pv-workbench .pv-workbench__rail {
@@ -10855,7 +10805,15 @@ a.pv-explain-source:focus-visible {
   .pv-explorer-shell .pv-code-view {
     max-height: none;
     min-height: 0;
-    overflow: visible;
+    overflow: auto;
+  }
+}
+
+@media (max-width: 760px) {
+  .pv-explorer-body .pv-explorer-shell .pv-code-view {
+    max-height: calc(100dvh - 340px);
+    min-height: 240px;
+    overflow: auto;
   }
 }
 
@@ -11068,8 +11026,7 @@ body.pv-live .tree__item {
 }
 
 body.pv-live .tree__meta,
-body.pv-live .tree__twisty,
-body.pv-live .pv-code-top {
+body.pv-live .tree__twisty {
   font-size: 11.5px;
 }
 

@@ -908,7 +908,6 @@ class LiveDigitalTwinParityTests(TestCase):
             'data-target="billing/invoice.py"',
             'id="copy-path-btn"',
             'data-copy-path="billing/invoice.py"',
-            'id="code-position"',
             "js/explorer.js",
             'id="code-view"',
             'data-file-path="billing/invoice.py"',
@@ -916,7 +915,6 @@ class LiveDigitalTwinParityTests(TestCase):
             'data-symbol-link',
             'id="L10"',
             "class Invoice",
-            'data-code-top',
             "pv-explorer-full",
             'pv-explorer-details',
             'pv-detail-meta',
@@ -924,7 +922,6 @@ class LiveDigitalTwinParityTests(TestCase):
             with self.subTest(needle=needle):
                 self.assertContains(selected, needle)
         self.assertContains(selected, 'class="pv-code-line code-line is-target')
-        self.assertContains(selected, "line 10")
         # The full-width explanation slot sits before the inline details band
         # and the source reading surface.
         self.assertLess(selected_body.index('id="explain-result"'), selected_body.index('id="explorer-pane-detail"'))

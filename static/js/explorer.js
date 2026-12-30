@@ -488,7 +488,6 @@
 
   /* ---- workbench roots + shared explanation panel ---- */
   var explorerRoot = document.querySelector('[data-live-explorer]');
-  var mainScroll = explorerRoot ? DI.qs('.pv-explorer-main', explorerRoot) : null;
   var explainBtn = document.getElementById('explain-btn');
   var explainBox = document.getElementById('explain-result');
 
@@ -674,7 +673,6 @@
   if (window.addEventListener) {
     window.addEventListener('resize', function () {
       if (navOpen && !isNarrowWorkbench()) setNavOpen(false, false);
-      updateCodeTop();
     });
     window.addEventListener('keydown', function (event) {
       if (event.key === 'Escape' && navOpen) setNavOpen(false, true);
@@ -722,42 +720,18 @@
   }
 
   var codeView = document.getElementById('code-view');
-  var positionEl = document.getElementById('code-position');
-  var codeTopBtn = document.querySelector('[data-code-top]');
   var symbolLinks = Array.prototype.slice.call(
     document.querySelectorAll('[data-symbol-link]')
   );
 
-  function activeScroller() {
-    if (mainScroll && mainScroll.scrollHeight > mainScroll.clientHeight + 4) {
-      return mainScroll;
-    }
-    return null;
-  }
-
   function scrollLineIntoView(target) {
     if (!codeView || !target) return;
-    var scroller = activeScroller();
-    if (!scroller) {
-      if (target.scrollIntoView) {
-        target.scrollIntoView({ block: 'center', inline: 'nearest' });
-      }
-      return;
-    }
-    var boxRect = scroller.getBoundingClientRect();
+    var boxRect = codeView.getBoundingClientRect();
     var lineRect = target.getBoundingClientRect();
-    var top = scroller.scrollTop + (lineRect.top - boxRect.top) -
-      (scroller.clientHeight / 2) + (lineRect.height / 2);
-    scroller.scrollTop = top < 0 ? 0 : top;
-  }
-
-  function updateCodeTop() {
-    if (!codeTopBtn || !codeView) return;
-    var scroller = activeScroller();
-    var top = scroller
-      ? scroller.scrollTop
-      : (window.pageYOffset || document.documentElement.scrollTop || 0);
-    codeTopBtn.hidden = top < 120;
+    if (!lineRect.height && !lineRect.width) return;
+    var top = codeView.scrollTop + (lineRect.top - boxRect.top) -
+      (codeView.clientHeight / 2) + (lineRect.height / 2);
+    codeView.scrollTop = top < 0 ? 0 : top;
   }
 
   function jumpToRange(start, end, sourceLink) {
@@ -781,18 +755,12 @@
       });
       scrollLineIntoView(target);
     }
-    if (positionEl) {
-      positionEl.textContent = start === end
-        ? 'line ' + start
-        : 'lines ' + start + '–' + end;
-    }
     symbolLinks.forEach(function (link) {
       var active = link === sourceLink;
       link.classList.toggle('is-active', active);
       if (active) link.setAttribute('aria-current', 'true');
       else link.removeAttribute('aria-current');
     });
-    updateCodeTop();
   }
 
   symbolLinks.forEach(function (link) {
@@ -819,25 +787,8 @@
     });
   });
 
-  if (codeTopBtn && codeView) {
-    codeTopBtn.addEventListener('click', function () {
-      codeView.scrollIntoView({
-        behavior: reduceMotion() ? 'auto' : 'smooth',
-        block: 'start'
-      });
-      updateCodeTop();
-    });
-  }
-
   if (codeView) {
     var initialTarget = codeView.querySelector('.pv-code-line.is-target');
     if (initialTarget) scrollLineIntoView(initialTarget);
-    updateCodeTop();
-  }
-  if (mainScroll) {
-    mainScroll.addEventListener('scroll', updateCodeTop, { passive: true });
-  }
-  if (window.addEventListener) {
-    window.addEventListener('scroll', updateCodeTop, { passive: true });
   }
 })();

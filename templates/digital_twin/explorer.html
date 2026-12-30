@@ -222,17 +222,7 @@
         {% endfor %}
       </div>
       {% endif %}
-    </div>
-    {% if file %}
-    <div class="pv-live-pane__foot">
-      <span>Position</span>
-      <span class="pv-live-pane__foot-right">
-        <button type="button" class="pv-code-top" data-code-top hidden>↑ Back to top</button>
-        <span class="pv-mono" id="code-position">{% if highlight_line %}line {{ highlight_line }}{% else %}—{% endif %}</span>
-      </span>
-    </div>
-    {% endif %}
-  </section>
+    </div>  </section>
 </div>
 {% endif %}
 {% endblock %}
