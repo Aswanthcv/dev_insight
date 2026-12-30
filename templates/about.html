@@ -32,12 +32,6 @@
         Create account
       </a>
       {% endif %}
-      {% if demo_enabled %}
-      <a class="ds-btn ds-btn--ghost ds-btn--lg" href="{{ demo_url }}">
-        {% include "includes/icon.html" with name="compass" %}
-        Explore the sample preview
-      </a>
-      {% endif %}
     </div>
   </div>
 
@@ -116,7 +110,7 @@
       <span class="pv-about-module__icon" aria-hidden="true">{% include "includes/icon.html" with name="layout-grid" %}</span>
       <div class="pv-about-module__body">
         <h3 class="pv-about-module__title">Overview</h3>
-        <p class="pv-about-module__text">Snapshot metrics, language mix, recent commits, provenance and stated limitations.</p>
+        <p class="pv-about-module__text">Snapshot metrics, language mix and the largest source files in the active revision.</p>
       </div>
     </article>
     <article class="pv-about-module">
@@ -235,7 +229,7 @@
           </li>
           <li>
             {% include "includes/icon.html" with name="sparkles" %}
-            <span><strong>Optional LLM, off by default.</strong> Without a configured provider, no repository text leaves the machine. When an LLM is enabled it works over retrieved snapshot evidence, and chat reports provider or configuration errors instead of silently substituting extractive answers.</span>
+            <span><strong>Optional LLM.</strong> Without a configured provider, no repository text leaves the machine. When an LLM is enabled it works over retrieved snapshot evidence, and chat reports provider or configuration errors instead of silently substituting extractive answers.</span>
           </li>
           <li>
             {% include "includes/icon.html" with name="check" %}
@@ -269,13 +263,7 @@
       </a>
       <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'accounts:login' %}">Sign in</a>
       {% endif %}
-      {% if demo_enabled %}
-      <a class="ds-btn ds-btn--ghost ds-btn--sm" href="{{ demo_url }}">Explore the sample preview</a>
-      {% endif %}
     </div>
-    {% if demo_enabled %}
-    <p class="pv-about-cta__note">The sample preview at <code>/demo/</code> uses illustrative data only and never touches your projects.</p>
-    {% endif %}
   </div>
 </div>
 {% endblock %}

@@ -24,15 +24,11 @@ logger = logging.getLogger("devinsight.projects")
 @require_safe
 def about(request):
     """Public overview of DevInsight, its workflow and privacy posture."""
-    from django.conf import settings
-
     context = {
         "active_section": "about",
         "breadcrumbs": [
             {"label": "About DevInsight"},
         ],
-        "demo_enabled": bool(getattr(settings, "DEMO_UI_ENABLED", False)),
-        "demo_url": reverse("demo:projects"),
     }
     return render(request, "about.html", context)
 

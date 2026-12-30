@@ -31,7 +31,7 @@ class AboutPageTests(TestCase):
             "Workspace modules",
             "Privacy, isolation and honest AI",
             "Static analysis only",
-            "Optional LLM, off by default",
+            "Optional LLM",
             "Validated citations and explicit gaps",
             'href="/about/" aria-current="page"',
             "css/about.css",
@@ -43,16 +43,17 @@ class AboutPageTests(TestCase):
         self.assertContains(response, f'href="{reverse("accounts:login")}"')
         self.assertContains(response, f'href="{reverse("accounts:register")}"')
         self.assertNotContains(response, f'action="{reverse("accounts:logout")}"')
+        self.assertNotContains(response, "off by default")
         self.assertNotContains(response, "Explore the sample preview")
+        self.assertNotContains(response, reverse("demo:projects"))
 
     @override_settings(DEMO_UI_ENABLED=True)
-    def test_about_page_links_to_demo_only_when_preview_enabled(self):
+    def test_about_page_has_no_sample_preview_links(self):
         response = Client().get(reverse("projects:about"))
-        self.assertContains(response, reverse("demo:projects"))
-        self.assertContains(response, "Explore the sample preview")
-        with override_settings(DEMO_UI_ENABLED=False):
-            hidden = Client().get(reverse("projects:about"))
-        self.assertNotContains(hidden, "Explore the sample preview")
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, reverse("demo:projects"))
+        self.assertNotContains(response, "Explore the sample preview")
+        self.assertNotContains(response, "sample preview")
 
     def test_auth_pages_link_to_about(self):
         about_url = reverse("projects:about")
