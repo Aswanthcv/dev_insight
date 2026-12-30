@@ -1,20 +1,11 @@
 /* About DevInsight — public overview page built on the workspace shell. */
 
 .pv-about-hero {
-  grid-template-columns: minmax(0, 1.2fr) minmax(300px, 0.8fr);
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .pv-about-hero .pv-hero__title {
   max-width: 22ch;
-}
-
-.pv-about-hero .pv-hero__panel {
-  grid-column: auto;
-  align-self: stretch;
-}
-
-.pv-about-hero .pv-hero__panel .pv-check-list {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .pv-about-grid {
@@ -299,10 +290,6 @@
   .pv-about-hero {
     grid-template-columns: minmax(0, 1fr);
   }
-
-  .pv-about-hero .pv-hero__panel .pv-check-list {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 @media (max-width: 960px) {
@@ -312,12 +299,6 @@
   }
 
   .pv-about-split {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 720px) {
-  .pv-about-hero .pv-hero__panel .pv-check-list {
     grid-template-columns: minmax(0, 1fr);
   }
 }

@@ -38,6 +38,8 @@ class AboutPageTests(TestCase):
         ):
             with self.subTest(text=text):
                 self.assertContains(response, text)
+        self.assertNotContains(response, "At a glance")
+        self.assertNotContains(response, "pv-hero__panel")
         self.assertContains(response, f'href="{reverse("accounts:login")}"')
         self.assertContains(response, f'href="{reverse("accounts:register")}"')
         self.assertNotContains(response, f'action="{reverse("accounts:logout")}"')

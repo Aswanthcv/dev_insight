@@ -92,7 +92,7 @@
       </a>
       <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'digital_twin:explorer' row.project.pk %}">Explorer</a>
       <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'intelligence:chat' row.project.pk %}">Ask</a>
-      <a class="ds-btn ds-btn--ghost ds-btn--sm" href="{% url 'projects:settings' row.project.pk %}">Settings</a>
+      <a class="ds-btn ds-btn--secondary ds-btn--sm" href="{% url 'projects:settings' row.project.pk %}">Settings</a>
     </div>
   </article>
   {% endfor %}
