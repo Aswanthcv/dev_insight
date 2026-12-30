@@ -33,6 +33,13 @@
   </aside>
 
   <section class="pv-auth-panel" aria-label="Account">
+    <a class="pv-auth-lockup" href="{% url 'projects:about' %}" aria-label="DevInsight — about the workspace">
+      <span class="pv-auth-lockup__mark" aria-hidden="true">{% include "includes/icon.html" with name="layers" %}</span>
+      <span class="pv-auth-lockup__text">
+        <strong>DevInsight</strong>
+        <span>Software intelligence workspace</span>
+      </span>
+    </a>
     <div class="pv-auth-card ds-card">
       <div class="ds-card__header">
         <h2 class="ds-card__title">{% block auth_title %}DevInsight{% endblock %}</h2>

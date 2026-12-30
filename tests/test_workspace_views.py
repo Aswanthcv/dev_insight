@@ -727,13 +727,26 @@ class LivePagesShellTests(TestCase):
         anon = Client()
         login = anon.get(reverse("accounts:login"))
         self.assertEqual(login.status_code, 200)
-        for needle in ("Sign in", "css/ds.css", "css/workspace.css", "css/playful.css"):
+        for needle in (
+            "Sign in",
+            "pv-auth-lockup",
+            "Software intelligence workspace",
+            "css/ds.css",
+            "css/workspace.css",
+            "css/playful.css",
+        ):
             self.assertContains(login, needle)
         self.assertNotContains(login, "css/tokens.css")
 
         register = anon.get(reverse("accounts:register"))
         self.assertEqual(register.status_code, 200)
-        for needle in ("Create account", "css/ds.css", "css/workspace.css"):
+        for needle in (
+            "Create account",
+            "pv-auth-lockup",
+            "Software intelligence workspace",
+            "css/ds.css",
+            "css/workspace.css",
+        ):
             self.assertContains(register, needle)
         self.assertNotContains(register, "css/tokens.css")
 

@@ -6235,10 +6235,74 @@ a.ref-row:hover,
 
 .pv-auth-panel {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 18px;
   width: 100%;
   padding: 0;
+}
+
+.pv-auth-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  border-radius: 14px;
+  color: var(--ds-ink);
+  text-decoration: none;
+}
+
+.pv-auth-lockup__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ff9a86 0%, #ffd06b 100%);
+  color: #2b2147;
+  box-shadow: 0 10px 22px -10px rgba(255, 140, 100, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  transition: transform var(--ds-dur) var(--ds-ease);
+}
+
+.pv-auth-lockup:hover .pv-auth-lockup__mark {
+  transform: rotate(-5deg) scale(1.05);
+}
+
+.pv-auth-lockup:focus-visible {
+  outline: 2px solid var(--ds-accent);
+  outline-offset: 2px;
+}
+
+.pv-auth-lockup__mark .ds-icon {
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.9;
+}
+
+.pv-auth-lockup__text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.pv-auth-lockup__text strong {
+  color: var(--ds-ink);
+  font-size: 1.3rem;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+}
+
+.pv-auth-lockup__text span {
+  margin-top: 2px;
+  color: var(--ds-ink-muted);
+  font-size: 10.5px;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .pv-auth-card {
@@ -9340,6 +9404,7 @@ a.ref-row:hover,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pv-auth-lockup__mark,
   .pv-memory-card,
   .pv-tag-filter,
   .pv-memory-tag {
