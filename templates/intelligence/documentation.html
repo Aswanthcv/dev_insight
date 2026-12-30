@@ -136,17 +136,6 @@
 
         <div class="pv-explain-panel pv-doc-explain" data-doc-explain-result hidden aria-label="Document explanation"></div>
 
-        {% if doc.toc %}
-        <nav class="pv-doc-toc-bar" aria-label="Sections in {{ doc.title }}">
-          <span class="pv-doc-toc-bar__label">On this page</span>
-          <ul class="pv-doc-toc">
-            {% for heading in doc.toc %}
-            <li class="pv-doc-toc__item--{{ heading.level }}"><a href="#{{ heading.id }}">{{ heading.name }}</a></li>
-            {% endfor %}
-          </ul>
-        </nav>
-        {% endif %}
-
         <div class="pv-doc-body">
           {% if doc.error_summary %}
           <div class="ds-callout ds-callout--danger pv-doc-error" role="alert">

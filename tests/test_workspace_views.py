@@ -1037,8 +1037,8 @@ class LiveDocumentationParityTests(TestCase):
         self.assertIn("js/explain.js", body)
         self.assertIn('class="pv-doc-page"', body)
         self.assertIn('class="pv-doc-nav"', body)
-        self.assertIn('class="pv-doc-toc-bar"', body)
-        self.assertIn("On this page", body)
+        self.assertNotIn("pv-doc-toc-bar", body)
+        self.assertNotIn("On this page", body)
         self.assertIn('data-doc-explain-result', body)
         # Documentation no longer carries the removed Citation map/aside; the
         # inline citation chips remain the citation UX.
@@ -1057,11 +1057,11 @@ class LiveDocumentationParityTests(TestCase):
         for term in ("billing/invoice.py", "symbols", "calculate_tax", "invoice helpers"):
             self.assertIn(term, search_blob)
 
-        # Each document gets unique heading anchors and a matching TOC.
+        # Headings keep unique anchors, but the in-page quick-jump TOC is gone.
         self.assertIn('id="doc-%s-overview"' % project_doc.pk, body)
-        self.assertIn('href="#doc-%s-overview"' % project_doc.pk, body)
+        self.assertNotIn('href="#doc-%s-overview"' % project_doc.pk, body)
         self.assertIn('id="doc-%s-symbols"' % file_doc.pk, body)
-        self.assertIn('href="#doc-%s-symbols"' % file_doc.pk, body)
+        self.assertNotIn('href="#doc-%s-symbols"' % file_doc.pk, body)
 
         # Target and citation deep links are real and encoded.
         target_href = reverse(
